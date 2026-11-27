@@ -210,13 +210,17 @@ AppliedOp { op_id, topo_idx, Authorized } for each applied data op, and
 
 SkippedOp { op_id, topo_idx, reason } for each skipped data op.
 
-At the end of replay, it emits a Checkpoint with:
+Each audited replay writes one framed run (revision 2026-11):
 
-checkpoint_id = processed_count,
+RunStart { event_set_digest, authority_digest, rules_version, op_count },
 
-topo_idx = processed_count,
+the AppliedOp / SkippedOp records in canonical order,
 
-state_digest = state.digest().
+a Checkpoint with checkpoint_id = topo_idx = processed_count and state_digest = state.digest(),
+
+RunEnd { decision_count, decisions_digest, state_digest }.
+
+A run without RunEnd is incomplete. Records outside any run (ingress records or the older format) are never certified.
 
 Ingest (ecac-cli op-append-audited)
 The audited append path (op-append-audited) uses the same tolerant CBOR reader as replay and:
@@ -260,9 +264,9 @@ Opens the RocksDB store at <db_dir>.
 
 Builds a DAG from all ops in parent-first topo order.
 
-Runs replay_full_with_audit.
+Runs replay_full_with_audit_config with the pinned authority configuration (ECAC_AUTHORITY, else trust/authority.toml, else empty in mode enforced). The RunStart authority digest covers the authorization mode (enforced or legacy-compat); the output line reports event_set, authority, mode, rules, ops and state.
 
-Writes AppliedOp / SkippedOp / Checkpoint entries into the default audit dir:
+Writes one framed run (RunStart, AppliedOp / SkippedOp, Checkpoint, RunEnd) into the default audit dir:
 
 ECAC_AUDIT_DIR if set, otherwise <db_dir>/audit, otherwise .audit.
 
@@ -280,38 +284,26 @@ On success, prints OK: audit chain verified at <dir>.
 On corruption or tampering, fails with an error pointing at the offending segment / seq.
 
 audit-verify-full
-Verify both chain integrity and replay decision consistency:
+Verify chain integrity, then check the framed runs against the current history:
 
 bash
 Copy code
-# Use ECAC_AUDIT_DIR override
-ECAC_AUDIT_DIR=<audit_dir> \
+ECAC_AUDIT_DIR=<audit_dir> ECAC_AUTHORITY=<authority.toml> \
 cargo run -p ecac-cli --features audit -- \
   audit-verify-full --db <db_dir>
-
-# Or let it pick <db_dir>/audit or .audit
-cargo run -p ecac-cli --features audit -- \
-  audit-verify-full --db <db_dir>
-Algorithm:
+Algorithm (revision 2026-11; ecac_store::audit_runs):
 
 Select the audit directory (ECAC_AUDIT_DIR, <db>/audit, or .audit).
 
-Run the same chain verification as audit-verify-chain.
+Verify hash links, sequence numbers and node signatures (as audit-verify-chain).
 
-Rebuild a DAG from the store, replay with an in-memory MemAudit hook, and collect
-all AppliedOp / SkippedOp events.
+Rebuild the current history from the store and compute its context: event-set digest, authority digest (which covers the authorization mode), replay-rule version and op count. A run recorded under the other mode, under the previous digest domain (`ECAC_AUTHORITY_V1`) or under the previous rule version (`equack-replay-v2`) is stale (exit 2), not verified.
 
-Stream all audit segments and collect AppliedOp / SkippedOp events from disk.
+Classify every framed run: VERIFIED (same context; decisions, counts and digests equal a fresh full replay), STALE (recorded for a different event set, configuration or rule version; for example before a merge), INCOMPLETE (no RunEnd), MISMATCH (same context, different decisions).
 
-Sort both sequences and compare:
+Exit status: 0 = the latest run is complete and verified; 1 = chain failure or a mismatch; 2 = the latest complete run is stale, or no framed run exists (run audit-record); 3 = the latest run is incomplete.
 
-if (op_id, topo_idx, reason) match exactly, print:
-
-OK: replay decisions match audit (N entries)
-
-otherwise, show the first mismatch and per-reason summaries, then fail.
-
-This is the core audit vs replay cross-check guarantee.
+Limits: earlier runs are reported, but their history is not stored, so they are not re-verified semantically. A STALE run is not evidence of tampering. The former check (sorted decision multisets of all runs against one replay) reported a merged history as tampered and is removed.
 
 audit-cat
 Decode and print audit entries from one or more segments:

@@ -24,6 +24,7 @@ use std::time::Instant;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
+use ecac_core::authority::AuthorityConfig;
 use ecac_core::crypto::vk_to_bytes;
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
@@ -98,8 +99,14 @@ fn main() {
     dag.insert(cred_op);
     dag.insert(grant_op);
     let order = dag.topo_sort();
-    let trust_view = TrustView::build_from_dag(&dag, &order);
-    let epoch_index = policy::build_auth_epochs_with_trustview(&dag, &order, &trust_view);
+    // Pinned authority: the issuer key publishes its own key and grants its
+    // own credentials.
+    let authority = AuthorityConfig::empty()
+        .with_trust(issuer_pk, "issuer-0")
+        .with_grant(issuer_pk, "issuer-0");
+    let trust_view = TrustView::build_from_dag(&dag, &order, &authority);
+    let epoch_index =
+        policy::build_auth_epochs_with_trustview(&dag, &order, &trust_view, &authority);
 
     // Sanity: the gate must allow the granted subject for SetField on a
     // resource with tags {hv,mech}. If this fails the bench is meaningless.

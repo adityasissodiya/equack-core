@@ -1,0 +1,393 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running unittests src/main.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_cli-2c37d5b7275932ff)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/e2e.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/e2e-3fbf4428208442f0)
+
+running 1 test
+test e2e_permutations_converge_and_project ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+     Running tests/metrics_header.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/metrics_header-5bb75f89f010f716)
+
+running 1 test
+test metrics_header_contains_required_columns ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_parity.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_parity-58782208077495e4)
+
+running 1 test
+test replay_parity_hb_chain_full_vs_incremental ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_core-ae94237e8da2ef81)
+
+running 24 tests
+test hlc::tests::tick_and_merge_behave ... ok
+test hlc::tests::ordering_is_lexicographic ... ok
+test metrics::tests::reset_zeros_values_but_keeps_keys ... ok
+test metrics::tests::csv_is_stable_and_populated ... ok
+test policy::tests::can_read_tag_version_allows_with_epoch_and_key ... ok
+test policy::tests::can_read_tag_version_denies_when_role_cannot_read_tag ... ok
+test policy::tests::can_read_tag_version_denies_when_scope_disjoint ... ok
+test policy::tests::can_read_tag_version_denies_without_keygrant ... ok
+test crypto::tests::enc_dec_roundtrip_and_tamper ... ok
+test policy::tests::deny_reason_expired ... ok
+test policy::tests::deny_reason_out_of_scope ... ok
+test dag::tests::chain_parent_before_child_even_if_child_inserted_first ... ok
+test policy::tests::deny_reason_generic_when_no_epochs ... ok
+test policy::tests::deny_reason_revoked ... ok
+test serialize::tests::identical_inputs_identical_bytes ... ok
+test trustview::tests::status_list_digest_matches_and_contiguous ... ok
+test trustview::tests::status_list_is_revoked_matches_little_endian_bits ... ok
+test dag::tests::multi_parent_child_activates_only_after_all_parents_arrive ... ok
+test trustview::tests::unauthorized_trust_ops_ignored_once_issuer_admin_active ... ok
+test op::tests::op_id_stable_across_parent_orders ... ok
+test trustview::tests::issuer_key_activation_revocation_and_select_key ... ok
+test op::tests::op_id_stable_and_signature_valid_for_data ... ok
+test trustview::tests::vc_verification_uses_only_issuer_admin_trust_ops ... ok
+test crypto::tests::sign_verify_and_tamper ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/bin/bench_adversarial.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_adversarial-553da09d1e49bc0e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_gate.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_gate-151ea70b923802a7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_iot_fleet.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_iot_fleet-4653b20bf1ed3f7d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_memory.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_memory-8065069650181d7e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_profile.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_profile-ed009dd8e7d3b352)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_replay.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_replay-cb73e9ab2a3b35bc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_sync.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_sync-fed0f77f8b8c7606)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/equack_node.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/equack_node-be65377561b11fe5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/count_e3_ops.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/count_e3_ops-6f5e31338c4f5ebd)
+
+running 1 test
+test count_e3_payload_variants ... ignored, requires external e3-policy.cbor fixture not included in the repository
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cross_platform_determinism.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/cross_platform_determinism-b36948a1c1a859e9)
+
+running 1 test
+test cross_platform_replay_determinism ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/epoch_pos_time.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/epoch_pos_time-1075e1cc799fdba8)
+
+running 3 tests
+test time_boundary_enforces_vc_validity ... ok
+test pos_boundary_closes_epochs ... ok
+test determinism_under_shuffle ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.55s
+
+     Running tests/mvreg_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/mvreg_tests-a98c95a624eeae07)
+
+running 2 tests
+test mvreg_concurrent ... ok
+test mvreg_hb_overwrite ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/orset_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/orset_tests-408ce4d4d4b5eb57)
+
+running 3 tests
+test orset_add_remove_observed ... ok
+test orset_concurrent_add_remove ... ok
+test orset_readd ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_policy_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_policy_prop-4fbf54de3978699a)
+
+running 1 test
+test permutations_with_policy_converge ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_policy_split.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_policy_split-e18c9b1506b213b1)
+
+running 1 test
+test incremental_parity_with_policy_any_split ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/replay_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_prop-23c25a5ff506c9a2)
+
+running 1 test
+test convergence_and_idempotence ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_split_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_split_prop-1805b8e377b1ffd5)
+
+running 1 test
+test incremental_parity_any_split ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.23s
+
+     Running tests/revision_props.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/revision_props-dbc21d2227c24e63)
+
+running 4 tests
+test p3_deny_wins_revoke_blocks_subsequent_data ... ok
+test p2_safety_no_unauthorized_data_applied ... ok
+test p1_convergence_with_policy ... ok
+test p1_convergence_with_revoke ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.24s
+
+     Running tests/topo_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/topo_prop-a0d621666b2c2273)
+
+running 2 tests
+test topo_determinism_concurrent_diamond_100_shuffles ... ok
+test topo_is_deterministic_across_insertion_orders ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.03s
+
+     Running tests/util.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/util-a0fb5d7bf97061fd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vc_policy_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/vc_policy_tests-2b990a16871edc60)
+
+running 13 tests
+test vc_unknown_issuer_denies ... ok
+test vc_inband_trustview_allows ... ok
+test vc_scope_mech_allows_set_add_and_rem ... ok
+test vc_scope_disjoint_set_add_denies ... ok
+test vc_status_revoked_denies ... ok
+test vc_empty_scope_denies_everything ... ok
+test vc_inband_trustview_status_revoked_denies ... ok
+test vc_not_yet_valid_denies ... ok
+test concurrent_grant_revoke_same_credential_suppressed ... ok
+test vc_expired_denies ... ok
+test vc_hash_mismatch_denies ... ok
+test vc_valid_allows ... ok
+test concurrent_grant_revoke_fresh_credential_regrants ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_net-38133907dfd88aae)
+
+running 3 tests
+test gossip::tests::topic_string_is_stable ... ok
+test serializer::tests::rpc_frames_roundtrip ... ok
+test serializer::tests::announce_roundtrip_and_verify ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/anti_entropy.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/anti_entropy-696162171f4b844a)
+
+running 1 test
+test anti_entropy_round_converges ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.29s
+
+     Running tests/common.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/common-06b3338533a2a4a5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/duplicate_storm.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/duplicate_storm-4606e8c5f96b251f)
+
+running 1 test
+test duplicate_announce_storm_is_ignored ... FAILED
+
+failures:
+
+---- duplicate_announce_storm_is_ignored stdout ----
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] SECURITY MODE = NOISE
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] SECURITY MODE = NOISE
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] Starting to listen on address: /ip4/127.0.0.1/tcp/0
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] Successfully started listening on: /ip4/127.0.0.1/tcp/0
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] Starting to listen on address: /ip4/127.0.0.1/tcp/0
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] Successfully started listening on: /ip4/127.0.0.1/tcp/0
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] New listen address received: /ip4/127.0.0.1/tcp/44943
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] New listen address received: /ip4/127.0.0.1/tcp/38007
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] dialing peer 12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi (addr book includes /ip4/127.0.0.1/tcp/44943)
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] swarm event: IncomingConnection { connection_id: ConnectionId(4), local_addr: /ip4/127.0.0.1/tcp/44943, send_back_addr: /ip4/127.0.0.1/tcp/38007 }
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] connection established via Listener { local_addr: /ip4/127.0.0.1/tcp/44943, send_back_addr: /ip4/127.0.0.1/tcp/38007 }
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] connection established via Dialer { address: /ip4/127.0.0.1/tcp/44943/p2p/12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi, role_override: Dialer, port_use: Reuse }
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] identify: Sent { connection_id: ConnectionId(4), peer_id: PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV") }
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] identify: Sent { connection_id: ConnectionId(1), peer_id: PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi") }
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] identify: Received { connection_id: ConnectionId(4), peer_id: PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV"), info: Info { public_key: PublicKey { publickey: Ed25519(PublicKey(compressed): 9dfae35843e3a2fb55479f538885a4ad0e3d6cfc5529fa0e5e62dd23deffcbc) }, protocol_version: "/ecac/1.0.0", agent_version: "ecac-net/0.1.0", listen_addrs: [/ip4/127.0.0.1/tcp/38007], protocols: ["/meshsub/1.1.0", "/ecac/fetch/1", "/ipfs/id/push/1.0.0", "/ipfs/ping/1.0.0", "/meshsub/1.0.0", "/ipfs/id/1.0.0"], observed_addr: /ip4/127.0.0.1/tcp/44943 } }
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] identify: Received { connection_id: ConnectionId(1), peer_id: PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi"), info: Info { public_key: PublicKey { publickey: Ed25519(PublicKey(compressed): 27843d8c2b34c58043a2bed5d93a6184edc4ef717df8886e046779e5870b8dd) }, protocol_version: "/ecac/1.0.0", agent_version: "ecac-net/0.1.0", listen_addrs: [/ip4/127.0.0.1/tcp/44943], protocols: ["/meshsub/1.1.0", "/ipfs/ping/1.0.0", "/ecac/fetch/1", "/ipfs/id/1.0.0", "/meshsub/1.0.0", "/ipfs/id/push/1.0.0"], observed_addr: /ip4/127.0.0.1/tcp/38007 } }
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] swarm event: NewExternalAddrOfPeer { peer_id: PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV"), address: /ip4/127.0.0.1/tcp/38007 }
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] swarm event: NewExternalAddrCandidate { address: /ip4/127.0.0.1/tcp/44943 }
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] swarm event: NewExternalAddrOfPeer { peer_id: PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi"), address: /ip4/127.0.0.1/tcp/44943 }
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] swarm event: NewExternalAddrCandidate { address: /ip4/127.0.0.1/tcp/38007 }
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] ping: Event { peer: PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi"), connection: ConnectionId(1), result: Ok(762.695µs) }
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] gossipsub SUBSCRIBED PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV") -> ecac/v1/proj/announce
+[PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi")] ping: Event { peer: PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV"), connection: ConnectionId(4), result: Ok(416.263µs) }
+[PeerId("12D3KooWLT44ffq6kZaVzGvf2BjLWkyTdYXHLvkZjLKAAnbcANKV")] gossipsub SUBSCRIBED PeerId("12D3KooWCUd2J2pn8chVUBDrcpNjNzXemvYKwEJNA2XdG7uxdUVi") -> ecac/v1/proj/announce
+Error: deadline has elapsed
+
+
+failures:
+    duplicate_announce_storm_is_ignored
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+error: test failed, to rerun pass `-p ecac-net --test duplicate_storm`
+     Running tests/sync_planner.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/sync_planner-da391fd5a3ea178f)
+
+running 2 tests
+test bloom_short_circuit_skips_knowns ... ok
+test planner_diff_small_and_parent_first ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/two_node_sync_minimal.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/two_node_sync_minimal-b927d7cd6a797dce)
+
+running 1 test
+test two_node_sync_minimal_converges_parent_first ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.67s
+
+     Running tests/two_peer.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/two_peer-3d11d7c34d45266e)
+
+running 4 tests
+test emits_listen_addrs ... ok
+test connects_two_peers ... ok
+test rr_fetch_roundtrip_via_channel ... ok
+test rr_fetch_with_provider_minimal ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_store-dca0729de51bc4b1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_storage.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_storage-e78053d130037369)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit_chain.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_chain-e88e6075904f8ca4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit_e2e.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_e2e-b06fe1eb48b924b4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit_roundtrip.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_roundtrip-16f01ba4bb45009b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/heads_bloom.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/heads_bloom-ca58a84f85dda260)
+
+running 2 tests
+test heads_basic_and_missing_parent_filtered ... ok
+test recent_bloom_covers_last_n ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/m5_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m5_store-9fc75bb23f327105)
+
+running 4 tests
+test append_and_get_roundtrip ... ignored
+test checkpoint_parity_matches_full_replay ... ignored
+test integrity_scan_detects_corruption ... ignored
+test parent_missing_then_arrives ... ignored
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/m9_keyring_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m9_keyring_store-aeb35d8ee886f8cd)
+
+running 3 tests
+test max_key_version_tracks_highest_per_tag ... ok
+test put_get_tag_key_roundtrip_across_reopen ... ok
+test put_tag_key_overwrites_value_for_same_version ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/prop_topo.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/prop_topo-06eb6edeb6c5fb26)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ecac_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ecac_net
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ecac_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p ecac-net --test duplicate_storm`
+
+real	2m22,675s
+user	3m47,119s
+sys	0m0,722s
+cargo_exit=101

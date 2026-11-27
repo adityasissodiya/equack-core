@@ -236,8 +236,10 @@ fn cross_platform_replay_determinism() {
     let ops = generate_compliance_ops();
 
     // Write fixture if it doesn't exist
+    // <repo>/results/fixtures (the former "../../../" prefix pointed one
+    // directory above the repository).
     let fixture_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../results/fixtures/compliance_log.cbor");
+        .join("../../results/fixtures/compliance_log.cbor");
     if !fixture_path.exists() {
         if let Some(parent) = fixture_path.parent() {
             std::fs::create_dir_all(parent).unwrap();
@@ -257,7 +259,15 @@ fn cross_platform_replay_determinism() {
     for op in &loaded_ops {
         dag.insert(op.clone());
     }
-    let (state, digest) = replay::replay_full(&dag);
+    // Pinned authority: the issuer key publishes issuer-1's key; the admin key
+    // grants issuer-1 credentials and revokes.
+    let issuer_pk = vk_to_bytes(&key_pair(1, b"issuer").verifying_key());
+    let admin_pk = vk_to_bytes(&key_pair(2, b"admin").verifying_key());
+    let authority = ecac_core::authority::AuthorityConfig::empty()
+        .with_trust(issuer_pk, "issuer-1")
+        .with_grant(admin_pk, "issuer-1")
+        .with_revoke(admin_pk);
+    let (state, digest) = replay::replay_full_with_config(&dag, &authority);
     let digest_hex = to_hex(&digest);
 
     eprintln!("ops: {}", loaded_ops.len());

@@ -18,8 +18,7 @@ crates/
   store/      RocksDB-backed persistence, checkpoints, audit writer/reader
   net/        libp2p networking, gossip, sync protocol
   cli/        CLI tool, benchmarks, server, e2e tests
-tests/        Top-level integration tests
-examples/     Example scenarios
+              (integration tests live in crates/*/tests, examples in crates/*/examples)
 fixtures/     Test fixtures (CBOR logs, JWTs)
 schemas/      Protocol and VC schema artifacts
 scripts/      Reproduction, golden-artifact verification, sanity tests
@@ -82,21 +81,21 @@ equack-core is a deterministic state machine driven by a signed, hash-linked ope
 
 2. **Causal DAG** -- Ops reference parents, forming a DAG. A pending-parent buffer holds children until all parents arrive. Deterministic topological order breaks ties by `(HLC, op_id)`.
 
-3. **Deny-wins replay** -- Replay walks the DAG in topo order. If no valid VC-backed credential chain exists (expired, revoked, out of scope), data ops are deterministically skipped.
+3. **Default-deny replay, revocation wins** -- Replay walks the DAG in topo order. A data op applies only if a valid VC-backed epoch covers it (role/tag table); otherwise it is deterministically skipped. Coverage is causal (replay rules `equack-replay-v4`): the op must causally follow the GRANT, and every matching accepted REVOKE that does not precede the GRANT must have seen the op. A revoked subject therefore cannot backdate writes past a revocation, and a concurrent re-GRANT does not reopen access; see `docs/policy-model.md`. This holds in every history, including histories without GRANT/REVOKE events (authorization mode `enforced`, the default). The earlier automatic rule (a log without GRANT/REVOKE events applies all valid data) is available only as the explicit mode `legacy-compat` in the configuration file; it is outside the credential-enforcement guarantee and is used for CRDT-only tests and the DATA-only performance baseline.
 
 4. **VC-backed authorization** -- Grants reference JWT-VCs via `cred_hash = BLAKE3(jwt_bytes)`. VC verification checks EdDSA signatures, time windows, scopes, and revocation status.
 
-5. **In-band trust** -- Issuer keys, revocations, and status lists are themselves signed ops. A deterministic `TrustView` is assembled from the log (first-wins keys, latest-complete status lists).
+5. **In-band trust, pinned authority** -- Issuer keys, key revocations, and status lists are signed ops. A TRUST, GRANT, KeyGrant or REVOKE event counts only if its signature verifies and its author holds the right in the pinned control-plane configuration (`trust/authority.toml` or `ECAC_AUTHORITY`; see `crates/core/src/authority.rs`). An empty configuration authorizes nothing, so no data op applies. The configuration digest (domain `ECAC_AUTHORITY_V2`) covers the authorization mode; audit runs recorded under another mode, an older digest domain or another rule version are reported as stale. The `TrustView` is one snapshot of the complete event set (first-wins keys, latest-complete status list per `(issuer, list)`).
 
 6. **CRDT state** -- Authorized writes drive CRDTs (MVReg, OR-Set). Deterministic replay ensures identical final state for a fixed op-log.
 
-7. **Durable store** -- RocksDB persistence with checkpoints. Checkpoint + incremental replay matches full replay.
+7. **Durable store** -- RocksDB persistence. Checkpoints store materialized state for reads only; replay always starts from the initial state (checkpoint continuation was removed because late events can sort before the checkpoint boundary).
 
 8. **Networking** -- Optional libp2p layer with gossipsub announcements and frontier-based sync.
 
-9. **Audit** -- Ed25519-signed, BLAKE3-linked audit log. CLI commands verify chain integrity and cross-check against replay.
+9. **Audit** -- Ed25519-signed, BLAKE3-linked audit log. Each audited replay is one run bound to the event-set digest, the authority digest and the rule version. `audit-verify-full` reports the latest run as verified, stale (history changed), incomplete, or mismatched.
 
-10. **Confidentiality** *(experimental)* -- Per-tag XChaCha20-Poly1305 encryption with VC-backed key grants. Functionally incomplete (over-redacts); de-emphasized in favor of in-band trust.
+10. **Confidentiality** *(experimental, not part of the evaluated system)* -- Per-tag XChaCha20-Poly1305 encryption with VC-backed key grants. Key rotation is not authorized by replay. Functionally incomplete (over-redacts).
 
 ### 📚 Documentation Reference
 
@@ -106,27 +105,24 @@ equack-core is a deterministic state machine driven by a signed, hash-linked ope
 | 🔌 [`docs/protocol.md`](docs/protocol.md) | Wire protocol |
 | 🛡️ [`docs/policy-model.md`](docs/policy-model.md) | Policy semantics |
 | 🔎 [`docs/audit.md`](docs/audit.md) | Audit subsystem |
-| 🤝 [`docs/m10_inband_trust.md`](docs/m10_inband_trust.md) | In-band trust model |
 | 📈 [`docs/eval/RESULTS.md`](docs/eval/RESULTS.md) | Evaluation results |
 
 ## 🌟 Highlighted Evaluation Results
 
 > **Note:** Full plots and detailed metrics are available in [`docs/eval/plots/`](docs/eval/plots/).
 
-| Experiment | Key Result |
-|-----------|-----------|
-| E1: Convergence | 100% convergence across 100 randomized orderings (10K ops) |
-| E6: Replay scaling | Linear O(n); 20K ops in 500ms, 10x speedup with checkpoints |
-| E7: Throughput | 40-50K ops/s (linear), 4-10K ops/s (concurrent 8 writers) |
-| E10: Checkpoints | 10x speedup at 20K ops with 90% checkpoint |
+Results were regenerated in the 2026-11 revision; see `revision/` for the
+claim-to-artifact table and raw data. Earlier numbers in `docs/eval/` that
+depend on checkpoint continuation (E10 speedup, incremental columns) are
+historical and are not supported by the current code.
 
 ## 🔐 Guarantees
 
 - **Deterministic replay**: identical op set and trust inputs produce identical state, regardless of insertion order or crash boundaries.
 - **Deny-wins safety**: any VC verification failure causes data ops to be skipped, never partially applied.
-- **In-band trust correctness**: TrustView assembly is deterministic and gated by `issuer_admin`.
+- **In-band trust correctness**: TrustView assembly is deterministic and accepts only signature-valid trust events from keys with the pinned `trust_for` right.
 - **Crash consistency**: RocksDB writes are crash-safe; no op is visible without all parents present.
-- **Audit integrity**: append-only, hash-linked, signed log with replay cross-check.
+- **Audit integrity**: append-only, hash-linked, signed log; the latest run is checked against a full replay of the current history.
 - **Reproducible artifacts**: `scripts/reproduce.sh` yields bit-for-bit identical outputs for the same commit and toolchain.
 
 ## ⚠️ Limitations
@@ -134,7 +130,9 @@ equack-core is a deterministic state machine driven by a signed, hash-linked ope
 - **Confidentiality**: per-tag encryption is implemented but functionally incomplete (authorized subjects still see `<redacted>`).
 - **Trust model**: no StatusPointer support, no multi-issuer quorums, no advanced key rollover.
 - **Networking**: not part of the reproduction pipeline; optional and tested separately.
-- **Audit repair**: crash-tail truncation is detected but not automatically repaired.
+- **Audit repair**: chain verification truncates a partial trailing record in the last segment (crash tail) in place; other corruption fails verification.
+- **Authority configuration**: static and out of band; no delegation, no rotation of control keys, no governance of configuration changes. All replicas must use the same file.
+- **Checkpoints**: no checkpoint-resumed replay; every replay is a full replay.
 
 equack-core is a research prototype, not a production access-control system.
 

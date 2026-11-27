@@ -8,7 +8,7 @@ Great—here are the two deliverables.
 # Evaluation Plan — M7 (Metrics & Harness)
 
 **Objective.** Produce repeatable, commit-stamped metrics and plots for:
-- Replay cost (full vs. incremental)
+- Replay cost (full replay only; checkpoint continuation was removed in revision 2026-11)
 - Concurrency (MVReg winners) on synthetic workloads
 - Offline revocation (deny-wins) accounting
 - (If `--net` is added later) convergence after partition heal
@@ -25,7 +25,7 @@ Single author, linear happens-before chain on the same key (`mv:o:x`). No revoca
 **Expected:**
 - `ops_skipped_policy = 0`
 - MVReg p95 ≤ 1 (no multi-winner)
-- Replay parity: full == incremental digest
+- Determinism: repeated full replay gives the same digest
 
 ### 2) `concurrent`
 N authors (clamped 2..8 based on `--peers`) concurrently write the same key; independent parent chains → true conflicts.
@@ -57,7 +57,7 @@ Counters:
   `orset_tombstones_total`
 
 Histograms (quantiles exported as columns, e.g. `_p50_ms`, `_p95_ms`, `_max_ms`):
-- `replay_full_ms`, `replay_incremental_ms`,
+- `replay_full_ms` (`replay_incremental_ms` was removed in revision 2026-11),
   `epoch_build_ms`, `mvreg_concurrent_winners`,
   `batch_write_ms`, `checkpoint_create_ms`, `checkpoint_load_ms`,
   `convergence_ms`
@@ -69,7 +69,7 @@ Histograms (quantiles exported as columns, e.g. `_p50_ms`, `_p95_ms`, `_max_ms`)
 1) `ops_applied + ops_skipped_policy == ops_total`  
 2) If `revocations_seen == 0` then `ops_skipped_policy == 0`  
 3) For `hb-chain`: `mvreg_concurrent_winners_p95_ms <= 1`  
-4) Replay parity: full digest equals incremental digest (bench ensures this or fails)
+4) (Removed in revision 2026-11: full vs. incremental parity; only full replay exists.)
 
 **M7 relaxation:** For `offline-revocation`, zero skipped ops emit a **warning** (not a failure).
 

@@ -1,0 +1,20 @@
+# Pinned control-plane configuration (see crates/core/src/authority.rs).
+mode = "enforced"
+
+[[principal]]
+pk = "2627fb4aa2991096f44d4b62f7228aaf836b1845811119946a0a756dd20fac46"
+trust_for = []
+grant_for = ["contractor", "vendor"]
+revoke = true
+
+[[principal]]
+pk = "39ae4700e5e6574c1d1685a6b76b0474be9f33c68a4bec90420e7dd0d662cd56"
+trust_for = ["contractor"]
+grant_for = []
+revoke = false
+
+[[principal]]
+pk = "9173ebe2cdb8351f07a45f1b8f2aef4752241164cbd4d769d39741867a70e4fe"
+trust_for = ["vendor"]
+grant_for = ["vendor"]
+revoke = false

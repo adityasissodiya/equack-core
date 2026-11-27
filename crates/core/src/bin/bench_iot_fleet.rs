@@ -515,8 +515,20 @@ fn run_iot_fleet(cfg: &FleetCfg) -> IotFleetResult {
     // bench run, not the cumulative process state.
     METRICS.reset();
 
+    // Pinned authority encoding this workload's assumptions: each vendor key
+    // publishes its own IssuerKey, grants the credentials it issued, and may
+    // revoke (revocations in this workload come from any vendor).
+    let mut authority = ecac_core::authority::AuthorityConfig::empty();
+    for (vi, vpk) in vendor_pks.iter().enumerate() {
+        let id = format!("vendor-{vi}");
+        authority = authority
+            .with_trust(*vpk, &id)
+            .with_grant(*vpk, &id)
+            .with_revoke(*vpk);
+    }
+
     let t_replay = Instant::now();
-    let (state, digest) = replay::replay_full(&dag);
+    let (state, digest) = replay::replay_full_with_config(&dag, &authority);
     let replay_ms = t_replay.elapsed().as_millis() as u64;
 
     let applied = METRICS.counter("ops_applied") as usize;

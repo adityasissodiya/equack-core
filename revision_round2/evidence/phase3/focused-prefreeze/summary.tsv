@@ -1,0 +1,11 @@
+name	exit	passed	failed	ignored	command
+authority_unit	0	6	0	0	cargo test --no-fail-fast -p ecac-core --lib authority::tests --locked --offline
+trustview_unit	0	7	0	0	cargo test --no-fail-fast -p ecac-core --lib trustview::tests --locked --offline
+policy_unit	0	9	0	0	cargo test --no-fail-fast -p ecac-core --lib policy::tests --locked --offline
+fgcs_regressions	0	11	0	1	cargo test --no-fail-fast -p ecac-core --test fgcs_regressions --features audit --locked --offline
+round2_mode	0	7	0	0	cargo test --no-fail-fast -p ecac-core --test round2_mode --features audit --locked --offline
+round2_trust	0	8	0	0	cargo test --no-fail-fast -p ecac-core --test round2_trust --locked --offline
+audit_runs	0	6	0	0	cargo test --no-fail-fast -p ecac-store --test audit_runs --features audit --locked --offline
+round2_audit_mode	0	4	0	0	cargo test --no-fail-fast -p ecac-store --test round2_audit_mode --features audit --locked --offline
+fgcs_cli	0	2	0	0	cargo test --no-fail-fast -p ecac-cli --test fgcs_cli --features audit --locked --offline
+round2_cli_mode	0	3	0	0	cargo test --no-fail-fast -p ecac-cli --test round2_cli_mode --features audit --locked --offline

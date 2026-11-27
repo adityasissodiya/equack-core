@@ -173,7 +173,9 @@ fn run_case(
     dag.insert(write_op.clone());
 
     let topo = dag.topo_sort();
-    let idx = build_auth_epochs_with(&dag, &topo, trust, status);
+    // Pinned authority: the admin key may grant credentials of any issuer.
+    let authority = ecac_core::authority::AuthorityConfig::empty().with_grant_any(admin_pk);
+    let idx = build_auth_epochs_with(&dag, &topo, trust, status, &authority);
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
     let pos = topo.iter().position(|id| *id == write_op.op_id).unwrap();

@@ -1,0 +1,150 @@
+{
+  "checks": [
+    {
+      "check": "no_partition: replicas agree",
+      "detail": "5e82f902fe0ca3a83f6b7801aa9af7497ab756857368139c5c87d11902ad2cae",
+      "ok": true
+    },
+    {
+      "check": "partition: enforced mode",
+      "detail": "enforced",
+      "ok": true
+    },
+    {
+      "check": "partition: expected counts are 600 authorized / 300 revoked_cred",
+      "detail": "{\"authorized\": 600, \"revoked_cred\": 300}",
+      "ok": true
+    },
+    {
+      "check": "partition view A: all events activated, all DATA authorized",
+      "detail": "received 607 activated 607 data 600 applied 600 mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "partition view B: all events activated, all DATA authorized",
+      "detail": "received 607 activated 607 data 600 applied 600 mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "partition view C: all events activated, all DATA authorized",
+      "detail": "received 506 activated 506 data 500 applied 500 mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "partition views: A and B agree, C differs",
+      "detail": "A df23a8d12292acd41268eca0d8ffc8d3203b74a0cef36ddbcf15de534bb77124 B df23a8d12292acd41268eca0d8ffc8d3203b74a0cef36ddbcf15de534bb77124 C 516779152357cec57d9086738f6d0f380fea70b5ab3a4b3433c6961bf08ff2e3",
+      "ok": true
+    },
+    {
+      "check": "partition views: A/B hold 600 DATA, C holds 500 DATA",
+      "detail": "A 600 B 600 C 500",
+      "ok": true
+    },
+    {
+      "check": "healed (forward) A: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (forward) B: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (forward) C: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (forward): replicas agree",
+      "detail": "dd70f69f10c0d91aba8856c68a99b12b72189966bf6556683dbae7cbc5e55137",
+      "ok": true
+    },
+    {
+      "check": "healed (reverse) A: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (reverse) B: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (reverse) C: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (reverse): replicas agree",
+      "detail": "dd70f69f10c0d91aba8856c68a99b12b72189966bf6556683dbae7cbc5e55137",
+      "ok": true
+    },
+    {
+      "check": "healed (shuffled) A: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (shuffled) B: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (shuffled) C: all events activated, decisions equal the expectation",
+      "detail": "received 907 activated 907 data 900 applied 600 skipped 300 labels {\"authorized\": 600, \"revoked_cred\": 300} mismatches 0",
+      "ok": true
+    },
+    {
+      "check": "healed (shuffled): replicas agree",
+      "detail": "dd70f69f10c0d91aba8856c68a99b12b72189966bf6556683dbae7cbc5e55137",
+      "ok": true
+    },
+    {
+      "check": "healed: delivery orders agree",
+      "detail": "3 orders",
+      "ok": true
+    },
+    {
+      "check": "healed state differs from every partition view",
+      "detail": "",
+      "ok": true
+    }
+  ],
+  "experiment": "in-process synchronization (three Dag replicas in one process; no network)",
+  "ok": true,
+  "rules_version": "equack-replay-v4",
+  "scenario_1": {
+    "control_events": 0,
+    "data_events": 3000,
+    "events": 3000,
+    "mode": "legacy-compat",
+    "name": "no_partition",
+    "seed": 42
+  },
+  "scenario_2": {
+    "authority_digest": "f5da0c4bf14445a4c726a7cbb191b377ecd94ff651928c4434ece541c901c637",
+    "control_events": 7,
+    "data_events": 900,
+    "delivery_orders": [
+      "forward",
+      "reverse",
+      "shuffled"
+    ],
+    "events_total": 907,
+    "expected_after_heal": {
+      "authorized": 600,
+      "revoked_cred": 300
+    },
+    "mode": "enforced",
+    "name": "partition_revoke",
+    "placement": {
+      "revoke": "node A, parent = prefix head, HLC (20000, 0, 1)",
+      "u_offline_early": "node C, 50 events, HLC (19000 + 10i, 0, 3)",
+      "u_offline_late": "node C, 250 events, HLC (20500 + 2(i - 50), 0, 3)",
+      "w_offline": "node B, 400 events, HLC (19500 + 5i, 0, 2)"
+    },
+    "prefix_events": 206,
+    "seed": 99
+  }
+}

@@ -1,9 +1,13 @@
-//! E6 bench: replay scaling across multiple log sizes.
+//! E6 bench: full-replay scaling across multiple log sizes.
+//!
+//! Only full replay from the initial state is measured. Checkpoint-resumed
+//! replay is unsupported (see `ecac_core::replay`), so the former
+//! `incremental_replay_ms` column and the `--checkpoint` option were removed.
 //!
 //! Usage:
-//!   cargo run -p ecac-core --bin bench_replay -- \
+//!   cargo run -p ecac-core --bin bench_replay --release -- \
 //!     --sizes 10000,20000,50000,100000,250000,500000 \
-//!     --trials 5 --checkpoint 0.9 --out results/e6_replay.csv
+//!     --trials 5 --out results/e6_replay.csv
 
 use std::env;
 use std::fs;
@@ -22,7 +26,6 @@ fn main() {
 
     let mut sizes: Vec<usize> = vec![10_000, 20_000, 50_000, 100_000, 250_000, 500_000];
     let mut trials: usize = 5;
-    let mut checkpoint_frac: f64 = 0.9;
     let mut out_path = String::from("results/e6_replay.csv");
 
     let mut i = 1;
@@ -40,8 +43,8 @@ fn main() {
                 trials = args[i].parse().expect("invalid trials");
             }
             "--checkpoint" => {
-                i += 1;
-                checkpoint_frac = args[i].parse().expect("invalid checkpoint fraction");
+                eprintln!("--checkpoint is no longer supported: checkpoint-resumed replay was removed");
+                std::process::exit(2);
             }
             "--out" => {
                 i += 1;
@@ -61,7 +64,7 @@ fn main() {
     }
 
     let mut csv = fs::File::create(&out_path).expect("create CSV");
-    writeln!(csv, "log_size,trial,full_replay_ms,incremental_replay_ms,checkpoint_position").unwrap();
+    writeln!(csv, "log_size,trial,full_replay_us,full_replay_ms,state_digest_hex").unwrap();
 
     for &size in &sizes {
         eprintln!("--- size={} ---", size);
@@ -75,38 +78,27 @@ fn main() {
                 dag.insert(op.clone());
             }
 
-            // Full replay
+            // Full replay. DATA-only workload: explicit legacy mode (round 2;
+            // the default enforced mode would deny every DATA event).
+            let legacy = ecac_core::authority::AuthorityConfig::legacy_compat();
             let t0 = Instant::now();
-            let (_state_full, digest_full) = replay::replay_full(&dag);
-            let full_ms = t0.elapsed().as_millis() as u64;
+            let (_state_full, digest_full) = replay::replay_full_with_config(&dag, &legacy);
+            let full_us = t0.elapsed().as_micros() as u64;
+            let digest_hex: String = digest_full.iter().map(|b| format!("{b:02x}")).collect();
 
-            // Incremental: checkpoint at (checkpoint_frac * size)
-            let ckpt_pos = (size as f64 * checkpoint_frac) as usize;
-            let mut dag_prefix = Dag::new();
-            for op in ops.iter().take(ckpt_pos) {
-                dag_prefix.insert(op.clone());
-            }
-            let (mut state_ck, _) = replay::replay_full(&dag_prefix);
-
-            let t1 = Instant::now();
-            let (_state_inc, digest_inc) = replay::apply_incremental(&mut state_ck, &dag);
-            let incr_ms = t1.elapsed().as_millis() as u64;
-
-            // Parity check
-            assert_eq!(
-                digest_full, digest_inc,
-                "parity failed: size={}, trial={}",
-                size, trial
-            );
-
-            writeln!(csv, "{},{},{},{},{}", size, trial, full_ms, incr_ms, ckpt_pos).unwrap();
-            eprintln!(
-                "  trial {}: full={}ms, incr={}ms (ckpt@{})",
-                trial, full_ms, incr_ms, ckpt_pos
-            );
+            writeln!(
+                csv,
+                "{},{},{},{},{}",
+                size,
+                trial,
+                full_us,
+                full_us / 1000,
+                digest_hex
+            )
+            .unwrap();
+            eprintln!("  trial {}: full={}us", trial, full_us);
         }
     }
-
     eprintln!("wrote {}", out_path);
 }
 

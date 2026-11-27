@@ -1,0 +1,271 @@
+# source digest 0e114f643a9f33f396025ed1357775c34a7475fe27c47a27786f3c53f72fe461
+# 2026-11-20T10:13:29+01:00 HEAD=999571a50815edf57624ec02d87456bc9b40c2d1 (working tree modified; see revision/patches)
+rustc 1.85.0 (4d91de4e4 2025-02-17)
+## cargo test --workspace --locked --offline
+     Running unittests src/main.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_cli-2c37d5b7275932ff)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/e2e.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/e2e-3fbf4428208442f0)
+test e2e_permutations_converge_and_project ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+     Running tests/fgcs_cli.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/fgcs_cli-208daf669c837076)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/metrics_header.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/metrics_header-5bb75f89f010f716)
+test metrics_header_contains_required_columns ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_parity.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_parity-58782208077495e4)
+test replay_parity_hb_chain_full_vs_incremental ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.43s
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_core-ae94237e8da2ef81)
+test authority::tests::rights_are_explicit_per_key ... ok
+test hlc::tests::ordering_is_lexicographic ... ok
+test hlc::tests::tick_and_merge_behave ... ok
+test metrics::tests::reset_zeros_values_but_keeps_keys ... ok
+test metrics::tests::csv_is_stable_and_populated ... ok
+test authority::tests::duplicate_principal_is_rejected ... ok
+test crypto::tests::enc_dec_roundtrip_and_tamper ... ok
+test policy::tests::deny_reason_expired ... ok
+test authority::tests::toml_round_trip_preserves_digest ... ok
+test policy::tests::can_read_tag_version_denies_when_scope_disjoint ... ok
+test dag::tests::chain_parent_before_child_even_if_child_inserted_first ... ok
+test policy::tests::can_read_tag_version_denies_when_role_cannot_read_tag ... ok
+test policy::tests::can_read_tag_version_allows_with_epoch_and_key ... ok
+test policy::tests::deny_reason_generic_when_no_epochs ... ok
+test policy::tests::deny_reason_out_of_scope ... ok
+test policy::tests::can_read_tag_version_denies_without_keygrant ... ok
+test policy::tests::deny_reason_revoked ... ok
+test serialize::tests::identical_inputs_identical_bytes ... ok
+test dag::tests::multi_parent_child_activates_only_after_all_parents_arrive ... ok
+test trustview::tests::status_list_is_revoked_matches_little_endian_bits ... ok
+test trustview::tests::status_list_digest_matches_and_contiguous ... ok
+test op::tests::op_id_stable_across_parent_orders ... ok
+test op::tests::op_id_stable_and_signature_valid_for_data ... ok
+test trustview::tests::trust_op_with_invalid_signature_is_ignored ... ok
+test trustview::tests::issuer_key_activation_revocation_and_select_key ... ok
+test crypto::tests::sign_verify_and_tamper ... ok
+test trustview::tests::status_lists_are_scoped_by_issuer ... ok
+test trustview::tests::vc_verification_uses_only_authorized_trust_ops ... ok
+test trustview::tests::unauthorized_trust_ops_are_ignored_from_the_start ... ok
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running unittests src/bin/bench_adversarial.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_adversarial-553da09d1e49bc0e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_gate.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_gate-151ea70b923802a7)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_iot_fleet.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_iot_fleet-4653b20bf1ed3f7d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_memory.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_memory-8065069650181d7e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_profile.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_profile-ed009dd8e7d3b352)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_replay.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_replay-cb73e9ab2a3b35bc)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_sync.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_sync-fed0f77f8b8c7606)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/equack_node.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/equack_node-be65377561b11fe5)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/count_e3_ops.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/count_e3_ops-6f5e31338c4f5ebd)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cross_platform_determinism.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/cross_platform_determinism-b36948a1c1a859e9)
+test cross_platform_replay_determinism ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+     Running tests/epoch_pos_time.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/epoch_pos_time-1075e1cc799fdba8)
+test time_boundary_enforces_vc_validity ... ok
+test pos_boundary_closes_epochs ... ok
+test determinism_under_shuffle ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+     Running tests/fgcs_regressions.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/fgcs_regressions-c2866c7a4340014a)
+test event_set_digest_is_order_independent_and_set_sensitive ... ok
+test forged_grant_signature_is_ignored ... ok
+test t2_concurrent_data_revoke_follows_replay_position ... ok
+test f_trust_timing_characterization ... ok
+test t3_regrant_requires_grant_right ... ok
+test t1_concurrent_grant_revoke_follows_replay_position ... ok
+test t6_unauthorized_trust_registration_rejected ... ok
+test t5_status_lists_issuer_scoped_and_authenticated ... ok
+test t4_revoke_requires_authenticated_authorized_author ... ok
+test t7_reconciliation_is_full_replay_through_every_public_path ... ok
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.86s
+     Running tests/mvreg_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/mvreg_tests-a98c95a624eeae07)
+test mvreg_hb_overwrite ... ok
+test mvreg_concurrent ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/orset_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/orset_tests-408ce4d4d4b5eb57)
+test orset_concurrent_add_remove ... ok
+test orset_add_remove_observed ... ok
+test orset_readd ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_policy_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_policy_prop-4fbf54de3978699a)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_policy_split.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_policy_split-e18c9b1506b213b1)
+test policy_decisions_and_split_delivery_parity ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+     Running tests/replay_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_prop-23c25a5ff506c9a2)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_split_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_split_prop-1805b8e377b1ffd5)
+test incremental_parity_any_split ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.58s
+     Running tests/revision_props.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/revision_props-dbc21d2227c24e63)
+test p3_deny_wins_revoke_blocks_subsequent_data ... ok
+test p2_safety_no_unauthorized_data_applied ... ok
+test p1_convergence_with_policy ... ok
+test p1_convergence_with_revoke ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 63.47s
+     Running tests/topo_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/topo_prop-a0d621666b2c2273)
+test topo_determinism_concurrent_diamond_100_shuffles ... ok
+test topo_is_deterministic_across_insertion_orders ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.24s
+     Running tests/util.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/util-a0fb5d7bf97061fd)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/vc_policy_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/vc_policy_tests-2b990a16871edc60)
+test vc_inband_trustview_allows ... ok
+test vc_inband_trustview_status_revoked_denies ... ok
+test vc_unknown_issuer_denies ... ok
+test vc_expired_denies ... ok
+test vc_not_yet_valid_denies ... ok
+test vc_status_revoked_denies ... ok
+test vc_scope_mech_allows_set_add_and_rem ... ok
+test vc_empty_scope_denies_everything ... ok
+test vc_scope_disjoint_set_add_denies ... ok
+test vc_hash_mismatch_denies ... ok
+test vc_valid_allows ... ok
+test concurrent_grant_revoke_same_credential_suppressed ... ok
+test concurrent_grant_revoke_fresh_credential_regrants ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_net-38133907dfd88aae)
+test gossip::tests::topic_string_is_stable ... ok
+test serializer::tests::rpc_frames_roundtrip ... ok
+test serializer::tests::announce_roundtrip_and_verify ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/anti_entropy.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/anti_entropy-696162171f4b844a)
+test anti_entropy_round_converges ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
+     Running tests/common.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/common-06b3338533a2a4a5)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/duplicate_storm.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/duplicate_storm-4606e8c5f96b251f)
+test duplicate_announce_storm_is_ignored ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.42s
+     Running tests/sync_planner.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/sync_planner-da391fd5a3ea178f)
+test bloom_short_circuit_skips_knowns ... ok
+test planner_diff_small_and_parent_first ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/two_node_sync_minimal.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/two_node_sync_minimal-b927d7cd6a797dce)
+test two_node_sync_minimal_converges_parent_first ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.58s
+     Running tests/two_peer.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/two_peer-3d11d7c34d45266e)
+test emits_listen_addrs ... ok
+test rr_fetch_with_provider_minimal ... ok
+test connects_two_peers ... ok
+test rr_fetch_roundtrip_via_channel ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_store-dca0729de51bc4b1)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_storage.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_storage-e78053d130037369)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/audit_chain.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_chain-e88e6075904f8ca4)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/audit_e2e.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_e2e-b06fe1eb48b924b4)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/audit_roundtrip.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_roundtrip-16f01ba4bb45009b)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/audit_runs.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_runs-7dfa21d20de2a21d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/heads_bloom.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/heads_bloom-ca58a84f85dda260)
+test heads_basic_and_missing_parent_filtered ... ok
+test recent_bloom_covers_last_n ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/m5_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m5_store-9fc75bb23f327105)
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/m9_keyring_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m9_keyring_store-aeb35d8ee886f8cd)
+test put_tag_key_overwrites_value_for_same_version ... ok
+test put_get_tag_key_roundtrip_across_reopen ... ok
+test max_key_version_tracks_highest_per_tag ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/prop_topo.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/prop_topo-06eb6edeb6c5fb26)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit=0
+## cargo test -p ecac-core --features audit --locked --offline
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_core-24e16b57f10459fe)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running unittests src/bin/bench_adversarial.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_adversarial-b109d2d9cf9eaffa)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_gate.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_gate-3a2402be732ee6d2)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_iot_fleet.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_iot_fleet-c99afe5482856692)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_memory.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_memory-2fe33da28cb0c505)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_profile.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_profile-a9ff74be6367aed5)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_replay.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_replay-e00dec10bc2a002d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_sync.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_sync-3659821c3e53dde1)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/equack_node.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/equack_node-8c5b793553d5f633)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/count_e3_ops.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/count_e3_ops-54e3ab81813e77ba)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cross_platform_determinism.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/cross_platform_determinism-151773b7084b8a42)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+     Running tests/epoch_pos_time.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/epoch_pos_time-00fa547b33a90523)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+     Running tests/fgcs_regressions.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/fgcs_regressions-7df32849d8f458a3)
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.65s
+     Running tests/mvreg_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/mvreg_tests-f52d2cb25b48be99)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/orset_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/orset_tests-4c74b3e0f4ffe30d)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_policy_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_policy_prop-00df1c5a9818ba2a)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_policy_split.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_policy_split-0622981bb168298d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+     Running tests/replay_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_prop-d54ae6ab266cfac4)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_split_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_split_prop-e8a4c8e3c204fa20)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.46s
+     Running tests/revision_props.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/revision_props-6e0009c86094e3b9)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.85s
+     Running tests/topo_prop.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/topo_prop-b5da9edc6d112145)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.26s
+     Running tests/util.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/util-50ee4fdf8b4959ae)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/vc_policy_tests.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/vc_policy_tests-1d14ca1ce66f84a2)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit=0
+## cargo test -p ecac-store --features audit --locked --offline
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_store-21d77b366345da2a)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/bench_storage.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_storage-8cc879fe0b175add)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/audit_chain.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_chain-f6a3d858d742a283)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/audit_e2e.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_e2e-d5f915bef12b863b)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+     Running tests/audit_roundtrip.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_roundtrip-bfd2b39db79a4f43)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/audit_runs.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_runs-6e98036347103e72)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+     Running tests/heads_bloom.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/heads_bloom-72b57b61edd38c8c)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests/m5_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m5_store-6e2414c3c6698132)
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/m9_keyring_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m9_keyring_store-e88e14844d6c28fd)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/prop_topo.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/prop_topo-a46e1daff25f52b2)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit=0
+## cargo test -p ecac-cli --features audit --locked --offline
+     Running unittests src/main.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_cli-4fcb7eda480bac9c)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/e2e.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/e2e-a3ff57572ad19ac2)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+     Running tests/fgcs_cli.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/fgcs_cli-16bce32e5355f4fe)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+     Running tests/metrics_header.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/metrics_header-07edbaf3cd177bf3)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/replay_parity.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/replay_parity-bf68532eb662ddff)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.42s
+exit=0

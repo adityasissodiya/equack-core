@@ -67,9 +67,15 @@ fn main() {
         // Record RSS before replay
         let _rss_before = peak_rss_bytes();
 
-        // Full replay
+        // Full replay. hb-chain is DATA-only: it runs under the explicit
+        // legacy mode (round 2; the default enforced mode would deny every
+        // DATA event). This is the DATA-only baseline, not an
+        // authorization-enabled measurement.
         let t0 = Instant::now();
-        let (_state, _digest) = replay::replay_full(&dag);
+        let (_state, _digest) = replay::replay_full_with_config(
+            &dag,
+            &ecac_core::authority::AuthorityConfig::legacy_compat(),
+        );
         let replay_ms = t0.elapsed().as_millis() as u64;
 
         // Record peak RSS after replay

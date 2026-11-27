@@ -1,0 +1,50 @@
+ README.md                                       |  32 +-
+ crates/cli/examples/audit_init.rs               |   2 +
+ crates/cli/examples/vc_replay.rs                |  13 +-
+ crates/cli/src/bench.rs                         |  66 +--
+ crates/cli/src/commands.rs                      | 307 +++++------
+ crates/cli/src/main.rs                          |  82 ++-
+ crates/cli/src/server/state.rs                  |   9 +-
+ crates/cli/tests/replay_parity.rs               |   6 +
+ crates/core/examples/simulate_policy.rs         |   4 +-
+ crates/core/src/audit.rs                        |  53 ++
+ crates/core/src/bin/bench_adversarial.rs        |  24 +-
+ crates/core/src/bin/bench_gate.rs               |  11 +-
+ crates/core/src/bin/bench_iot_fleet.rs          |  14 +-
+ crates/core/src/bin/bench_replay.rs             |  60 +--
+ crates/core/src/bin/bench_sync.rs               |  17 +-
+ crates/core/src/bin/equack_node.rs              |  15 +-
+ crates/core/src/lib.rs                          |   1 +
+ crates/core/src/policy.rs                       | 650 ++++++------------------
+ crates/core/src/replay.rs                       | 619 +++++++++++-----------
+ crates/core/src/trustview.rs                    | 577 +++++++--------------
+ crates/core/src/vc.rs                           |  11 +-
+ crates/core/tests/cross_platform_determinism.rs |  14 +-
+ crates/core/tests/epoch_pos_time.rs             |  20 +-
+ crates/core/tests/replay_policy_prop.rs         |  21 +-
+ crates/core/tests/replay_policy_split.rs        |  77 ++-
+ crates/core/tests/replay_prop.rs                |   6 +
+ crates/core/tests/replay_split_prop.rs          |   6 +
+ crates/core/tests/revision_props.rs             |  53 +-
+ crates/core/tests/vc_policy_tests.rs            |  39 +-
+ crates/net/tests/duplicate_storm.rs             |  24 +-
+ crates/store/src/audit.rs                       |  22 +
+ crates/store/src/lib.rs                         |   2 +
+ crates/store/tests/m5_store.rs                  |   8 +-
+ crates/store/tests/prop_topo.rs                 |  43 +-
+ docs/architecture.md                            |  13 +-
+ docs/audit.md                                   |  44 +-
+ docs/eval/README.md                             |   2 +-
+ docs/evaluation-plan.md                         |   8 +-
+ docs/policy-model.md                            |   4 +
+ docs/protocol.md                                |  16 +-
+ examples/motor_refurbish.rs                     |   0
+ examples/multi_peer.rs                          |   0
+ examples/offline_edit.rs                        |   0
+ experiments/make_policy_logs/src/main.rs        |  38 ++
+ experiments/partition_sim/src/main.rs           |  57 ++-
+ experiments/replay_permute/src/main.rs          |  54 +-
+ tests/convergence.rs                            |   0
+ tests/policy_safety.rs                          |   0
+ tests/replay_determinism.rs                     |   0
+ 49 files changed, 1492 insertions(+), 1652 deletions(-)

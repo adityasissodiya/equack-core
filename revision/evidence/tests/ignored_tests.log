@@ -1,0 +1,31 @@
+# 2026-11-20T10:31:01+01:00 source digest 0e114f643a9f33f396025ed1357775c34a7475fe27c47a27786f3c53f72fe461
+## cargo test -p ecac-store --test m5_store -- --ignored
+test append_and_get_roundtrip ... FAILED
+test parent_missing_then_arrives ... FAILED
+test integrity_scan_detects_corruption ... FAILED
+test checkpoint_parity_matches_full_replay ... ok
+failures:
+---- append_and_get_roundtrip stdout ----
+thread 'append_and_get_roundtrip' panicked at crates/store/tests/m5_store.rs:18:10:
+---- parent_missing_then_arrives stdout ----
+thread 'parent_missing_then_arrives' panicked at crates/store/tests/m5_store.rs:18:10:
+---- integrity_scan_detects_corruption stdout ----
+thread 'integrity_scan_detects_corruption' panicked at crates/store/tests/m5_store.rs:18:10:
+failures:
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+error: test failed, to rerun pass `-p ecac-store --test m5_store`
+error: 1 target failed:
+exit=101
+## cargo test -p ecac-core --test replay_prop --test count_e3_ops -- --ignored
+test count_e3_payload_variants ... FAILED
+failures:
+---- count_e3_payload_variants stdout ----
+thread 'count_e3_payload_variants' panicked at crates/core/tests/count_e3_ops.rs:24:5:
+failures:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p ecac-core --test count_e3_ops`
+test convergence_and_idempotence has been running for over 60 seconds
+test convergence_and_idempotence ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 93.77s
+error: 1 target failed:
+exit=101

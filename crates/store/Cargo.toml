@@ -21,6 +21,12 @@ tempfile = "3"
 name = "bench_storage"
 path = "src/bin/bench_storage.rs"
 
+# Round-2 audit-cost check (revision_round2); needs the real AuditWriter.
+[[bin]]
+name = "bench_audit_cost"
+path = "src/bin/bench_audit_cost.rs"
+required-features = ["audit"]
+
 [dev-dependencies]
 uuid = { version = "1", features = ["v4"] }
 hex = "0.4"

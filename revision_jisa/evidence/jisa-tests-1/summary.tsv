@@ -1,0 +1,9 @@
+name	exit	passed	failed	ignored	command
+workspace	0	117	0	9	cargo test --no-fail-fast --workspace --locked --offline
+core_audit	0	97	0	5	cargo test --no-fail-fast -p ecac-core --features audit --locked --offline
+store_audit	0	23	0	4	cargo test --no-fail-fast -p ecac-store --features audit --locked --offline
+cli_audit	0	8	0	0	cargo test --no-fail-fast -p ecac-cli --features audit --locked --offline
+prop_topo	0	1	0	0	cargo test --no-fail-fast -p ecac-store --features prop-topo --test prop_topo --locked --offline
+props_include_ignored	0	6	0	0	cargo test --no-fail-fast -p ecac-core --features audit --test revision_props --test replay_policy_prop --locked --offline -- --include-ignored
+jisa_attacks	0	7	0	0	cargo test --no-fail-fast --release -p ecac-core --test jisa_attacks --locked --offline -- --include-ignored --nocapture --test-threads=1
+fgcs_regressions_traces	0	11	0	1	cargo test --no-fail-fast -p ecac-core --features audit --test fgcs_regressions --locked --offline -- --nocapture --test-threads=1

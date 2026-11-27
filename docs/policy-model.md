@@ -18,9 +18,56 @@ This document specifies the **write authorization model** used in M3 and how it 
 ## Summary
 
 - **Policy is in-band.** Grants/Revoke events live in the *same* signed, hash-linked DAG as data ops.
-- **Auth epochs.** We scan the *same* total order (topo + HLC + op_id tie) and build **epochs** of validity.
+- **Control-event authority is pinned out of band (revision 2026-11).** A TRUST event (`IssuerKey`, `IssuerKeyRevoke`, `StatusListChunk`), `Grant`, `KeyGrant` or `Revoke` counts only if its signature verifies and its author holds the matching right in the pinned `AuthorityConfig` (`trust/authority.toml` or `ECAC_AUTHORITY`): `trust_for = [issuer]`, `grant_for = [issuer | "*"]`, `revoke = true`. An empty configuration authorizes nothing. Credential holders cannot re-grant or revoke. Registered issuers have no implied administrative right. The former bootstrap (first trust event accepted from any author) and the self-certified `issuer_admin` path were removed. Every replica must use the same configuration; audit runs record its digest.
+- **Authorization mode (round 2, replay rules `equack-replay-v3` and later).** The pinned configuration selects `mode = "enforced"` (default, also when the key is missing) or `mode = "legacy-compat"` (explicit opt-in). In `enforced`, every DATA event passes the gate, with or without GRANT/REVOKE events in the history; without an accepted GRANT no epoch exists and no DATA applies. `legacy-compat` keeps the earlier automatic rule (no raw GRANT/REVOKE payload: every validly signed DATA event applies) and is outside the credential-enforcement guarantee. The mode is part of the configuration digest (`ECAC_AUTHORITY_V2`), so audit runs record it. Migration: files without `mode` keep their rights and now enforce; DATA-only workloads that relied on the automatic rule must select `legacy-compat` explicitly.
+- **Revoke target rule.** An authorized `Revoke(subject, role, scope)` acts on every epoch with the same `(subject, role)` and an intersecting scope whose GRANT does not causally follow it, whichever issuer's credential opened it, and acts on the whole epoch. This can deny more than the revoked scope (for example a `mech` write under a `[hv, mech]` epoch revoked by an `[hv]` revoke).
+- **TrustView timing.** Trust evidence is evaluated as one snapshot built from the complete event set, not as a prefix at each position. A late status list therefore affects earlier positions. Status lists are keyed by `(issuer_id, list_id)`.
+- **Auth epochs (rules v4).** Each accepted GRANT defines one epoch. Whether an epoch covers a write is decided causally, not by positions in the total order; see "Revocation wins" below.
 - **Scope = intersects.** A grant’s `scope_tags` applies to a data op iff the op’s `resource_tags` **intersect** the grant’s scope.
-- **Deny-wins.** During replay, a data op is applied iff there exists a valid epoch covering that op; otherwise it is **skipped**. Grants are **not retroactive**.
+- **Default deny, revocation wins.** During replay, a data op is applied iff an epoch covers it; otherwise it is **skipped**. Grants are **not retroactive**: a write that does not causally follow a GRANT is not covered by it.
+  *Terminology:* the decision label `deny_wins` means default deny (no epoch covers the write). Since rules v4 a `Revoke` also takes precedence over concurrent events: a concurrent `Grant` does not reopen access, and a concurrent data op is removed, whatever the canonical order. Until rules v3 the canonical order decided between concurrent events.
+
+## Revocation wins (replay rules v4, revision 2026-11-25)
+
+This section is authoritative. Where the historical milestone notes below
+describe epochs that open and close at positions of the total order, they
+describe the superseded rules v3.
+
+Notation: `a -> b` means event `a` is a strict causal ancestor of `b` (a
+path of parent links leads from `b` back to `a`).
+
+A DATA event `w` by subject `s` is covered by an accepted GRANT `g` for `s`
+iff all of the following hold:
+
+1. `g -> w` (the writer had seen the GRANT);
+2. the credential's role permits the action, and its scope intersects the
+   resource tags of `w`;
+3. the physical part of `w`'s HLC is in the credential window `[nbf, exp)`;
+4. for every accepted REVOKE `r` with the same subject and role and an
+   intersecting scope that does not precede the GRANT (NOT `r -> g`): `w -> r`
+   (the revoker had seen `w`).
+
+`w` applies iff some accepted GRANT covers it; otherwise it is skipped
+(default deny). Consequences:
+
+- A REVOKE wins over every matching epoch whose GRANT does not causally
+  follow it, and removes every write it had not seen, whatever the
+  timestamps. Backdating a write (an old parent set, a timestamp before the
+  REVOKE) does not help: the REVOKE had not seen it.
+- Only a GRANT issued after the REVOKE was seen (`r -> g`) reopens access.
+  A GRANT concurrent with the REVOKE stays closed, also if it sorts after it.
+- Coverage does not depend on the canonical order or on HLCs, except for the
+  credential window in rule 3, which compares author-chosen timestamps.
+  Mitigation for the residual risk: revoke at expiry.
+- Honest writes concurrent with a REVOKE are removed too (strong removal).
+
+The canonical order still decides CRDT application and conflicts between
+TRUST events. Implementation: `policy::build_epochs_from_vc_index` collects
+the accepted GRANTs and REVOKEs, `build_reach` computes per-position bitsets
+(GRANTs in each event's causal past, REVOKEs in its causal future) in one
+forward and one backward pass, and `EpochIndex::covers` evaluates rules 1
+and 4. Tests: `crates/core/tests/jisa_attacks.rs` (attack traces and a naive
+reference implementation checked on random histories).
 
 ## Event types
 
@@ -57,17 +104,17 @@ We scan the deterministic total order and maintain per-key `(subject, role)` a v
 ```
 Epoch {
   scope: TagSet,
-  start_pos: usize,         // inclusive (position in total order)
-  end_pos: Option<usize>,   // exclusive; None = open interval
+  grant_pos: usize,         // position of the GRANT (identifies the event)
+  revoked_by: Vec<usize>,   // accepted REVOKEs that win over this epoch
   not_before: Option<Hlc>,  // HLC guard, inclusive
   not_after: Option<Hlc>,   // HLC guard, exclusive
 }
 ```
 
-Rules:
+Rules (v4; positions identify events, they do not bound coverage):
 
-* On **Grant**, append a new open epoch starting at the current position, with the grant’s scope and HLC window.
-* On **Revoke**, close any **open** epochs for the same `(subject, role)` whose `scope` **intersects** the revoke scope; set `end_pos = current_position`.
+* On **Grant**, append an epoch with the grant’s scope and HLC window.
+* For every accepted **Revoke** with the same `(subject, role)` and an intersecting scope that is not a causal ancestor of the GRANT, add it to `revoked_by`.
 
 Normalization is optional in M3; overlapping open intervals are fine because we only need an existential check at replay time.
 
@@ -78,18 +125,19 @@ For each **data** op at `(pos, hlc)` with author `pk`, action `A`, and `resource
 1. Check role permissions: `A` must be included in the static permissions for at least one role held by `pk` (in M3 we only use `"editor"` in scenarios).
 2. Search epochs for `(pk, role)`:
 
-   * `pos ∈ [start_pos, end_pos)` (using `usize` position in total order)
+   * the GRANT is a causal ancestor of the op, and the op is a causal ancestor of every REVOKE in `revoked_by`
    * `not_before ≤ hlc < not_after` (if present)
    * `scope ∩ resource_tags ≠ ∅`
 3. **Apply** if any epoch passes; otherwise **skip** (no side effects).
 
-**No retroactive authorization:** If a `Grant` appears *after* a data op in the total order, that op **remains denied**.
+**No retroactive authorization:** a data op that does not causally follow a `Grant` is not covered by it, wherever it sorts.
 
 ## Invariants
 
 * **Policy-Safety.** No data op outside any valid epoch can affect materialized state.
+* **Revocation wins.** No data op that an accepted, matching REVOKE had not seen applies under an epoch that the REVOKE wins over.
 * **Convergence w/ policy.** Any permutation of delivery of the same event set yields the same filtered state at all replicas.
-* **Determinism.** Epochs are keyed by the total order derived from the DAG; results are byte-identical.
+* **Determinism.** Coverage depends only on the causal DAG, the pinned configuration and the credential windows; results are byte-identical.
 
 ## Implementation references
 
@@ -144,24 +192,22 @@ Roles→permissions are static in code; in M3, `"editor"` permits `SetField`, `S
 
 ### Epoch construction
 
-- Scan the total order:
-  - **Grant** ⇒ open an epoch at `[start_pos=cur, end_pos=None]`, recording `scope` and HLC window.
-  - **Revoke** ⇒ close any open epoch for the same `(subject, role)` whose scope intersects the revoke’s scope: `end_pos=cur`.
-- Epochs are keyed by **position** in the total order. HLC bounds further restrict validity (`[nbf, naf)`).
+- (Superseded by rules v4, see "Revocation wins" above.) Each accepted **Grant** defines an epoch with its `scope` and HLC window; every matching accepted **Revoke** that does not causally precede the Grant wins over it.
+- Coverage is causal: the op must follow the Grant and precede every winning Revoke. HLC bounds further restrict validity (`[nbf, naf)`).
 
 ### Deny-wins gate
 
 For each data op at `(pos, hlc)` by `author`:
 1. Derive `action` and `resource_tags` from the key.
 2. Check role permissions.
-3. Check if **any** epoch for `(author, role)` covers `pos`, intersects the tags, and admits the HLC.
+3. Check if **any** epoch for `(author, role)` covers the op causally, intersects the tags, and admits the HLC.
 4. **Apply** if permitted; otherwise **skip**. Skipped ops have **no side effects**.
 
 ### Invariants
 
-- **Policy-Safety:** If a `Revoke` precedes a data op in the total order, that op does not change state.
-- **Convergence with policy:** Any permutation of delivery yields the same filtered state (epochs are derived from the same order).
-- **No retroactive authorization:** Grants only affect operations at or after their position; earlier ops remain denied.
+- **Policy-Safety:** If a matching `Revoke` had not seen a data op (the op is not its causal ancestor) and does not precede the Grant, that op does not change state.
+- **Convergence with policy:** Any permutation of delivery yields the same filtered state (coverage depends only on the DAG).
+- **No retroactive authorization:** Grants only cover operations that causally follow them.
 
 ### Reference path
 
@@ -253,14 +299,14 @@ Here are drop-in docs you can add under `docs/`. They match what you’ve implem
    - Look up `VerifiedVc` by `cred_hash`.
    - Require `subject_pk == vc.subject_pk`.
    - Create an epoch `[vc.nbf_ms, vc.exp_ms)`, associated with `(subject_pk, vc.role, vc.scope_tags)`.
-4. **Intersect rejections**: explicit `Revoke` ops still apply and can truncate/void epochs
-   for a `(subject_pk, role, scope)` combination.
+4. **Apply revocations** (rules v4): an accepted `Revoke` wins over every matching epoch whose
+   Grant does not causally follow it.
 5. **Gate data ops (deny-wins)**:
    - Derive `(action, tags)` from the key (e.g., `"mv:o:x"`, `"set+:o:s:e"`).
    - A write at HLC `t_ms` is **permitted** iff there exists an epoch for the author where:
      - `t_ms ∈ [nbf_ms, exp_ms)`, and
      - **scope intersection** holds: `op_tags ∩ vc.scope_tags ≠ ∅`, and
-     - no applicable revoke out-orders the grant in the total order.
+     - the op causally follows the grant and precedes every applicable revoke (rules v4).
 
 Determinism:
 - No wall clock is consulted. We compare `nbf/exp` to the **physical** part of the op’s HLC.
@@ -361,7 +407,7 @@ Payload::Revoke {
 }
 ```
 
-* Revoke events intersect or truncate epochs created from VC-backed grants.
+* Revoke events win over matching epochs whose Grant does not causally follow them (rules v4).
 
 ## JWT claims (frozen for M4)
 
@@ -424,7 +470,7 @@ Data ops are filtered via **deny-wins** using those epochs.
 |                 trust/issuers.toml           trust/status/<list>.bin               State (CRDTs)
 |                     (pinned Ed25519)           (little-endian bits)
 v
-Revoke ops (optional)  -> intersect/truncate epochs
+Revoke ops (optional)  -> win over concurrent and earlier epochs (rules v4)
 
 ```
 
@@ -442,12 +488,12 @@ Revoke ops (optional)  -> intersect/truncate epochs
 ### Epoch index (`policy::build_auth_epochs_with`)
 - Consumes `Credential` ops (to verify & index by `cred_hash`) and `Grant` ops (to attach to a verified VC).
 - Produces per-subject epochs `[nbf, exp)` with attached scope tags and role.
-- Intersects with `Revoke` ops when present.
+- Records, per epoch, the accepted `Revoke` ops that win over it (rules v4).
 
 ### Deny-wins
-- For each data op (action + tags derived from the key), allow iff **an epoch covers the op’s HLC physical**
-  and **scope intersection** is non-empty.
-- If *any* policy is present, gating is enforced; otherwise M2 behavior (allow-all) is used.
+- For each data op (action + tags derived from the key), allow iff **an epoch covers the op causally**
+  (rules v4), **admits the op’s HLC physical**, and **scope intersection** is non-empty.
+- Mode `enforced` (default): gating is applied to every DATA op. Mode `legacy-compat` (explicit): if no GRANT/REVOKE payload is present, M2 behavior (allow-all) is used; otherwise gating is applied.
 
 ## Determinism & clocks
 - No wall clock in replay. All comparisons use the **physical part of HLC** carried by ops.

@@ -1,11 +1,23 @@
 //! Property: incremental apply parity for *arbitrary split points*,
 //! and snapshot/restore parity across the split.
 
+// These tests call the deprecated `apply_incremental`, which now performs a
+// full replay from the initial state and replaces the caller's state
+// (checkpoint resumption is unsupported). They check that the deprecated
+// path stays equal to `replay_full` (empty configuration, default enforced
+// mode) and ignores a non-empty checkpointed state.
+//
+// Round 2: the histories are DATA-only. The checkpointed state and the CRDT
+// parity across split points use the explicit legacy mode
+// (`AuthorityConfig::legacy_compat()`), so that the states carry content.
+#![allow(deprecated)]
+
 use ecac_core::crypto::{generate_keypair, vk_to_bytes};
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, Payload};
-use ecac_core::replay::{apply_incremental, replay_full};
+use ecac_core::authority::AuthorityConfig;
+use ecac_core::replay::{apply_incremental, replay_full, replay_full_with_config};
 use proptest::prelude::*;
 use rand::seq::SliceRandom;
 use rand::{rngs::StdRng, Rng, SeedableRng};
@@ -74,9 +86,10 @@ proptest! {
             dag_prefix.insert(dag_full.get(id).unwrap().clone());
         }
 
-        // Incremental apply on prefix.
-        let mut state_inc = ecac_core::state::State::new();
-        let (_st_a, _d_a) = apply_incremental(&mut state_inc, &dag_prefix);
+        // Checkpointed state of the prefix (explicit legacy mode: the
+        // DATA-only prefix applies, so the checkpoint is not empty).
+        let legacy = AuthorityConfig::legacy_compat();
+        let (mut state_inc, _d_a) = replay_full_with_config(&dag_prefix, &legacy);
 
         // Snapshot/restore at split (exercise checkpoint correctness).
         let snap = state_inc.snapshot_to_cbor();
@@ -98,5 +111,12 @@ proptest! {
         // Full rebuild on final DAG must match both.
         let (_st_full, d_full) = replay_full(&dag_prefix);
         prop_assert_eq!(d_inc, d_full);
+
+        // CRDT parity across the split (legacy mode): the extended prefix
+        // and the full DAG hold the same event set.
+        prop_assert_eq!(
+            replay_full_with_config(&dag_prefix, &legacy).1,
+            replay_full_with_config(&dag_full, &legacy).1
+        );
     }
 }

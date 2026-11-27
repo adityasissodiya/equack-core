@@ -1,0 +1,91 @@
+--- a/equack.tex
++++ b/equack.tex
+@@ -186,7 +186,17 @@
+ \section{Introduction}
+ \label{sec:introduction}
+ 
+-Consider a factory with hundreds of programmable controllers on a restricted network. Maintenance engineers from several vendors have temporary access to specific machines. The controllers may run for days without reliable connectivity~\cite{9551736,s23208535}. If access is withdrawn during that time, a controller may accept an update before it receives the revocation. After reconnection, should that update remain in the shared digital state?
++Consider a factory with hundreds of programmable controllers on a restricted network. Maintenance engineers from several vendors have temporary access to specific machines. The controllers may run for days without reliable connectivity~\cite{9551736,s23208535}. If access is withdrawn during that time, a controller may accept an update before it receives the revocation (Figure~\ref{fig:offline-enforcement-problem}). After reconnection, should that update remain in the shared digital state?
++
++% Placement: defined beside the example it depicts (also cited in Section 2.1).
++% A full-width figure prints at the top of the following page.
++\begin{figure*}[!t]
++\centering
++% Corrected composite supplied as PDF; editable overlay source not included.
++\includegraphics[width=\textwidth]{offline-enforecemnt-composite.pdf}
++\caption{The offline enforcement problem. While disconnected, each controller decides from an incomplete view of grants and revocations. After reconnection, every controller replays the same events in canonical order. Concurrent revocations have no fixed precedence. Controller~A's update sorts before the revocation and stays. Controller~B's update sorts after the revocation and is removed, although the revocation reached B after the update. Controller~C's update sorts after the grant and the revocation and is removed; a concurrent grant that sorted after the revocation would reopen access.}
++\label{fig:offline-enforcement-problem}
++\end{figure*}
+ 
+ This problem arises when independent organizations share control over a resource. We call this a \emph{multi-stakeholder system}. Examples include industrial Internet of Things (IoT) deployments~\cite{MISTRY2020106382,liu2020fabriciot}, healthcare data sharing~\cite{HASSELGREN2020104040}, and cross-organizational data spaces~\cite{10.1145/3511899,DU2024101878}. These systems need current authorization information, but they also need to keep working when a connection fails.
+ 
+@@ -222,14 +232,6 @@
+ 
+ The \emph{merged event history} is the union of well-formed events delivered to a replica after synchronization. Ordering these events by \equack{}'s deterministic replay rule gives the \emph{reconciled event history}. The \emph{materialized state} is the digital state computed by replaying this ordered history.
+ 
+-\begin{figure*}[!t]
+-\centering
+-% Corrected composite supplied as PDF; editable overlay source not included.
+-\includegraphics[width=\textwidth]{offline-enforecemnt-composite.pdf}
+-\caption{The offline enforcement problem. While disconnected, each controller decides from an incomplete view of grants and revocations. After reconnection, every controller replays the same events in canonical order. Concurrent revocations have no fixed precedence. Controller~A's update sorts before the revocation and stays. Controller~B's update sorts after the revocation and is removed, although the revocation reached B after the update. Controller~C's update sorts after the grant and the revocation and is removed; a concurrent grant that sorted after the revocation would reopen access.}
+-\label{fig:offline-enforcement-problem}
+-\end{figure*}
+-
+ \subsection{System and Threat Model}\label{subsec:system-model}
+ 
+ Replicas operated by several stakeholders share a log of operations on common resources. They may be offline for long periods, as in edge and industrial systems. Each replica stores all received operations and computes application state by deterministic replay.
+@@ -450,7 +452,7 @@
+ 
+ An issuer signs a credential; a separate right controls who may use it to grant permissions. Before deployment, the stakeholders agree out of band on a pinned authority configuration $\mathcal{A}$. Every replica loads the same file. $\mathcal{A}$ assigns each control key the rights in Table~\ref{tab:authority-rights}. An empty configuration authorizes no control event.
+ 
+-\begin{table}[!t]
++\begin{table}[!htb]
+ \centering
+ \caption{Rights in the pinned authority configuration $\mathcal{A}$}
+ \label{tab:authority-rights}
+@@ -858,12 +860,8 @@
+ The \emph{signed, hash-linked op log} is an append-only bag of events with edges $e'\!\to\! e$ for $e'\in\mathsf{par}(e)$.
+ The induced graph $G=(\mathsf{Ev},E)$ must be a DAG; this causal DAG defines the partial order $\prec$ as the transitive closure of $E$.
+ 
+-Let the deterministic key be
+-\[
+-  k(e) := \big(\mathrm{hlc}(e),\mathsf{op\_id}(e)\big),
+-\]
+-ordered lexicographically. Define the replay sequence $\langle e\rangle_{\triangleleft}$ as the output of Algorithm~\ref{alg:linearize} applied to the causal DAG $G$. We then define $e_i \triangleleft e_j$ iff $e_i$ appears before $e_j$ in $\langle e\rangle_{\triangleleft}$.
+-
++% Placement: Algorithm 1 and Figure A.1 are defined before the paragraphs that
++% cite them, so that they print next to those paragraphs.
+ \begin{algorithm}[!htbp]
+ \caption{Deterministic ordering of a causal DAG}
+ \label{alg:linearize}
+@@ -890,12 +888,6 @@
+ \end{algorithmic}
+ \end{algorithm}
+ 
+-\noindent Let $\langle e \rangle_{\triangleleft} = [e_0,\dots,e_{n-1}]$ be the output of Algorithm~\ref{alg:linearize}.
+-Define the deterministic replay position $\mathrm{pos}(e_i) := i$.
+-
+-Events that are ready at the same step (zero indegree) are concurrent, and Algorithm~\ref{alg:linearize} always emits the one with the smallest key. Figure~\ref{fig:dag-linearization} traces this tie-break for two concurrent children of a shared parent. The implementation compares the full tuple $(\mathrm{physical\_ms},\allowbreak\mathrm{logical},\allowbreak\mathrm{node\_id},\allowbreak\mathsf{op\_id})$. Replay does not check $\mathrm{hlc}(e)$ against any clock; the honest-producer assumption of Section~\ref{subsec:system-model} covers it.
+-
+-
+ \begin{figure*}[!htbp]
+ \centering
+ \includegraphics[width=0.62\textwidth]{topo-linearization.drawio.pdf}
+@@ -903,6 +895,17 @@
+ \label{fig:dag-linearization}
+ \end{figure*}
+ 
++Let the deterministic key be
++\[
++  k(e) := \big(\mathrm{hlc}(e),\mathsf{op\_id}(e)\big),
++\]
++ordered lexicographically. Define the replay sequence $\langle e\rangle_{\triangleleft}$ as the output of Algorithm~\ref{alg:linearize} applied to the causal DAG $G$. We then define $e_i \triangleleft e_j$ iff $e_i$ appears before $e_j$ in $\langle e\rangle_{\triangleleft}$.
++
++\noindent Let $\langle e \rangle_{\triangleleft} = [e_0,\dots,e_{n-1}]$ be the output of Algorithm~\ref{alg:linearize}.
++Define the deterministic replay position $\mathrm{pos}(e_i) := i$.
++
++Events that are ready at the same step (zero indegree) are concurrent, and Algorithm~\ref{alg:linearize} always emits the one with the smallest key. Figure~\ref{fig:dag-linearization} traces this tie-break for two concurrent children of a shared parent. The implementation compares the full tuple $(\mathrm{physical\_ms},\allowbreak\mathrm{logical},\allowbreak\mathrm{node\_id},\allowbreak\mathsf{op\_id})$. Replay does not check $\mathrm{hlc}(e)$ against any clock; the honest-producer assumption of Section~\ref{subsec:system-model} covers it.
++
+ 
+ Epochs are computed deterministically by scanning the control events in $\langle e \rangle_{\triangleleft}$.
+ An accepted \textsc{GRANT} event $g$ at position $p_g := \mathrm{pos}(g)$ that cites a credential $c$ with $\mathrm{valid}(c)$ and subject $s$ opens an epoch record

@@ -1,0 +1,1049 @@
+% Elsevier's official elsarticle class, two-column journal-layout review copy.
+% The 17--18-page budget is the authors' preference, not a verified JISA limit.
+\documentclass[final,5p,times,twocolumn]{elsarticle}
+
+% ========================== Packages ==========================
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hypertexnames=false,hidelinks]{hyperref}
+\usepackage[nameinlink,capitalize]{cleveref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{listings}
+% No siunitx commands are used in this manuscript.
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{balance}
+% elsarticle loads natbib with numerical citations; sort&compress keeps the
+% sorted, compressed citations of the former cite package.
+\biboptions{sort&compress}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{adjustbox}
+\usepackage{rotating}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}                                               
+\pgfplotsset{compat=1.18}
+
+\usetikzlibrary{arrows.meta,positioning,backgrounds,calc,shapes.geometric,shapes.multipart,fit,decorations.pathreplacing}
+
+% ========================== TODO Marker Command ==========================
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\PLACEHOLDER}[1]{\textcolor{blue}{\textit{#1}}}
+
+\raggedbottom
+\setlength{\emergencystretch}{1em}
+\hbadness=10000
+\vbadness=10000
+\vfuzz=2pt
+
+% Tighten the gap between figures and their captions without changing tables.
+\AtBeginEnvironment{figure}{%
+  \setlength{\abovecaptionskip}{0pt}%
+  \setlength{\belowcaptionskip}{0pt}%
+}
+\AtBeginEnvironment{figure*}{%
+  \setlength{\abovecaptionskip}{0pt}%
+  \setlength{\belowcaptionskip}{0pt}%
+}
+% ========================== Listings (Rust/JSON) ==========================
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{orange},
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  captionpos=b
+}
+
+\lstdefinelanguage{Rust}{
+  keywords={fn, let, if, else, return, match, struct, impl, pub, use, mod, 
+            self, true, false, mut, ref, move, where, for, in, loop, while},
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+  sensitive=true
+}
+
+% ========================== Theorems & Invariants ==========================
+\newtheorem{invariant}{Invariant}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+% ========================== Macros ==========================
+\newcommand{\ecac}{\textsc{ECAC}}
+\newcommand{\equack}{\text{EQuack}}
+\newcommand{\crdt}{\textsc{CRDT}}
+\newcommand{\vc}{\textsc{VC}}
+\newcommand{\dagg}{\textsc{DAG}}
+\definecolor{diagtrust}{HTML}{0D9488}
+\definecolor{diagcred}{HTML}{1D4ED8}
+\definecolor{diaggrant}{HTML}{7C3AED}
+\definecolor{diagrevoke}{HTML}{B91C1C}
+\definecolor{diagdata}{HTML}{15803D}
+% The text corrections overlaid on three draw.io diagrams are compiled into
+% standalone composite PDFs supplied in the uploaded archive. Neither their
+% TeX overlay sources nor the draw.io sources are included in this project.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+% Named security properties (Section 2.2); the text cites them by name.
+\newcommand{\prop}[1]{\textit{#1}}
+\newcommand{\provides}[1]{\par\smallskip\noindent\textit{Provides:} #1.\par}
+% Event marks of the TikZ figures (colours of the draw.io figures).
+\tikzset{
+  ev/.style={draw, rounded corners=2pt, minimum width=7.5mm, minimum height=5mm,
+             inner sep=1pt, font=\sffamily\scriptsize, line width=0.6pt},
+  evC/.style={ev, draw=diagcred, fill=diagcred!10},
+  evG/.style={ev, draw=diaggrant, fill=diaggrant!12},
+  evR/.style={ev, draw=diagrevoke, fill=diagrevoke!10},
+  evW/.style={ev, draw=diagdata, fill=diagdata!12},
+  parent/.style={-{Stealth[length=1.6mm]}, line width=0.5pt, draw=black!70},
+  okv/.style={font=\sffamily\scriptsize\itshape, text=diagdata},
+  nov/.style={font=\sffamily\scriptsize\itshape, text=diagrevoke},
+  evnote/.style={font=\sffamily\tiny, text=black!65, align=center},
+}
+
+% ========================== Author biographies ==========================
+% Replaces IEEEtran's IEEEbiography environment: photo at the left (same
+% includegraphics options as before), name in bold, text in \footnotesize as
+% in IEEEbiography, wrapped around the photo. A column break cannot split the
+% lines beside the photo (\clubpenalties), so a biography that does not fit
+% starts in the next column and the section heading stays with the first
+% biography; the text after the photo can continue in the next column. A text
+% shorter than the photo is padded to the photo height.
+\newlength{\biophotowd}\setlength{\biophotowd}{1in}
+\newlength{\biophotoht}\setlength{\biophotoht}{1.25in}
+\newlength{\biohang}\setlength{\biohang}{\dimexpr\biophotowd+0.12in\relax}
+\newcount\biolines
+\def\bioclub#1{\ifnum#1>0 10000 \expandafter\bioclub\expandafter{\the\numexpr#1-1\relax}\fi}
+\newcommand{\authorbio}[3]{% #1 photo file, #2 name, #3 biography text
+  \par\bigskip
+  \begingroup\footnotesize
+  \biolines=\numexpr\biophotoht/\baselineskip+1\relax % lines beside the photo
+  \edef\next{\clubpenalties\the\biolines\space\bioclub{\numexpr\biolines-1\relax}0\relax}\next
+  \noindent\hangindent=\biohang
+  \hangafter=-\biolines
+  \llap{\makebox[\biohang][l]{\raisebox{\dimexpr\ht\strutbox-\height\relax}[0pt][0pt]{%
+    \includegraphics[width=\biophotowd,height=\biophotoht,clip,keepaspectratio]{#1}}}}%
+  \textbf{#2} #3\par
+  \ifnum\prevgraf<\biolines\vskip\dimexpr\baselineskip*(\biolines-\prevgraf)\relax\fi
+  \endgroup}
+
+% ========================== Title & Authors ==========================
+\journal{Journal of Information Security and Applications}
+% elsarticle copies \title and \author into the PDF title and author fields;
+% the footnote marks have no text form there.
+\pdfstringdefDisableCommands{\def\tnoteref#1{}\def\corref#1{}}
+
+% Older elsarticle releases leave a trailing space outside the full-width
+% first-page footer box. Trim that space without changing its text or size.
+\makeatletter
+\let\equack@pprintTitle\ps@pprintTitle
+\def\ps@pprintTitle{%
+  \equack@pprintTitle
+  \let\equack@oddfoot\@oddfoot
+  \def\@oddfoot{\equack@oddfoot\unskip}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
+
+% Render the inherited bibliography proposal without review markup.
+\newcommand{\proprep}[3]{#3}
+\newcommand{\propadd}[2]{#2}
+% Author facts remain visible until the authors supply and approve them.
+\definecolor{revfill}{HTML}{C2410C}
+\newcommand{\fillin}[1]{{\color{revfill}\bfseries[TO FILL: #1]}}
+\begin{document}
+\begin{frontmatter}
+\title{EQuack: Deterministic Replay for Eventually Consistent Access Control\tnoteref{funding}}
+% Funding note: same text as the former IEEE author footnote.
+\tnotetext[funding]{The work presented in this paper was supported by Digitala Stambanan IndTech (Vinnova Reference Number: 2024-02510), and the Horizon Europe projects COP-PILOT under grant agreement 101189819 and RemaNet under grant agreement 101138627. \fillin{funding confirmed? sponsors' role, or ``none''}}
+
+% Author order, names, e-mail addresses, affiliation and corresponding author
+% as in the former IEEE author footnotes. The label links each author to the
+% affiliation, so the affiliation mark has a matching mark at every author.
+\author[ltu]{Aditya Sissodiya\corref{cor1}}
+\ead{aditya.sissodiya@ltu.se}
+\author[ltu]{Johan Kristiansson}
+\ead{johan.kristiansson@ltu.se}
+\author[ltu]{Eric Chiquito}
+\ead{eric.chiquito@ltu.se}
+\author[ltu]{Ulf Bodin}
+\ead{ulf.bodin@ltu.se}
+\cortext[cor1]{Corresponding author.}
+\affiliation[ltu]{organization={Cyber-Physical Systems research subject, Embedded Intelligent Systems LAB, Department of Computer Science, Electrical and Space Engineering, Luleå University of Technology},
+            city={Luleå},
+            postcode={SE-971 87},
+            country={Sweden}}
+
+\begin{abstract}
+An offline device may accept a write before it learns that access was revoked. After reconnection, the organizations that share control must agree on which writes keep their effect. An attacker who controls timestamps, message delivery, or a revoked key must not be able to steer that outcome. EQuack reconciles authorization by replaying a shared, signed event log of writes, credentials from several external issuers, grants, revocations, and issuer evidence. A configuration pinned in advance names the keys that may grant, revoke, or publish trust evidence. Replay denies by default, and revocations win. A write keeps its effect only if it causally follows a grant of a valid credential and every later or concurrent revocation of that grant had already seen the write. Decisions therefore rest on hash-linked causal evidence, not on author-chosen timestamps or arrival order. Signed audit runs bind decisions to their history and configuration.
+
+We identify six security properties and derive attack vectors against them for an adversary controlling the network, timestamps, and subject keys. Attack traces against a Rust prototype show that backdated writes and future-dated re-grants lose their effect. In 500 random histories, reassigning all timestamps changed no decision, whereas an order-based rule changed decisions in 482 of them. On chains of up to 100{,}000 writes, replay with access checks took 95--99\% of the time without them, but it also skipped 43.75\% of the writes. Persistent auditing added about 0.84\,ms per record. Credential expiry still relies on author timestamps; replay cannot undo physical effects.
+\end{abstract}
+
+\begin{keyword}
+Access Control \sep
+Verifiable Credentials \sep
+Revocation \sep
+Threat Analysis \sep
+Offline-First Systems \sep
+Tamper-Evident Auditing
+\end{keyword}
+\end{frontmatter}
+\section{Introduction}
+\label{sec:introduction}
+
+Consider a factory with hundreds of programmable controllers on a restricted network. Maintenance engineers from several vendors have temporary access to specific machines. The controllers may run for days without reliable connectivity~\cite{9551736,s23208535}. If access is withdrawn during that time, a controller may accept an update before it receives the revocation (Figure~\ref{fig:offline-enforcement-problem}). After reconnection, should that update remain in the shared digital state?
+
+% A full-width figure prints at the top of the following page.
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000\relax}},
+  ctitle/.style={draw=black!45, fill=black!8, rounded corners=3pt, minimum width=27mm,
+                 minimum height=5.5mm, font=\sffamily\footnotesize\bfseries},
+  cbody/.style={draw=black, fill=white, rounded corners=6pt, text width=27mm,
+                minimum height=29mm, align=center, inner sep=2pt},
+  cq/.style={draw=orange!80!black, fill=orange!18, rounded corners=3pt, text width=27mm,
+             minimum height=8mm, align=center, inner sep=2pt},
+  outc/.style={rounded corners=3pt, text width=44mm, minimum height=13mm, align=center, inner sep=2pt},
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt},
+]
+\node[draw=orange!70!black, fill=yellow!14, rounded corners=10pt, minimum width=104mm,
+      minimum height=56mm] (left) at (0,0) {};
+\foreach \x/\name in {-35/A, 0/B, 35/C} {\node[ctitle] at (\x mm, 22mm) {Controller \name};}
+\node[cbody] at (-35mm, 1.5mm) {Engineer updates a parameter.\\[5pt] The update reaches the operator.\\[5pt] The operator then revokes access.};
+\node[cbody] at (0mm, 1.5mm) {Engineer updates a parameter while offline.\\[5pt] The operator revokes without having seen the update.\\[5pt] The revocation arrives later.};
+\node[cbody] at (35mm, 1.5mm) {The operator revokes access.\\[5pt] A second administrator re-grants without having seen the revocation.\\[5pt] Engineer updates a parameter.};
+\node[cq] at (-35mm, -20mm) {Revoked after the update: does it stay?};
+\node[cq] at (0mm, -20mm) {Applied now: invalid later?};
+\node[cq] at (35mm, -20mm) {Grant and revoke: which wins?};
+\node[text width=100mm, align=center] at (0, -33mm) {While disconnected, each controller decides from the events it has seen.\\ Each decision is locally reasonable, but they disagree.};
+\node[draw=black!50, fill=black!6, rounded corners=4pt, text width=22mm, minimum height=17mm,
+      align=center] (rec) at (70.5mm, 0) {\textbf{Reconnect}\\[3pt] Merge all events into one shared log};
+\node[draw=blue!55!black, fill=blue!6, rounded corners=10pt, minimum width=50mm,
+      minimum height=56mm] (right) at (114mm, 0) {};
+\node[outc, draw=diagdata, fill=diagdata!14] at (114mm, 17mm) {\textbf{Controller A's update: kept}\\ The revocation had seen the update.};
+\node[outc, draw=diagrevoke, fill=diagrevoke!12] at (114mm, 0mm) {\textbf{Controller B's update: removed}\\ The revocation had not seen it. An earlier timestamp would not help.};
+\node[outc, draw=diagrevoke, fill=diagrevoke!12] at (114mm, -17mm) {\textbf{Controller C's update: removed}\\ The re-grant had not seen the revocation, so the revocation wins.};
+\node[text width=52mm, align=center] at (114mm, -33mm) {After reconnection: one shared answer.\\ Same events, same answer on every controller.};
+\draw[arr] (left.east) -- (rec.west);
+\draw[arr] (rec.east) -- (right.west);
+\end{tikzpicture}}
+\caption{The offline authorization problem and \equack{}'s answer. While disconnected, each controller decides from an incomplete view of grants and revocations. After reconnection, every controller replays the same events under one rule: a revocation removes every write that it had not seen, and only a grant that has seen the revocation reopens access. Controller~A's update reached the operator before the revocation and stays. Controller~B's update was also made before the revocation, but the operator had not seen it, so it is removed; its timestamp does not matter. Controller~C's re-grant had not seen the revocation, so it does not reopen access.}
+\label{fig:offline-enforcement-problem}
+\end{figure*}
+
+This problem arises whenever independent organizations share control over a resource, as in industrial Internet of Things deployments~\cite{MISTRY2020106382,liu2020fabriciot}, healthcare data sharing~\cite{HASSELGREN2020104040}, and cross-organizational data spaces~\cite{10.1145/3511899,DU2024101878}. These systems need current authorization information, but they must keep working when a connection fails. Offline decisions are therefore provisional. After reconnecting, the stakeholders must agree on which writes keep their effect, and other parties must be able to check why.
+
+In local-first software, each device keeps the primary copy of shared data and can work offline~\cite{kleppmann2019localfirst}, so access control cannot rely only on a central service. Eventually Consistent Access Control (ECAC)~\cite{jacob2024eventuallyac} formalizes the authorization of a causal history in one deterministic order, and the p2panda~\cite{p2panda_auth2025} and Keyhive~\cite{keyhive2025} projects implement convergent access-control structures. Agreement alone, however, is not a security guarantee. Replicated designs typically break ties between concurrent events by timestamps that the authors choose. If that order also decides authorization, the author of a write can influence whether it survives a revocation; a revoked engineer could simply stamp new writes with times before the revocation. Ordering rules are a known attack surface. Matrix servers order conflicting permission changes~\cite{jacob2020matrix}, and in 2025 state-reset vulnerabilities required a revised state-resolution algorithm and a new room version~\cite{matrix_hydra2025,nvd_cve_2025_49090}.
+
+\equack{} therefore decides authorization from evidence that a write's author cannot fake. Each device runs a replica of a signed event log that records writes, credentials from several external issuers, grants, revocations, and issuer evidence. A configuration that the stakeholders pin before deployment names the keys that may grant, revoke, or publish trust evidence. Replay denies by default. A write applies only if it causally follows a grant of a valid credential, that is, its author had seen the grant. A revocation removes every write that it had not seen, and it overrides every grant that had not seen it. Each event names its causal parents by hash in its signed header, so these relations cannot be changed after the fact; timestamps only order the merging of data. Signed audit runs bind each decision to the history and the configuration that produced it. \equack{} does not provide immediate global revocation during a partition, and replay cannot undo physical effects; applications that control physical processes still need separate safety measures.
+
+Replicated access control also lacks a standard security test method. STRIDE~\cite{shostack2014threat} classifies threats per component, but it does not say what an attacker can achieve by shaping a merged history. We therefore derive attack vectors from the properties that the system must keep.
+
+\Needspace{5\baselineskip}
+This paper contributes:
+\begin{enumerate}
+    \item \textit{Six security properties and a rule that provides them}
+    (Sections~\ref{sec:problem-analysis}--\ref{sec:ecac-model}).
+    The properties cover offline operation with several credential issuers. The rule combines a default-deny gate with revocations that win by causal evidence, not by timestamps.
+
+    \item \textit{A property-driven threat analysis}
+    (Section~\ref{sec:evaluation}).
+    We negate each property, enumerate how an adversary's capabilities reach the negation, and check every resulting attack vector with an attack trace whose expected outcome follows from the rules.
+
+    \item \textit{A Rust prototype and its evidence}
+    (Sections~\ref{sec:ecac-model}--\ref{sec:evaluation}).
+    The evidence comprises attack traces, a comparison with a reference implementation on random histories, a three-replica partition, and the measured cost of the defenses.
+\end{enumerate}
+
+Section~\ref{sec:problem-analysis} defines the setting, the properties, and related work. Section~\ref{sec:ecac-model} presents the mechanisms and the property that each provides. Section~\ref{sec:evaluation} analyzes the attacks and measures costs, and Section~\ref{sec:discussion} discusses the limits. \ref{subsec:formal-model} gives the formal model and proofs.
+
+\section{Problem Setting, Security Properties, and Related Work}\label{sec:problem-analysis}
+
+We consider multi-stakeholder systems whose replicas must keep operating while disconnected, accept credentials from independent issuers, and agree on authorization decisions after reconnection. Other parties must be able to verify those decisions.
+
+\subsection{System Model and Trust Assumptions}\label{subsec:system-model}
+
+Replicas operated by several stakeholders share a log of events on common resources. They may be offline for long periods, as in edge and industrial systems. Each replica stores all received events and computes the application state by replaying them. We call this result the replica's \emph{state}.
+
+A \emph{subject} is an actor, such as a person, service, or device, that holds credentials and requests changes. Independent \emph{issuers} sign time-bounded verifiable credentials (VCs) for subjects. The \emph{author} of an event is the key that signs it; a subject is the author of its own writes. The author also assigns the event's hybrid logical clock (HLC) timestamp, which combines physical and logical time. No replica can check this timestamp.
+
+Replicas exchange signed events by gossip, which advertises new events, and anti-entropy, which fetches missing ones. Events name their parents, so the log forms a directed acyclic graph (DAG). The network may delay, reorder, duplicate, or temporarily drop messages. A replica can therefore accept a write whose evidence is valid locally but stale in the merged history, as Controller~B does in Figure~\ref{fig:offline-enforcement-problem}. Replay after synchronization decides whether the write keeps a lasting effect. A replica may also check a request locally before it records the event, but replay does not rely on that check.
+
+The analysis rests on five assumptions:
+\begin{enumerate}
+    \item \textit{Offline operation.} Replicas may be disconnected for hours to days; designs that require continuous connectivity are excluded.
+    \item \textit{Several issuers, one pinned configuration.} Several organizations issue credentials. Before deployment, the stakeholders agree out of band on one configuration that lists each control key and its rights, and every replica uses it. No single key needs to hold all rights.
+    \item \textit{Trusted control and issuer keys.} The holders of configured keys and issuer keys use them in good faith, although they can make mistakes. Their private keys are not compromised.
+    \item \textit{Eventual delivery.} Partitions are finite, and every well-formed event eventually reaches every correct replica, in any order.
+    \item \textit{Untrusted subjects and timestamps.} An attacker may hold a subject's key, also after its revocation, and every author chooses its timestamps freely.
+\end{enumerate}
+\equack{} gives no Byzantine guarantees for configured keys: a configured key that signs false trust evidence can change outcomes. Side channels, failures of cryptographic primitives, payload confidentiality, and metadata privacy are outside the scope of this paper. Section~\ref{subsec:adversary} details the adversary.
+
+\subsection{Security Properties}\label{subsec:conceptual-requirements}
+
+The setting above leads to six properties. We refer to them by name throughout: Section~\ref{sec:ecac-model} names the mechanism that provides each property, and Section~\ref{sec:evaluation} tests each against the adversary.
+
+\begin{description}[style=unboxed]
+    \item[\prop{Offline verifiability.}] A replica checks every event, credential, and piece of trust evidence against its own event set, without contacting an issuer or a server.
+    \item[\prop{Authority binding.}] Only configured keys can grant, revoke, or publish issuer keys and status lists, and an issuer's evidence affects only that issuer's credentials. Holding or issuing a credential confers no such right.
+    \item[\prop{Default deny.}] A write changes the state only if an accepted grant of a valid credential covers it.
+    \item[\prop{Revocation safety.}] After reconciliation, a write that a matching revocation had not seen has no effect under the revoked grant, whatever the write's timestamp or arrival time. Only a grant issued after the revocation was seen restores access. The property concerns digital state; physical effects need compensating controls in the application.
+    \item[\prop{Agreement.}] Replicas that hold the same events and configuration compute the same decisions and state, whatever the delivery order.
+    \item[\prop{Accountability.}] Signed audit runs record each decision together with the history and configuration it used. Changes to a pinned run are detectable, and a verifier can recheck the decisions by replay.
+\end{description}
+
+\subsection{Gap Analysis}\label{subsec:gap-analysis}
+
+Basic mechanisms provide only some of these properties. Centralized identity and access management needs online coordination, so it lacks \prop{Offline verifiability} and cannot enforce revocations during a partition~\cite{jacob2024eventuallyac}. Token-based schemes allow offline checks but lack \prop{Agreement} and timely revocation~\cite{rouhani2021distributed}. Conflict-free replicated data types (CRDTs) make data values converge, but by themselves they define neither authorization nor the removal of revoked writes~\cite{shapiro2011crdt,gomes2017_sec}. Blockchains provide a total order and auditability through online consensus, which conflicts with offline operation~\cite{8989788,9020182,9446108,8798730,9548956,DIFRANCESCOMAESA201993,s20010282,s22031271}. Capability tokens~\cite{birgisson2014macaroons,ucan2022,andersen2019wave} let verifiers check delegated authority offline, but the token formats alone neither reconcile conflicting authorization state nor remove effects authorized under stale evidence. Systems can combine these mechanisms, so these limits do not apply to every system that uses them.
+
+The closest work combines offline operation with deterministic authorization reconciliation: ECAC~\cite{jacob2024eventuallyac}, p2panda-auth~\cite{p2panda_auth2025}, and Keyhive~\cite{keyhive2025} (Section~\ref{subsec:mechanism-comparison}). They represent authority through groups, capabilities, or power levels. \equack{} instead uses credentials signed by several external issuers as the evidence for grants. It carries issuer keys and per-issuer status lists in the log, pins control rights in a configuration, and binds audit runs to the replayed history.
+
+\subsection{Comparison with the Closest Systems}\label{subsec:mechanism-comparison}
+
+Table~\ref{tab:closest-systems} compares \equack{} with the closest systems using their primary sources. ``Not addressed'' means that the source does not describe the feature, not that the system cannot provide it.
+
+\begin{table*}[!t]
+\centering
+\caption{Closest systems, from their primary sources. ``Concurrent revocation'' describes the outcome for an action that is concurrent with the removal of its author's rights. ``Not addressed'': the source read does not describe the feature; ---: not compared.}
+\label{tab:closest-systems}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{L{1.75cm} L{3.0cm} L{3.2cm} L{3.1cm} L{2.75cm} L{2.95cm}}
+\toprule
+\textbf{System} & \textbf{Authorization over history} & \textbf{Concurrent revocation} & \textbf{Authority evidence} & \textbf{Decision record} & \textbf{Fault model; maturity} \\
+\midrule
+ECAC~\cite{jacob2024eventuallyac} &
+  Deterministic total order of the causal history; each action authorized in that order &
+  Concurrent actions can be rolled back as if their authors had known of the revocation; revocations can be prioritized &
+  Abstract; Matrix power levels as the reference point &
+  Decision and its basis recorded in the replicated causal log &
+  Byzantine entities, asynchronous timing; formal model \\
+\addlinespace
+p2panda-auth~\cite{p2panda_auth2025} &
+  Convergent access-control CRDT over a causal DAG &
+  Default strong-removal resolver invalidates concurrent actions of removed members &
+  Group membership and access levels in the DAG &
+  Events API lists operations concurrent with a removal &
+  Not fixed; released library, API marked unstable \\
+\addlinespace
+Keyhive~\cite{keyhive2025} &
+  Convergent capabilities with self-certifying group management &
+  Coordination-free revocation; concurrent mutual revocation by two administrators left open &
+  Capabilities held by group members; user identity excluded &
+  Not addressed &
+  Not addressed; research project with end-to-end encryption \\
+\addlinespace
+Matrix v2~\cite{matrix_stateresv2} &
+  State resolution over an event DAG; power events sorted and authorization-checked first &
+  Power events ordered by sender power level, then timestamp, then event ID &
+  Power levels in the room state &
+  --- &
+  ---; deployed protocol \\
+\addlinespace
+\equack{} &
+  Causal: a write must follow its grant; default-deny role/tag gate; the replay order only merges data &
+  Revocation removes every write it had not seen; only a grant that has seen it reopens access; timestamps do not matter &
+  Credentials of external issuers; in-band issuer keys and per-issuer status lists; pinned configuration of control rights &
+  Signed audit runs bound to history, configuration, and mode; checked by replay &
+  Configured keys trusted; subject keys and timestamps untrusted; research prototype \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Existing work already provides replay filtering, deterministic authorization over a causal history, and precedence for revocations. ECAC defines a deterministic execution order with authorization checks and can prioritize revocations. p2panda-auth removes the concurrent actions of removed members by default. \equack{} adopts the same precedence: a revocation removes every write that it had not seen, and only a grant that has seen the revocation reopens access. It decides precedence from causal links only, so the timestamps that order concurrent events cannot change an authorization decision.
+
+Orderings that depend on attacker-chosen values are a known attack surface. Jacob et al.~\cite{jacob2020matrix} analyzed the access control of Matrix, which orders conflicting power events by sender power level, timestamp, and event identifier. In 2025, state-reset vulnerabilities in this resolution~\cite{nvd_cve_2025_49090} led to a revised algorithm and a new room version~\cite{matrix_hydra2025}.
+
+{\emergencystretch=1.5em\relax % layout only: GUARDTs~\cite cannot break
+Two recent preprints also assume Byzantine participants and give revocations precedence over concurrent writes. GUARDTs~\cite{kuessner2026guardts} embed capabilities in replicated data types and prove confidentiality, integrity, and availability; Jacob, Stuber, and Hartenstein~\cite{jacob2026verification} verify simplified capability-based group semantics with Verus. Neither source describes externally issued credentials, status lists, or audit records of decisions.\par}
+
+\equack{} uses ideas from ECAC but does not claim to conform to its formal model. ECAC separates a causal storage order from a total execution order~\cite{jacob2024eventuallyac}. \equack{}'s store admits every event with a valid identifier and signature, without checking the author's rights, and replay skips unauthorized events. \equack{} gives no Byzantine guarantees for configured keys.
+
+Macaroons~\cite{birgisson2014macaroons}, UCAN~\cite{ucan2022}, Biscuit~\cite{biscuit2023}, WAVE~\cite{andersen2019wave}, and the Willow Protocol~\cite{willow2024} are capability systems that allow offline checks of delegated authority (\prop{Offline verifiability}, \prop{Authority binding}). Their token formats alone provide neither \prop{Agreement} after a partition nor \prop{Revocation safety}. Revocation depends on expiry or propagation, so it faces the same freshness problem as credential status lists.
+
+Zanzibar~\cite{zanzibar2019} and its open-source derivatives (for example, OpenFGA and SpiceDB) use strongly consistent stores for relationship-based authorization and therefore lack \prop{Offline verifiability}. Policy languages such as Cedar~\cite{cutler2024cedar} evaluate expressive policies locally but do not define how replicas converge on policy changes. \equack{} uses a simpler static role/tag table (Section~\ref{subsec:policy}). The p2panda encryption layer~\cite{p2panda_encryption2025} uses Decentralized Continuous Group Key Agreement with forward secrecy; \equack{} makes no confidentiality claim.
+
+\section{\equack{}: Mechanisms and the Properties They Provide}
+\label{sec:ecac-model}
+
+\begin{table}[!t]
+\centering
+\caption{Diagram notation used across figures}
+\label{tab:diagram-legend}
+\scriptsize
+\begin{tabular}{@{}L{0.24\columnwidth}L{0.68\columnwidth}@{}}
+\toprule
+\textbf{Mark} & \textbf{Meaning} \\
+\midrule
+\textcolor{diagtrust}{\textbf{I1}, \textbf{I2}\ldots} & TRUST event, such as an issuer key or status-list evidence used to build the TrustView. \\
+\textcolor{diagcred}{\textbf{C1}, \textbf{C2}\ldots} & CRED event: the credential checked for a grant or write. \\
+\textcolor{diaggrant}{\textbf{G1}, \textbf{G2}\ldots} & GRANT event; covers the subject's later writes when the credential and authority checks succeed. \\
+\textcolor{diagrevoke}{\textbf{R1}, \textbf{R2}\ldots} & REVOKE event; overrides matching grants that had not seen it. \\
+\textcolor{diagdata}{\textbf{W1}, \textbf{W2}\ldots} & DATA event (a write); numbers distinguish writes. \\
+\textbf{A}, \textbf{B}, \textbf{C}\ldots & Replica names in network diagrams; event names in the ordering example of \ref{subsec:formal-model}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.55\textheight,keepaspectratio]{graphical-abstract.drawio.pdf}
+  \caption{\equack{} represents access-control evidence and DATA events as signed entries in an append-only DAG. Replicas merge events by set union. They then replay the same DAG deterministically under the same pinned authority configuration. Replay derives permission epochs, credential-validity checks, APPLY/SKIP verdicts, and the resulting state. In this example, the write W2 has seen the revocation R1 and is skipped; Figure~\ref{fig:permission-epoch} shows writes and grants that are concurrent with a revocation. Event marks: Table~\ref{tab:diagram-legend}.}
+  \label{fig:graphical-abstract}
+\end{figure*}
+
+\begin{figure*}[!htbp]
+  \centering
+  % Composite PDF supplied in the upload; editable overlay source is absent.
+  \includegraphics[width=0.85\textwidth]{userFacingJourney-composite.pdf}
+  \caption{User-facing journey of a request in \equack{}; each device runs a replica. A requested change becomes signed evidence in the shared log, and devices sync event sets later. Deterministic replay under the default-deny gate decides whether the event counts. Only authorized events update the CRDT state.}
+  \label{fig:equack-user-journey}
+\end{figure*}
+
+Figure~\ref{fig:graphical-abstract} summarizes the design. Replicas record signed events offline and merge them by set union (panels 1--2; Section~\ref{subsec:events}). Each replica then replays the merged DAG (panel 3). Replay checks credentials and trust evidence (Sections~\ref{subsec:credentials} and~\ref{subsec:trustview}), checks control rights against the pinned configuration (Section~\ref{subsec:authority}), and applies a write only if the gate passes (Section~\ref{subsec:policy}). All replicas reach the same state (panel 4), and audit runs record the decisions (Section~\ref{subsec:audit}). Figure~\ref{fig:equack-user-journey} follows one request through these steps, and Table~\ref{tab:diagram-legend} defines the event marks. Each subsection ends with the properties that its mechanism provides; Section~\ref{subsec:guarantees-overview} states the resulting guarantees.
+
+\subsection{Event Types and Causal DAG}\label{subsec:events}
+
+Replay uses five event types. A DATA event is a write, such as the parameter update in Figure~\ref{fig:offline-enforcement-problem}. A CRED event carries a credential. The control events are GRANT and REVOKE, which give and withdraw permissions, and TRUST, which carries issuer keys and status-list evidence. A control event is \emph{accepted} if its author key holds the matching right in the pinned authority configuration (Section~\ref{subsec:authority}).
+
+Each event names its causal parents by their identifiers. An identifier is a hash of the event's header, and the author signs it, so the parents are part of the signed evidence. An event \emph{has seen} another event if the other event is its causal ancestor, that is, reachable through parent links; events where neither has seen the other are \emph{concurrent}. An author can name only existing events as parents, and nobody can later make an existing event see a new one. The has-seen relation is therefore evidence of what an author knew, whereas a timestamp is only a claim. Section~\ref{subsec:policy} uses the relation, not timestamps, to decide authorization.
+
+Merging takes the set union of signed events (Figure~\ref{fig:dag-setunion}). Set union is commutative, associative, and idempotent. Events with missing parents stay outside replay until those parents arrive. Gossip and anti-entropy (Figure~\ref{fig:gossip-sync}) affect when events arrive, not the result for replicas that hold the same events.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.72\columnwidth]{dag-set-union.drawio.pdf}
+\caption{Replicas exchange signed events by identifier; merge adds missing events but does not rewrite existing ones. Solid arrows are stored \textit{parents} references, not replay order. Event marks: Table~\ref{tab:diagram-legend}.}
+\label{fig:dag-setunion}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\columnwidth,height=0.55\textheight,keepaspectratio]{gossip-sync.drawio.pdf}
+\caption{Replicas occupy a changing topology and may hold different local DAG views. Gossip discovers reachable replicas and advertises heads; anti-entropy then requests missing parent chains and transfers signed event bytes. These mechanisms determine \emph{when} a replica can activate events for replay, not the deterministic replay result. Event marks: Table~\ref{tab:diagram-legend}.}
+\label{fig:gossip-sync}
+\end{figure}
+
+Replay also needs one sequence of all events, the \emph{replay order}. Parents come first; among concurrent events, the smaller HLC timestamp and then the smaller event identifier come first (Algorithm~\ref{alg:linearize} in the appendix). Because authors choose their timestamps, \equack{} uses this order only where it cannot favor an attacker. It feeds authorized writes to the data CRDTs, whose result is the same for every order that puts parents first, and it resolves conflicts between trust events, which only configured keys can create (Section~\ref{subsec:trustview}).
+
+The Rust prototype, \textit{equack-core}\footnote{Source code: \url{https://github.com/adityasissodiya/equack-core}, tag \fillin{tag}, commit \fillin{hash}.}, encodes events in deterministic Concise Binary Object Representation (CBOR). Each event carries an Ed25519 signature over the BLAKE3 hash of its unsigned header, and status lists use SHA-256 digests. Gossip and anti-entropy use libp2p. As Figure~\ref{fig:equack-user-journey} shows, the data CRDTs are a multi-value register ($\mathrm{MVReg}$), which keeps concurrent writes to a field, and an observed-remove set ($\mathrm{OR\text{-}Set}$).
+
+\provides{\prop{Agreement} (set union and one deterministic replay); \prop{Offline verifiability} (self-certifying, signed events)}
+
+\subsection{Credentials, Grants, and Permission Epochs}\label{subsec:credentials}
+
+\begin{sloppypar}
+Each credential has a validity window. The prototype encodes it as a JSON Web Token in the style of the W3C VC data model~\cite{w3c_vc_2024}. The issuer signs the subject key, role, scope tags, validity window $[\mathrm{nbf},\mathrm{exp})$, and optional status-list entry. The scope is a set of resource tags, such as \textit{hv} and \textit{mech}, that the tag table of Section~\ref{subsec:policy} attaches to fields. Each replica checks the credential itself.
+\end{sloppypar}
+
+An accepted GRANT that cites a valid credential covers the subject's writes that have seen it, within the credential's role, scope, and window. Two instruments withdraw access. A REVOKE event overrides matching grants (Section~\ref{subsec:policy}), and a signed status list marks a credential as revoked through a bit in a versioned bitstring (Section~\ref{subsec:trustview}). We call the writes that a grant covers its \emph{permission epoch}. The epoch starts at the grant and ends at the revocations that override it, in causal order rather than in replay order. A write belongs to the epoch only if it has seen the grant and every overriding revocation has seen the write (Figure~\ref{fig:permission-epoch}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=14mm, y=10mm]
+  \node[evG] (G1) at (0,0) {G1};
+  \node[evW] (W1) at (1,0) {W1};
+  \node[evR] (R1) at (2,0) {R1};
+  \node[evG] (G3) at (3,0) {G3};
+  \node[evW] (W5) at (4,0) {W5};
+  \node[evW] (W2) at (1,-1.2) {W2};
+  \node[evG] (G2) at (2,1.2) {G2};
+  \node[evW] (W4) at (3,1.2) {W4};
+  \foreach \c/\p in {W1/G1, R1/W1, G3/R1, W5/G3, W2/G1, G2/W1, W4/G2}
+    \draw[parent] (\c) -- (\p);
+  \begin{scope}[on background layer]
+    \node[fit=(G1)(W1), fill=diaggrant!7, draw=diaggrant!50, dashed, rounded corners=3pt,
+          inner sep=2mm] (ep) {};
+  \end{scope}
+  \node[evnote, text=diaggrant, anchor=south] at (ep.north) {epoch of G1};
+  \node[okv, below=0.4mm of W1] {apply};
+  \node[nov, below=0.4mm of W2] {skip};
+  \node[nov, above=0.4mm of W4] {skip};
+  \node[okv, below=0.4mm of W5] {apply};
+  \node[evnote, right=1mm of W2] {timestamp\\earlier than R1};
+  \node[evnote, left=1mm of G2] {re-grant; has\\not seen R1};
+  \node[evnote, below=1.2mm of G3] {re-grant;\\has seen R1};
+\end{tikzpicture}
+\caption{Coverage and revocation in causal order. Arrows point from an event to the events it has seen directly (its parents). W1 has seen grant G1, and revocation R1 has seen W1, so W1 applies; W1 lies in the permission epoch of G1. W2 has also seen G1, but R1 has not seen W2: R1 wins, and W2 is skipped although its timestamp is earlier than R1's. The re-grant G2 has not seen R1, so R1 overrides it and W4 is skipped. G3 has seen R1, so R1 does not override it, and W5 applies. The credential window is checked separately against each write's timestamp. Event marks: Table~\ref{tab:diagram-legend}.}
+\label{fig:permission-epoch}
+\end{figure}
+
+\provides{\prop{Offline verifiability} (credentials are checked locally); \prop{Default deny} (only a covering grant permits a write)}
+
+\begin{figure*}[!htbp]
+\centering
+% Composite PDF supplied in the upload; editable overlay source is absent.
+\includegraphics[width=0.91\textwidth]{vc-validation-trustview-composite.pdf}
+\caption{In-band TrustView assembly and offline credential validation. The TrustView is one snapshot built from all accepted TRUST events of the event set. \textbf{I1} publishes issuer key $K_V$; \textbf{I2} and \textbf{I3} are two versions of the same issuer's status list. The snapshot keeps the highest complete version (\textbf{I3}), so $\mathsf{SL}[c]=\textsf{revoked}$ applies to every credential check, including checks for events that come before \textbf{I3} in the replay order. The dashed signature and status steps use the local TrustView. Event marks: Table~\ref{tab:diagram-legend}.}
+\label{fig:vc-validation}
+\end{figure*}
+
+\subsection{Trust Evidence and the TrustView}\label{subsec:trustview}
+
+The log carries trust evidence as TRUST events: issuer keys (IssuerKey, IssuerKeyRevoke) and status-list chunks (StatusListChunk). A TRUST event for issuer $V$ needs a valid signature. Its author must also have the configured right to publish trust evidence for $V$ (Section~\ref{subsec:authority}).
+
+Each replica builds its \emph{TrustView} from the accepted TRUST events in its event set. Replay checks credentials against this view (Figure~\ref{fig:vc-validation}), without contacting an issuer. Lists are keyed by issuer and list identifier, so one issuer's list cannot change another issuer's credential status. A status-list version is \emph{complete} if all its chunks are present and their SHA-256 digest matches the advertised digest; incomplete versions do not count.
+
+The TrustView is one final snapshot of the event set; replay does not build a separate view for each event. This choice has four consequences.
+
+First, the snapshot keeps the highest complete version of each issuer's list. If that version marks a credential as revoked, the credential is invalid, and every DATA event that relies solely on it is denied, including events made before the status update. A later list version that clears the bit can restore validity.
+
+Second, an IssuerKey event can validate credentials of events that come before it in the replay order.
+
+Third, key selection depends on time. A key becomes active at the later of its declared start time and its IssuerKey event's HLC time. It becomes inactive at its declared end time or the HLC time of a matching IssuerKeyRevoke, whichever comes first. Replay selects the key that is active at the credential's $\mathrm{nbf}$ time.
+
+Fourth, the two ways of revoking reach different writes. A status list that revokes a credential removes every write that relies on it. A REVOKE spares the writes that it had seen (Section~\ref{subsec:policy}).
+
+Fixed rules over the replay order resolve conflicting trust evidence. For each issuer and key identifier, the first accepted IssuerKey event wins, and replay ignores later conflicting registrations. A credential that names a key identifier uses that key. Otherwise replay chooses the active key with the latest activation time; the larger key identifier breaks a tie. An IssuerKeyRevoke affects only a registration that comes before it; a revocation that comes before its registration has no effect.
+
+For each issuer, list, and version, the first accepted chunk fixes the advertised digest. Replay ignores chunks with another digest. A later chunk with the same digest replaces the chunk at its index. A missing list, a missing chunk, or an out-of-range index counts as not revoked. These rules use timestamps, but only a key with the issuer's trust right can create such a conflict, and the configuration trusts that key (Section~\ref{subsec:system-model}). The rules make the result deterministic; they do not make false evidence correct.
+
+Unlike the W3C Bitstring Status List specification, \equack{} needs no HTTP-accessible status endpoint. It propagates status lists as in-band TRUST events. A replica uses only the versions in its event set, so freshness depends on delivery. The prototype uses its own chunked list format, not the W3C encoding.
+
+\provides{\prop{Offline verifiability} (issuer keys and status lists travel in the log); \prop{Authority binding} (evidence is keyed by issuer and requires the trust right)}
+
+\subsection{Control-Event Authority}\label{subsec:authority}
+
+An issuer signs a credential; a separate right controls who may use it to grant permissions. Before deployment, the stakeholders agree out of band on a pinned authority configuration $\mathcal{A}$, and every replica loads the same file. $\mathcal{A}$ assigns each control key the rights in Table~\ref{tab:authority-rights}. An empty configuration authorizes no control event.
+
+\begin{table}[!htb]
+\centering
+\caption{Rights in the pinned authority configuration $\mathcal{A}$}
+\label{tab:authority-rights}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.33\columnwidth}L{0.27\columnwidth}L{0.34\columnwidth}@{}}
+\toprule
+\textbf{Control event} & \textbf{Required right} & \textbf{Effect if accepted} \\
+\midrule
+IssuerKey, IssuerKeyRevoke, or StatusListChunk for issuer $V$ & \textit{trust\_for} contains $V$ & Updates the TrustView \\
+\addlinespace
+GRANT that cites a credential of issuer $V$ & \textit{grant\_for} contains $V$ or ``*'' & Covers the subject's writes that have seen it \\
+\addlinespace
+REVOKE$(s,\rho,T)$ & \textit{revoke} is true & Overrides matching grants that had not seen it \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Holding a credential alone gives no grant or revoke right. A key outside $\mathcal{A}$ cannot register or replace an issuer key, certify itself as an administrator, or publish status evidence. Registering an issuer gives it no administrative right.
+
+An accepted REVOKE$(s,\rho,T)$ overrides every grant of subject $s$ with role $\rho$ whose credential scope intersects $T$, unless the grant has seen the REVOKE. It does so across issuers and for the whole scope of the grant, not only the tags in $T$. This can deny access outside the revoked tags. For example, a REVOKE with scope $\{\textit{hv}\}$ also ends \textit{mech} write access under a grant with scope $\{\textit{hv},\textit{mech}\}$. A new accepted GRANT that has seen the REVOKE restores access.
+
+Before storing an event, a replica verifies its identifier and signature and rejects the event if either check fails. Replay checks the signature again against the author key in the header, then the author's right in $\mathcal{A}$, the cited credential, and the parents. An event rejected during replay stays in the log; in the default mode, it changes no other decision (Section~\ref{subsec:policy}).
+
+The configuration $\mathcal{A}$ is part of the replay input. Replicas with different configurations can compute different states, so audit runs record its digest (Section~\ref{subsec:audit}). The prototype has no delegation, control-key rotation, or protocol to change $\mathcal{A}$.
+
+\begin{table}[!t]
+\centering
+\caption{Example configuration $\mathcal{A}$ for a maintenance setting, also used by the measured two-issuer workload (Section~\ref{subsec:performance}). Technicians are not listed in $\mathcal{A}$.}
+\label{tab:stakeholders}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.22\columnwidth}L{0.22\columnwidth}L{0.3\columnwidth}L{0.17\columnwidth}@{}}
+\toprule
+\textbf{Key} & \textbf{\textit{trust\_for}} & \textbf{\textit{grant\_for}} & \textbf{\textit{revoke}} \\
+\midrule
+Vendor & vendor & vendor & no \\
+Operator & --- & vendor, contractor & yes \\
+Contractor & contractor & --- & no \\
+Technician & --- & --- & no \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:stakeholders} models the factory of Section~\ref{sec:introduction}. A vendor and a contractor issue credentials to their technicians, the maintenance engineers, and publish their own keys and status lists. The factory operator grants credentials of both issuers and holds the only revoke right. Technicians hold credentials only.
+
+The two revocation instruments reach different writes. An issuer's status list acts on the whole history, including writes made before it. The operator's REVOKE spares the writes that it had seen and removes the subject's other writes. A vendor that wants to stop a technician without voiding earlier writes must therefore ask the operator, who should synchronize before revoking so that the REVOKE sees the writes to keep. These are prototype policy choices.
+
+\provides{\prop{Authority binding} (only rights in $\mathcal{A}$ make control events count)}
+
+\subsection{Policy Evaluation: Default Deny and Revocation Wins}\label{subsec:policy}
+
+\equack{} uses a static role/tag table, not a general policy language. Each DATA event names an object and a field, and its type gives the action: set a register field, add a set element, or remove a set element. A tag table assigns resource tags: field \texttt{o.x} carries \textit{hv} and \textit{confidential}, and field \texttt{o.s} carries \textit{mech}. A role table lists the actions of each role; the prototype has one role, \textit{editor}, which permits all three actions.
+
+The gate is default-deny. A DATA event $w$ applies only if some accepted GRANT $g$ of its author, citing a valid credential, satisfies five conditions:
+\begin{enumerate}
+    \item $w$ has seen $g$;
+    \item the credential's role permits the action of $w$;
+    \item the credential's scope intersects the resource tags of $w$;
+    \item the HLC time of $w$ lies in the credential's validity window; and
+    \item every accepted REVOKE that overrides $g$ has seen $w$.
+\end{enumerate}
+A REVOKE \emph{overrides} $g$ if it names the same subject and role, its scope intersects the credential's scope, and $g$ has not seen it. If no grant satisfies all five conditions, replay skips $w$ and records the reason. A resource without tags is not writable. There are no forbid rules or attribute conditions.
+
+Conditions~1 and~5 make revocations win. A write that the revoker had not seen is removed, whatever its timestamp. A revoked subject therefore gains nothing by backdating a write: to keep its effect, the write would have to be in the causal past of the REVOKE, which the operator's signature fixes. A grant that had not seen the REVOKE cannot reopen access, even with a later timestamp; only a grant issued after the REVOKE was seen can. Honest writes that are concurrent with a REVOKE are removed too. This strong removal is deliberate: when a write's authorization is in doubt, replay denies it. ECAC's prioritized revocations~\cite{jacob2024eventuallyac} and p2panda-auth's default resolver~\cite{p2panda_auth2025} make the same choice.
+
+Only condition~4 depends on a timestamp. An expired subject can therefore backdate a write into its credential's window. A REVOKE issued at expiry, or a status-list update, closes this gap (Section~\ref{subsec:ordering-attacks}).
+
+The configuration $\mathcal{A}$ also selects the authorization mode. The default, \emph{enforced}, applies the gate to every history, so no DATA event applies without an accepted GRANT. Omitting the mode selects enforced mode; an unknown mode name is an error. The \emph{legacy} mode must be selected explicitly. If the history contains no GRANT or REVOKE, it applies every DATA event that passes the signature and parent checks; otherwise it evaluates the gate. Because this test counts every GRANT and REVOKE, even a rejected one changes decisions in legacy mode; in enforced mode it cannot. Legacy mode gives no credential-based guarantee, and we use it only for DATA-only baselines.
+
+Replay always starts from the initial state and processes the whole history. The prototype evaluates conditions~1 and~5 with two passes over the replay order. They record, for every event, the accepted grants it has seen and the accepted revocations that have seen it, as bitsets. Unauthorized control events do not enter these sets.
+
+\provides{\prop{Default deny}; \prop{Revocation safety}; \prop{Agreement} (decisions depend only on the event set and $\mathcal{A}$)}
+
+\subsection{Tamper-Evident Audit Runs}\label{subsec:audit}
+
+An audited replay writes one \emph{run} to an append-only hash chain, and the auditing replica signs each record. RunStart holds the event-set digest (a hash over the sorted event identifiers), the digest of $\mathcal{A}$, the replay-rule version, and the event count. The digest of $\mathcal{A}$ includes the authorization mode.
+
+Each DATA decision produces an AppliedOp or SkippedOp record. An event rejected for an invalid signature or parent also produces a SkippedOp record. These records hold the event identifier, its position in the replay order, and the reason. The run ends with a Checkpoint record and a RunEnd record with the decision count, decision digest, and state digest.
+
+Verification has two parts. Chain verification checks hash links, sequence numbers, and the signatures of the auditing replica. With a pinned chain head, it detects modification, deletion, insertion, and reordering within the pinned prefix. Semantic verification compares recorded runs with a replay of the current history under the current configuration.
+
+A run is \emph{verified} if its context matches and its decisions and digests equal the replay. It is \emph{stale} if the event set, configuration, mode, or rule version differs, even when decisions coincide. A stale run is not evidence of tampering. A run without RunEnd is \emph{incomplete}. A run with matching context but different decisions is a \emph{mismatch}.
+
+The log retains earlier runs, but not their input event sets. A stale run shows what the replica recorded; it does not prove correctness for the evidence held at that time. Two replicas with the same event set and configuration record the same decision digest, but their separately signed chains differ.
+
+Each run records every DATA decision in the whole history. Recording after each of $m$ reconciliations therefore costs the sum of the $m$ history sizes; the recording cadence is a deployment choice (Section~\ref{subsec:performance} measures the cost). The store saves checkpoints for reading the state, but replay never starts from them (\ref{subsec:formal-model}).
+
+\provides{\prop{Accountability}}
+
+\subsection{Replay Guarantees}\label{subsec:guarantees-overview}
+
+The guarantees hold under the assumptions of Section~\ref{subsec:system-model}, for replicas that share the configuration and the initial state. \ref{subsec:main-theorems} states them as theorems and gives the proof arguments.
+\begin{description}[style=unboxed]
+    \item[\textit{Determinism} (Theorem~\ref{thm:determinism}).] For a given event set, the replay order, the decisions, and the final state are unique.
+    \item[\textit{Agreement} (Theorem~\ref{thm:agreement}).] Replicas that hold the same events compute the same decisions and state.
+    \item[\textit{Default deny} (Theorem~\ref{thm:default-deny}).] A DATA event affects the state only if it passes the enforced gate.
+    \item[\textit{Revocation safety} (Theorem~\ref{thm:revocation}).] A write that an accepted matching REVOKE had not seen has no effect under any grant that the REVOKE overrides.
+    \item[\textit{Timestamp independence} (Theorem~\ref{thm:timestamps}).] Changing timestamps changes no authorization decision, as long as the trust evidence stays the same and no write's timestamp crosses a credential-window boundary.
+    \item[\textit{Audit integrity} (Theorem~\ref{thm:audit}).] With an out-of-band pinned chain head, any change to the recorded prefix is detectable. The chain alone does not show that a decision was correct; a verifier must replay the matching history and configuration (Section~\ref{subsec:audit}).
+\end{description}
+These guarantees do not make offline decisions final before the evidence arrives.
+
+\section{Threat Analysis: Attacks on Offline Authorization}
+\label{sec:evaluation}
+
+This section asks what an attacker can achieve against the six properties of Section~\ref{subsec:conceptual-requirements}, and what the defenses cost. Section~\ref{subsec:method} explains the method and Section~\ref{subsec:adversary} the adversary. Table~\ref{tab:attack-vectors} lists the resulting attack vectors with their outcome and evidence, and Sections~\ref{subsec:ordering-attacks}--\ref{subsec:residual} discuss them. Section~\ref{subsec:performance} measures the cost.
+
+\subsection{Method: From Properties to Attack Vectors}\label{subsec:method}
+
+Access control for replicated systems has no standard test method. NIST SP~800-192~\cite{nist_sp800_192} separates the verification of an access-control model from the testing of its implementation, but it assumes a single point of policy decision. STRIDE~\cite{shostack2014threat} enumerates threats per system component; it does not describe what an attacker can achieve by shaping a merged history. We therefore derive attack vectors from the properties, following the anti-goal method of van Lamsweerde~\cite{vanlamsweerde2004antigoals} and misuse cases~\cite{sindre2005misuse}:
+\begin{enumerate}
+    \item Negate each property to obtain an attacker goal. For \prop{Revocation safety}, the goal is a revoked subject's write that keeps its effect.
+    \item For each adversary capability (Section~\ref{subsec:adversary}), ask how it can reach each goal. This enumeration of capabilities against properties yields the vectors of Table~\ref{tab:attack-vectors}.
+    \item For each vector, derive the expected outcome from the rules of Section~\ref{sec:ecac-model}. Check it with an \emph{attack trace}: a test that builds a history of signed events and compares every DATA decision with that expectation, not with observed output.
+    \item Classify the outcome as \emph{prevented}; \emph{detected}; \emph{bounded}, where the effect is limited in time or extent; or \emph{not prevented}, which marks a residual risk.
+\end{enumerate}
+Finally, we map the vectors to STRIDE to check for gaps (Section~\ref{subsec:residual}).
+
+\subsection{Adversary and Assets}\label{subsec:adversary}
+
+The adversary may combine six capabilities:
+\begin{itemize}
+    \item \textit{Network.} It can delay, reorder, duplicate, and drop messages and partition replicas for finite periods, like a Dolev--Yao attacker~\cite{dolev1983security} that cannot forge signatures.
+    \item \textit{Timestamps and parents.} Every author chooses the timestamps and the causal parents of its events.
+    \item \textit{Subject keys.} It holds the keys of subjects, including revoked or expired ones.
+    \item \textit{Outsider keys.} It creates any number of keys outside the configuration and signs arbitrary events with them.
+    \item \textit{Replica.} It controls a replica, which can withhold events, compute wrong results, or alter its own audit log.
+    \item \textit{Erring administrator.} A configured key holder makes a mistake, such as a re-grant that conflicts with a revocation.
+\end{itemize}
+The adversary cannot use the private keys of configured control keys or issuers, break the cryptographic primitives, or keep an event from ever reaching a correct replica (Section~\ref{subsec:system-model}). The assets are the integrity of the shared state, the correctness of authorization decisions, the integrity of the audit record, and the availability of replay.
+
+\subsection{Evidence}\label{subsec:evidence}
+
+Each vector in Table~\ref{tab:attack-vectors} is checked by one or more attack traces, which run against the library and, where relevant, the command-line interface. A differential test complements them. A naive reference implementation of the gate, which searches parent links breadth-first, is compared with the prototype on random histories. As a control, the traces also evaluate an \emph{order-based variant} of the gate. In this variant a grant opens and a revocation closes access at their positions in the replay order, so the replay order decides concurrent cases. It is the rule of an earlier version of our prototype and of designs that let the replay order decide.
+
+All evidence comes from one source revision, identified by a digest over the sources, tests, and measurement scripts; the artifact maps each row of Table~\ref{tab:attack-vectors} to its tests. All traces passed. \fillin{which parts} of the prototype code, tests and experiment scripts were written or modified with \fillin{tool, developer, model/version}; \fillin{how and by whom the changes were reviewed}.
+
+\begin{table*}[!t]
+\centering
+\caption{Attack vectors, grouped by the property they target. ``Attacker needs'' names the capabilities of Section~\ref{subsec:adversary}. Evidence: attack traces and experiments of this section, all passing. The order-based variant lets the replay order decide concurrent cases (Section~\ref{subsec:evidence}).}
+\label{tab:attack-vectors}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}L{5.0cm}L{3.1cm}L{2.2cm}L{6.9cm}@{}}
+\toprule
+\textbf{Attack vector} & \textbf{Attacker needs} & \textbf{Outcome} & \textbf{Evidence} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{\prop{Revocation safety} and \prop{Default deny}}} \\
+Backdate writes after a revocation: old parents, timestamps before the REVOKE & Revoked subject key; timestamps and parents & Prevented & 20 of 20 backdated writes removed; the 3 writes the REVOKE had seen stay. Order-based variant: 20 of 20 applied \\
+Re-grant concurrently with a REVOKE, stamped far in the future & Erring administrator & Prevented & Writes under the re-grant removed; a re-grant that has seen the REVOKE reopens access. Order-based variant: reopened \\
+Write before the grant arrives, stamped after it & Subject key; timestamps & Prevented & Write denied; a later write that has seen the grant applies \\
+Choose timestamps to steer decisions in general & Timestamps of all authors & Prevented & 500 random histories, 3 timestamp assignments each: no decision changed; every decision equals the reference. Order-based variant: changed in 482 histories \\
+Keep writing while the REVOKE is delayed & Network (partition) & Bounded by delivery & Partition: all 300 offline writes removed after healing, 50 of them stamped before the REVOKE \\
+Write after expiry with a timestamp inside the window & Expired subject key; timestamps & Not prevented; mitigated & Write applied; removed once a REVOKE issued at expiry exists \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textit{\prop{Authority binding}}} \\
+Self-grant, or re-grant without the grant right & Subject or outsider key & Prevented & Re-grants by the subject and by a key without rights ignored; a credential holder cannot grant to another key; a grant with a forged signature is ignored \\
+Revoke another subject's access & Key without the revoke right & Prevented & REVOKEs by an outsider, another issuer's key, a forged author, and the subject ignored \\
+Forge trust evidence: an issuer key, a self-certified administrator, another issuer's status list & Outsider key & Prevented & All rejected; a status list acts only on its own issuer's credentials \\
+Grant a credential of an unknown issuer & Outsider key & Prevented & 10 of 10 dependent writes denied \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textit{\prop{Agreement}}} \\
+Reorder, delay, or duplicate events & Network & Prevented & One digest in 100 delivery orders of 10{,}000 events, in 10 orders of each of two policy logs, and in 3 orders after the partition; duplicates collapse \\
+Modify an event in transit or in storage & Network; replica & Prevented & A changed payload fails the identifier and signature checks \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textit{\prop{Accountability}}} \\
+Alter, delete, insert, or reorder audit records & Replica & Detected (pinned head) & Bit flip, deletion, and exchange of two records rejected \\
+Present a run recorded on other evidence as current & Replica & Detected & Run reported stale; a run without RunEnd is incomplete; wrong decisions on current inputs are a mismatch \\
+Truncate the audit log after the pinned prefix & Replica & Not prevented & Detectable only up to the pinned head \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textit{Availability (no property claimed)}} \\
+Flood the store with signed events, or with events whose parents never arrive & Outsider key & Not prevented & The store admits every validly signed event, and pending events are never evicted; replay skips unauthorized events \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textit{Outside the adversary model}} \\
+Misuse a configured key: false trust evidence, or timestamps that win trust conflicts & Configured key & Not prevented & The events stay signed and attributable in the log \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Ordering Attacks: Timestamps and Parents}\label{subsec:ordering-attacks}
+
+Timestamps and parents are the capabilities that every author holds. They are also where the order-based variant fails.
+
+\paragraph*{\textbf{\textit{Backdating after a revocation}}}
+A subject writes three times, and the operator's REVOKE cites the last of these writes. The subject then writes 20 more times from its old frontier, without citing the REVOKE, with timestamps before the REVOKE; five of them even predate the subject's first write. Replay removes all 20 backdated writes and keeps the three that the REVOKE had seen. The order-based variant applies all 20, because they come before the REVOKE in the replay order.
+
+\paragraph*{\textbf{\textit{Future-dated re-grant}}}
+A second administrator with a grant right re-grants the subject concurrently with the operator's REVOKE. The grant is stamped far in the future, so it comes after the REVOKE in the replay order. Writes that have seen only this grant are removed, and so are writes that have seen both the grant and the REVOKE. A grant that has seen the REVOKE does reopen access. Under the order-based variant, the future-dated grant reopens access.
+
+\paragraph*{\textbf{\textit{Writing before the grant}}}
+A subject writes before its grant reaches it but stamps the write after the grant. The write is denied, and a later write that has seen the grant applies.
+
+\paragraph*{\textbf{\textit{Random histories}}}
+We generated 500 random histories of 30 events after a fixed setup. They involve three subjects, grants by two administrators and by a key without rights, revocations by the operator and by a key without rights, and writes to two fields with different tags. We built each history three times with different timestamps: in creation order, at random, and in reverse creation order. Across 9{,}069 DATA decisions (1{,}173 applied), the prototype agreed with the reference implementation in every history and every assignment, and no decision changed with the timestamps. Under the order-based variant, reassigning timestamps changed decisions in 482 of the 500 histories; summed over the two reassignments, 1{,}889 decisions changed.
+
+\paragraph*{\textbf{\textit{Expiry and status lists}}}
+Only the credential window depends on timestamps. A subject whose credential has expired can stamp a write inside the window, and replay applies it. This residual risk disappears once a REVOKE issued at expiry exists, because that REVOKE had not seen the write. A status-list update that revokes the credential also removes the write. It removes the subject's honest earlier writes as well, because status evidence acts on the whole history.
+
+\subsection{Network and Partition Attacks}\label{subsec:partition}
+
+\paragraph*{\textbf{\textit{Delivery order}}}
+Replaying a 10{,}000-event log of eight concurrent authors in 100 random delivery orders gave one state digest. Two policy logs, with credentials from one and from two issuers, gave one digest each in ten delivery orders. Their revoked subject's writes after the REVOKE were removed (500 of 1{,}000 and 20 of 120 writes). Duplicate events collapse into one, because an event's identifier is a hash of its content. A changed payload fails the identifier and signature checks and never reaches replay.
+
+\paragraph*{\textbf{\textit{Partition}}}
+Three replicas run in one process and exchange events without a real network (Table~\ref{tab:e12-sync}). They share a prefix: an issuer key, a status list, credentials and operator grants for subjects $U$ and $W$, and 200 writes. During a partition, the operator revokes $U$ at the first replica, $W$ writes 400 times at the second, and $U$ writes 300 times offline at the third. Of $U$'s writes, 50 carry timestamps before the REVOKE. Before healing, every replica applies all the writes it holds; the third has not seen the REVOKE. After healing, every replica applies 600 writes, removes all 300 of $U$'s offline writes, and reaches one digest in three delivery orders (forward, reverse, and shuffled). The order-based variant keeps the 50 writes stamped before the REVOKE. The exposure is bounded by delivery: $U$'s writes affected the third replica's state until the REVOKE arrived, and their physical effects remain.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\caption{Partition experiment (three replicas in one process). The operator's and $W$'s replicas exchange events during the partition; $U$'s replica is isolated. Messages and bytes count event transfers.}
+\label{tab:e12-sync}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Phase, replicas} & \textbf{Events} & \textbf{Msgs} & \textbf{Bytes} & \textbf{Applied} & \textbf{Skipped} \\
+\midrule
+Partition, operator's and $W$'s & 607 & 401 & 169\,KiB & 600 & 0 \\
+Partition, $U$'s & 506 & --- & --- & 500 & 0 \\
+After healing, every replica & 907 & 1{,}001 & 421\,KiB & 600 & 300 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Attacks on Authority, Trust Evidence, and Audit}\label{subsec:authority-attacks}
+
+\paragraph*{\textbf{\textit{Control rights}}}
+A re-grant after a REVOKE reopens access only if its author holds the grant right. Re-grants by the revoked subject and by a key without rights are ignored, a credential holder cannot grant to another key, and a grant with a forged signature is ignored. REVOKEs by keys without the revoke right are ignored; the configured key's REVOKE removes the subject's writes across issuers and for the whole scope. Changing only the configuration changes outcomes as the rules predict: with an empty configuration, the grant is ignored and all writes are skipped; without the revoke right, the revocation is ignored and all writes apply.
+
+\paragraph*{\textbf{\textit{Trust evidence}}}
+A key without the trust right cannot register an issuer key, self-certify an administrator credential, or publish a status list. A list with another issuer's list identifier has no effect on the first issuer's credentials. A GRANT that cites a credential of an unknown issuer covers nothing: all ten writes that rely on it are denied. Eight further tests insert conflicting trust evidence in eight orders each and check the selected key or list version and every decision. Each of seven deliberate mutations of the conflict rules makes at least one of these tests fail.
+
+\paragraph*{\textbf{\textit{Checkpoints}}}
+Resuming replay from a saved checkpoint can miss late events that come earlier in the replay order, such as a late REVOKE or status list. The prototype therefore always replays from the initial state. Every public replay path, including the command-line option that names a checkpoint, returns the full-replay digest.
+
+\paragraph*{\textbf{\textit{Audit}}}
+With a pinned chain head, verification accepts an unchanged log and rejects a bit flip, the deletion of a record, and the exchange of two adjacent records. Run-status checks distinguish stale runs (another event set, configuration, mode, or rule version) from incomplete runs (no RunEnd) and mismatches (the same inputs, different decisions). A command-line transcript shows the lifecycle: a run verifies, becomes stale when a late REVOKE merges, and a new run verifies. Changing a signed field then fails chain verification.
+
+\subsection{Residual Risks}\label{subsec:residual}
+
+Five risks remain, in addition to physical effects:
+\begin{itemize}
+    \item \textit{Credential expiry} relies on author timestamps; revoking at expiry closes the gap.
+    \item \textit{Strong removal} also removes honest writes that are concurrent with a REVOKE, and a status-list revocation removes all writes of the credential. An operator who synchronizes before revoking keeps the writes that the REVOKE has seen.
+    \item \textit{Availability.} The store admits every validly signed event, and events whose parents never arrive stay pending without eviction. An outsider can therefore exhaust storage and memory; transport-level admission control is needed.
+    \item \textit{Audit truncation.} Records after the pinned chain head can be removed unnoticed, so verifiers must pin heads regularly.
+    \item \textit{Configured keys} are trusted. Their holders can publish false trust evidence or choose timestamps that win trust conflicts; the log keeps these events signed and attributable.
+\end{itemize}
+Mapped to STRIDE, the vectors cover spoofing (forged authors and issuers), tampering (events and audit records), repudiation (audit runs), denial of service (unauthorized revocations, flooding), and elevation of privilege (self-grants, backdating, re-grants). Information disclosure is outside our claims: every replica sees event structure, timestamps, and author keys. Experimental encryption code in the repository lies outside the analyzed system.
+
+\subsection{Cost of the Defenses}\label{subsec:performance}
+
+All measurements ran on one laptop: a 13th Gen Intel Core i7-1355U (10 cores, 12 threads), 31\,GiB of memory, and Linux 7.0 (x86\_64). We used Rust 1.85 in release mode. CPU frequency was not fixed (governor \textit{powersave}, turbo enabled), so timings are indicative only.
+
+\paragraph*{\textbf{\textit{Replay with access checks}}}
+The two-issuer workload uses the configuration of Table~\ref{tab:stakeholders} and eight writing subjects. An independent oracle derives every expected decision from the rules of Section~\ref{sec:ecac-model}, not from replay output. Of every 16 writes, 9 apply and 7 (43.75\%) are skipped. Two are out of scope, two rely on a credential that its issuer's status list revokes, two rely on a GRANT by a key without the grant right, and one follows a REVOKE with scope $\{\textit{hv}\}$, which also ends that subject's \textit{mech} access. A second REVOKE comes from a key without the revoke right and is ignored. In the \emph{chain} shape, all events form one sequence; in the \emph{branches} shape, each subject writes on its own branch after a common setup. A DATA-only variant omits the control events and applies every write.
+
+Each case ran in a fresh process with one untimed warm-up and five timed trials. The timer covers one full replay of an in-memory DAG: ordering, TrustView assembly, credential verification, the grant and revocation passes, the gate, CRDT application, and state hashing. Every decision matched the oracle in every case, and all trials of a case produced the same state and decision digests.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\caption{Replay of the two-issuer workload (median of 5 trials, ms). DATA-only: the same writes without control events. Ratio: with checks / DATA-only. Single writer: a chain of the same size by one author without control events.}
+\label{tab:enforced-replay}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+\textbf{Writes} & \textbf{Shape} & \textbf{With checks} & \textbf{DATA-only} & \textbf{Ratio} & \textbf{Single writer} \\
+\midrule
+10{,}000 & chain & 372 & 393 & 0.95 & 347 \\
+100{,}000 & chain & 3{,}695 & 3{,}732 & 0.99 & 3{,}506 \\
+10{,}000 & branches & 390 & 706 & 0.55 & --- \\
+100{,}000 & branches & 8{,}168 & 55{,}538 & 0.15 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Chain replay with checks took about 36.9\,$\mu$s per event at 100{,}000 writes: 1--5\% less than DATA-only replay and 5--7\% more than the single-writer chain. This comparison does not isolate the cost of the checks, because replay with checks also skips CRDT application for 43.75\% of the writes. On branches, both variants grew superlinearly: ten times as many writes took 21 times as long with checks and 79 times as long without them. This growth is consistent with the code's unmemoized ancestor searches for concurrent writes to one register field. Without checks, four authors write that field concurrently; with checks, two do. We did not profile these costs separately. The coefficient of variation was at most 0.7\%, and no sample was discarded. Peak memory during replay with checks at 100{,}000 writes was 175\,MiB, including the decoded log and DAG.
+
+\paragraph*{\textbf{\textit{Persistent audit}}}
+The audit workload is a chain of the two-issuer workload with 1{,}024 writes: 576 apply and 448 are skipped. We alternated five fresh processes without audit and five with a persistent audit log. Each audited run used a new directory and the store's audit writer, which synchronizes each record to disk and rewrites its index; an append error fails the run. Each run wrote 1{,}027 records (RunStart, 1{,}024 decisions, Checkpoint, RunEnd) in 433{,}179 bytes. Median replay time rose from 38.6 to 902.1\,ms, so auditing added about 0.84\,ms and 422 bytes per record, including signing, synchronization, and index rewriting. After timing, the chain verified, the record count matched, and replay-based verification accepted the run. Because each run records the whole history, audit storage grows with every run.
+
+\paragraph*{\textbf{\textit{Storage}}}
+The CBOR log needs about 434 bytes per event, measured on an earlier prototype version with the same event encoding. Replay keeps the whole DAG in memory, and every reconciliation replays the whole history.
+
+\section{Discussion: Where Provisional Offline Decisions Fit}
+\label{sec:discussion}
+
+\equack{} suits applications that can accept provisional offline decisions and reconcile their digital effects later. It cannot prevent an action taken before a revocation arrives. The exposure lasts until the revocation is delivered, that is, at most the partition duration plus the propagation delay. Physical effects, such as an actuator command, remain even if replay later removes the write. Applications that control physical processes therefore need separate safety measures.
+
+Revocation wins at a price. Honest writes made concurrently with a REVOKE are removed, even when they were harmless. An operator can protect such writes by synchronizing before revoking: the REVOKE then has seen them and keeps them. The REVOKE's causal past thus acts as an explicit acknowledgment of the writes it accepts. An operator who revokes without synchronizing removes every write it has not seen, which is the safe default when a subject's key may be compromised. Applications that prefer to keep concurrent writes would have to accept the backdating attack of Section~\ref{subsec:ordering-attacks} or bound timestamps by other means.
+
+The measured costs also limit where the prototype fits. Every reconciliation replays the whole history, and every audit run records it again, so these costs grow with the log, not with the number of new events. The prototype has no log compaction, and the branch-heavy workload grew superlinearly (Section~\ref{subsec:performance}). Applications must budget for these growing costs.
+
+Replicas can check issuer keys and credential status locally because the log carries that evidence. The evidence also increases the log size, and final status evidence can change earlier decisions. The authority configuration is a static file whose digest audit runs record. The prototype does not define who approves that file, distributes its keys, or admits and removes organizations.
+
+These choices lead to three lessons. First, a security analysis of replicated access control should treat the replay order as attacker-influenced. Any decision that depends on it needs either a causal criterion or a trusted signer; in \equack{}, only trust conflicts, which configured keys alone can create, and credential windows still depend on timestamps. Second, later evidence can change decisions behind a saved checkpoint, so replaying only the events after that checkpoint is insufficient. Third, an audit run identifies its input context, so verification can distinguish changed evidence from disagreement about the same evidence. It cannot recover an earlier evidence view that was not retained.
+
+\paragraph*{\textbf{\textit{Limitations}}}
+The measurements use one x86\_64 laptop without a fixed CPU frequency, and the partition experiment simulates transport in one process. All workloads are synthetic; the two-issuer workload has 23 control events, one static role/tag table, and two shapes. Its ratios compare variants of \equack{}, not other systems; Table~\ref{tab:closest-systems} compares systems from their primary sources, without benchmarks. The attack traces and random histories cover many cases but do not replace a model checker, and the proof arguments are not mechanically verified. Credential validation omits JSON-LD and selective disclosure, and gossip uses basic flooding. Production traces and other platforms remain untested.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\equack{} combines deterministic replay with credentials from several issuers, a pinned configuration of control rights, and signed audit runs. Its authorization rule decides revocations by causal evidence: a revocation removes every write that it had not seen, and only a grant that has seen the revocation reopens access. A property-driven threat analysis derived attack vectors from six named properties and an explicit adversary, and an attack trace checked each vector. Backdated writes, future-dated re-grants, forged trust evidence, and unauthorized control events are prevented. Audit tampering within a pinned prefix is detected. Offline exposure is bounded by delivery. Credential expiry, flooding, and misuse of configured keys remain residual risks.
+
+In the factory of Section~\ref{sec:introduction}, the answer for each controller follows from what the revocation had seen (Figure~\ref{fig:offline-enforcement-problem}). Controller~A's update reached the operator before the revocation and remains. Controller~B's update is removed, although B applied it before the revocation arrived, whatever timestamp it carries. Controller~C's update is removed, because the re-grant had not seen the revocation. Audit runs let another party check these decisions against a given history and configuration. Applications must still handle stale evidence during disconnection and physical effects that replay cannot undo.
+
+\Needspace{8\baselineskip}
+\appendix
+\setcounter{figure}{0}
+\section{Formal Model and Proof Arguments}\label{subsec:formal-model}
+
+Let $\mathsf{Subj}$ be subjects (principals), $\mathsf{Res}$ resources, $\mathsf{Act}$ actions, $\mathsf{Role}$ roles, and $\mathsf{Tag}$ scope tags.
+Physical time is measured in milliseconds as $(T_{\mathrm{ms}}=\mathbb{N}, \le)$.
+Let $\mathsf{NodeId}$ be replica identifiers, and let hybrid logical clock timestamps range over
+$T_{\mathrm{hlc}} := T_{\mathrm{ms}} \times \mathbb{N} \times \mathsf{NodeId}$ ordered lexicographically.
+Let $\mathrm{phys} : T_{\mathrm{hlc}} \to T_{\mathrm{ms}}$ project the physical millisecond component.
+We use $T_{\mathrm{ms}}$ for credential validity intervals and issuer-key activity, and $T_{\mathrm{hlc}}$ (via lexicographic order) only for deterministic ordering.
+Let $\mathsf{H}$ be a collision-resistant hash and $\mathsf{Sig}_k(\cdot)$ a secure signature scheme.
+
+A credential is a tuple \[c = \langle s,\, \rho,\, T_c,\, V,\, \mathrm{nbf},\, \mathrm{exp},\, \sigma_V\rangle\]
+where $s\!\in\!\mathsf{Subj}$ is the subject, $\rho\!\in\!\mathsf{Role}$ a role, $T_c\!\subseteq\!\mathsf{Tag}$ the scope, $V$ the issuer identifier,
+and $\mathrm{nbf},\mathrm{exp}\!\in\!T_{\mathrm{ms}}$ the not-before and expiry bounds.
+The signature $\sigma_V$ is made with a key of $V$.
+
+A status list $\ell$ of issuer $V$ is published in versions; each version maps credential indices to $\{\mathsf{good},\mathsf{revoked}\}$.
+Let $\mathsf{TV}$ be the TrustView built from all accepted $\mathsf{TRUST}$ events of the event set. Let $\mathsf{SL}^{\star}_{V,\ell}$ be the highest complete version of list $\ell$ of issuer $V$ in $\mathsf{TV}$.
+A credential $c$ is \emph{valid}, written $\mathrm{valid}(c)$, if $\sigma_V$ verifies under the key of $V$ in $\mathsf{TV}$ that is active at time $\mathrm{nbf}$, and $\mathsf{SL}^{\star}_{V,\ell(c)}(\mathrm{idx}(c))\neq\mathsf{revoked}$.
+Validity therefore does not depend on the replay position of the event that uses $c$.
+
+The pinned authority configuration $\mathcal{A}$ assigns three rights to each control key: a set $\mathrm{trust}_{\mathcal{A}}(\cdot)$ of issuers, a set $\mathrm{grant}_{\mathcal{A}}(\cdot)$ of issuers (possibly all issuers), and a flag $\mathrm{revoke}_{\mathcal{A}}(\cdot)$.
+A control event $e$ with author key $\mathrm{pk}(e)$ is \emph{accepted} if its signature verifies under $\mathrm{pk}(e)$ and the matching right holds:
+\begin{itemize}
+    \item $V\in\mathrm{trust}_{\mathcal{A}}(\mathrm{pk}(e))$ for a $\mathsf{TRUST}$ event of issuer $V$;
+    \item $V\in\mathrm{grant}_{\mathcal{A}}(\mathrm{pk}(e))$ for a $\mathsf{GRANT}$ that cites a credential $c$ of issuer $V$; and
+    \item $\mathrm{revoke}_{\mathcal{A}}(\mathrm{pk}(e))$ for a $\mathsf{REVOKE}$.
+\end{itemize}
+
+Events are partitioned as
+\[
+\begin{aligned}
+  \mathsf{Ev} \;=\; {}&\mathsf{DATA}\;\uplus\;\mathsf{CRED}\;\uplus\;\mathsf{GRANT}\\
+  &{}\uplus\;\mathsf{REVOKE}\;\uplus\;\mathsf{TRUST}\;\uplus\;\mathsf{OTHER}.
+\end{aligned}
+\]
+A $\mathsf{CRED}$ event carries a credential. The subset $\mathsf{OTHER}$ contains key-management events of an experimental encryption path; they do not change the materialized state, and we omit them.
+
+Each event $e\in\mathsf{Ev}$ has an \emph{unsigned} header $h_0(e)$. The header contains domain fields, causal parents $\mathsf{par}(e)\subseteq\mathsf{Ev}$, and a hybrid logical clock value $\mathrm{hlc}(e)\in T_{\mathrm{hlc}}$ that the author assigns. It also contains the author public key $\mathrm{pk}(e)$ and the payload. We define the event identifier as
+\[
+  \mathsf{op\_id}(e) := \mathsf{H}(\mathrm{domain}\,\|\,\mathrm{CBOR}(h_0(e))).
+\]
+The author signs this identifier with the secret key of $\mathrm{pk}(e)$:
+\[
+  \sigma_e := \mathrm{Sig}_{\mathrm{sk}(e)}(\mathsf{op\_id}(e)).
+\]
+Signing $\mathsf{op\_id}(e)$ is sufficient because $\mathsf{op\_id}(e)$ commits to the canonical bytes of $h_0(e)$ under collision resistance of $\mathsf{H}$.
+
+The full header is $h(e) := (h_0(e), \sigma_e)$. Computing $\mathsf{op\_id}(e)$ from the unsigned header before attaching $\sigma_e$ avoids circularity: $\mathsf{op\_id}(e)$ commits to $h_0(e)$, and $\sigma_e$ signs that identifier.
+The \emph{signed, hash-linked event log} is an append-only bag of events with edges $e'\!\to\! e$ for $e'\in\mathsf{par}(e)$.
+The induced graph $G=(\mathsf{Ev},E)$ must be a DAG; this causal DAG defines the partial order $\prec$ as the transitive closure of $E$. An event $e$ \emph{has seen} $e'$ if $e'\prec e$; events related in neither direction are concurrent.
+
+% Placement: Algorithm 1 and Figure A.1 are defined before the paragraphs that
+% cite them, so that they print next to those paragraphs.
+\begin{algorithm}[!htbp]
+\caption{Deterministic ordering of a causal DAG}
+\label{alg:linearize}
+\begin{algorithmic}[1]
+\Require DAG $G=(\mathsf{Ev},E)$, sort key $k(e)=(\mathrm{hlc}(e),\mathsf{op\_id}(e))$
+\Ensure A deterministic linear extension $L$ of $\prec$
+\State $\mathrm{indeg}[e] \gets |\{(e',e)\in E\}|$ for all $e\in \mathsf{Ev}$
+\State $Q \gets$ min-priority queue ordered by $k(\cdot)$
+\ForAll{$e\in \mathsf{Ev}$ with $\mathrm{indeg}[e]=0$}
+  \State $Q.\mathrm{push}(e)$
+\EndFor
+\State $L \gets [\ ]$
+\While{$Q$ not empty}
+  \State $e \gets Q.\mathrm{pop\_min}()$
+  \State append $e$ to $L$
+  \ForAll{$(e,e')\in E$}
+    \State $\mathrm{indeg}[e'] \gets \mathrm{indeg}[e']-1$
+    \If{$\mathrm{indeg}[e']=0$}
+      \State $Q.\mathrm{push}(e')$
+    \EndIf
+  \EndFor
+\EndWhile
+\State \Return $L$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{topo-linearization.drawio.pdf}
+\caption{Deterministic ordering of a causal DAG (Algorithm~\ref{alg:linearize}). Worked trace: the concurrent events $A$ and $B$ have the same $(\textit{physical\_ms},\textit{logical})$ values, so \textit{node\_id} breaks the tie ($A$ before $B$). The join $C$ is emitted only after both parents are output.}
+\label{fig:dag-linearization}
+\end{figure*}
+
+Let the deterministic sort key be
+\[
+  k(e) := \big(\mathrm{hlc}(e),\mathsf{op\_id}(e)\big),
+\]
+ordered lexicographically. Define the replay sequence $\langle e\rangle_{\triangleleft}$ as the output of Algorithm~\ref{alg:linearize} applied to the causal DAG $G$. We then define $e_i \triangleleft e_j$ iff $e_i$ appears before $e_j$ in $\langle e\rangle_{\triangleleft}$.
+
+\noindent Let $\langle e \rangle_{\triangleleft} = [e_0,\dots,e_{n-1}]$ be the output of Algorithm~\ref{alg:linearize}.
+Define the deterministic replay position $\mathrm{pos}(e_i) := i$.
+
+Events that are ready at the same step (zero indegree) are concurrent, and Algorithm~\ref{alg:linearize} always emits the one with the smallest key. Figure~\ref{fig:dag-linearization} traces this tie-break for two concurrent children of a shared parent. The implementation compares the full tuple $(\mathrm{physical\_ms},\allowbreak\mathrm{logical},\allowbreak\mathrm{node\_id},\allowbreak\mathsf{op\_id})$. Replay does not check $\mathrm{hlc}(e)$ against any clock. Authorization does not depend on this order (Theorem~\ref{thm:timestamps}); the order fixes only the sequence of CRDT updates and the resolution of conflicting TRUST events.
+
+
+Let $\mathsf{Grants}(s)$ be the accepted $\mathsf{GRANT}$ events that cite a credential $c$ with $\mathrm{valid}(c)$ and subject $s$. For $g\in\mathsf{Grants}(s)$, write $\rho_g$, $T_g$, $\mathrm{nbf}_g$, and $\mathrm{exp}_g$ for the role, scope, and validity bounds of its credential.
+An accepted \textsc{REVOKE} event $r=\textsc{Revoke}(s,\rho,T)$ \emph{overrides} $g\in\mathsf{Grants}(s)$ if $\rho=\rho_g$, $T\cap T_g\neq\emptyset$, and $r\not\prec g$. The issuer of the credential does not matter. Let $\mathsf{Ovr}(g)$ be the set of REVOKE events that override $g$.
+The \emph{permission epoch} of $g$ is the set $\{e : g\prec e\ \wedge\ \forall r\in\mathsf{Ovr}(g).\ e\prec r\}$, an interval of the causal order.
+
+For a $\mathsf{DATA}$ event $e$, let $\mathrm{act}(e)\in\mathsf{Act}$ be its action and $\mathrm{tags}(e)\subseteq\mathsf{Tag}$ the tags of its resource; static tables give both. Let $\mathrm{perm}(\rho)\subseteq\mathsf{Act}$ be the actions that role $\rho$ permits.
+Define the \emph{gate function}, the predicate that decides whether a DATA event is authorized:
+\[
+\begin{aligned}
+\mathsf{Gate}(e) :=\;&
+    \exists\, g \in \mathsf{Grants}(\mathrm{pk}(e))
+    \;\text{s.t.}\; g\prec e
+    \;\wedge \\
+&\qquad
+    \mathrm{act}(e)\in\mathrm{perm}(\rho_g)
+    \;\wedge\;
+    T_g\cap\mathrm{tags}(e)\neq\emptyset
+    \;\wedge \\
+&\qquad
+    \mathrm{phys}(\mathrm{hlc}(e))
+    \in [\mathrm{nbf}_g, \mathrm{exp}_g)
+    \;\wedge \\
+&\qquad
+    \forall r\in\mathsf{Ovr}(g):\ e\prec r .
+\end{aligned}
+\]
+The gate is default-deny: if no grant satisfies all conditions, replay skips the DATA event. The model and the theorems use this enforced gate, which is the default. Only the explicit legacy mode (Section~\ref{subsec:policy}) replaces it with $\mathsf{Gate}(e):=\mathsf{true}$ for a history without $\mathsf{GRANT}$ and $\mathsf{REVOKE}$ events. The gate uses $\prec$, $\mathcal{A}$, and the TrustView, but not the replay order $\triangleleft$; only the window conjunct reads a timestamp.
+
+Let $\mathcal{S}$ be the state space with a deterministic update function
+$\mathrm{apply}:\mathcal{S}\times\mathsf{DATA}\to\mathcal{S}$.
+We assume the DATA payloads target CRDTs such as $\mathrm{MVReg}$ and $\mathrm{OR\text{-}Set}$ whose effect under the same total order is deterministic.
+Given initial state $q_0$, define \emph{deterministic replay} over the sequence $\langle e\rangle_{\triangleleft}$:
+\[
+\begin{aligned}
+\mathsf{Replay}(q_0, \langle e\rangle_{\triangleleft}) :=\ &
+\mathrm{fold}\Big(q_0,\ \lambda(q,e).\\
+& \begin{cases}
+  \mathrm{apply}(q,e) & \text{if } \mathrm{admit}(e)\\
+  q      & \text{otherwise}
+  \end{cases}\Big),
+\end{aligned}
+\]
+where $\mathrm{admit}(e) \Leftrightarrow e\in\mathsf{DATA}\ \land\ \mathrm{ok}(e)\ \land\ \mathsf{Gate}(e)$, and $\mathrm{ok}(e)$ holds if $\sigma_e$ verifies and every parent of $e$ has a smaller position.
+The state after replaying all events is $q^\star := \mathsf{Replay}(q_0,\langle e\rangle_{\triangleleft})$; it depends on the event set and on $\mathcal{A}$.
+
+Replay always starts from $q_0$. The prototype can store a checkpoint of a state for reads, but it does not resume replay from a checkpoint. After a merge, some events can come before the checkpoint position, for example a concurrent REVOKE or DATA event that arrives late. New status evidence can also change the decisions for events that come before it. A continuation from a checkpoint can therefore differ from full replay.
+
+An audited replay appends records to a chain that the auditing replica signs. The $j$-th record is
+\[
+\begin{aligned}
+a_j &:= \big\langle j,\ t_j,\ \mathrm{ch}_{j-1},\ \mathit{nid},\ \mathit{ev}_j\big\rangle,\\
+\mathrm{ch}_0 &:= 0^{256},\quad
+\mathrm{ch}_{j} := \mathsf{H}\!\big(\mathrm{domain}\,\|\,\mathrm{CBOR}(a_j)\big),
+\end{aligned}
+\]
+where $t_j$ is a local counter of the replica and $\mathit{nid}$ the replica identifier; the replica signs each $\mathrm{ch}_j$.
+
+The body $\mathit{ev}_j$ is RunStart, AppliedOp$(\mathsf{op\_id}(e_i), i, \mathit{reason})$, SkippedOp$(\mathsf{op\_id}(e_i), i, \mathit{reason})$, Checkpoint, or RunEnd.
+RunStart binds a run to the context $\langle \mathsf{H}_E, \mathsf{H}(\mathcal{A}), v, n\rangle$: the digest of the sorted event identifiers, the configuration digest (which covers the mode), the replay-rule version, and the event count.
+RunEnd holds the decision count, a digest over the decisions, and $\mathsf{H}(q^\star)$. The records do not contain intermediate state digests.
+
+For an accepted REVOKE event $r$, let the revocation-delivery delay $W(r)$ be the time between the creation of $r$ and its arrival at a given replica. \equack{} does not prevent tentative local decisions during $W(r)$. After reconciliation, no $\mathsf{DATA}$ event $e$ with $e\not\prec r$ takes effect under a grant that $r$ overrides (Theorem~\ref{thm:revocation}). This holds regardless of which replica first recorded $e$ and of $\mathrm{hlc}(e)$.
+
+\subsection{Main Theorems}\label{subsec:main-theorems}
+
+The properties of Section~\ref{subsec:conceptual-requirements} are system-level objectives. The theorems below are formal guarantees about \equack{}'s replay semantics and audit chain under the model assumptions. Theorems~\ref{thm:agreement}--\ref{thm:audit} support \prop{Agreement}, \prop{Default deny}, \prop{Revocation safety}, and \prop{Accountability}. \prop{Offline verifiability} and \prop{Authority binding} follow from the definitions of $\mathrm{valid}(c)$ and of accepted control events, which use only the event set and $\mathcal{A}$.
+
+\begin{theorem}[Determinism]\label{thm:determinism}
+For any DAG $G$, authority configuration $\mathcal{A}$, and initial state $q_0$, the order $\triangleleft$ is unique, every gate decision is unique, and $\mathsf{Replay}(q_0,\langle e\rangle_{\triangleleft})$ yields a unique $q^\star$.
+\end{theorem}
+Algorithm~\ref{alg:linearize} is Kahn's topological sort with a deterministic min-heap over the ready set. For a fixed DAG $G$ and a total key order $k$, it produces a unique linear extension $\langle e\rangle_{\triangleleft}$. The TrustView and the accepted control events are deterministic functions of $G$, $\triangleleft$, and $\mathcal{A}$, and the gate is a function of these and of $\prec$. Replay is a pure fold over $\langle e\rangle_{\triangleleft}$ with a deterministic update function, hence yields a unique $q^\star$.
+
+\begin{theorem}[Agreement]\label{thm:agreement}
+Fix a pinned authority configuration $\mathcal{A}$. Let two replicas use $\mathcal{A}$, start from $q_0$, and hold the same set of events, accepted or not. Then they make the same decisions, and their states are byte-identical: $q^\star_1 = q^\star_2$.
+\end{theorem}
+Both replicas hold the same event set and thus compute the same causal DAG $G$, the same $\prec$, and, by Algorithm~\ref{alg:linearize}, the same order. By Theorem~\ref{thm:determinism}, the TrustView, the accepted control events, and the gate decisions are the same. Applying the same ordered sequence of admitted \textsc{DATA} events under deterministic $\mathrm{apply}$ yields identical $q^\star$.
+
+\begin{theorem}[Default deny]\label{thm:default-deny}
+Every effect in $q^\star$ originates from a $\mathsf{DATA}$ event $e$ with $\mathrm{ok}(e)$ and $\mathsf{Gate}(e)$. Under the enforced gate, if no grant satisfies the gate conditions, $e$ has no effect.
+\end{theorem}
+By definition of $\mathsf{Replay}$, a DATA event for which $\mathrm{ok}(e)\wedge\mathsf{Gate}(e)$ fails causes no state transition. The gate uses the final TrustView, so status evidence can deny events that come before it in the replay order. In the explicit legacy mode, $\mathsf{Gate}$ can be true for every DATA event, and the theorem then gives no authorization guarantee.
+
+\begin{theorem}[Revocation safety]\label{thm:revocation}
+Let $r$ be an accepted REVOKE of subject $s$, and let $e$ be a $\mathsf{DATA}$ event of $s$ with $e\not\prec r$. Then $e$ satisfies the gate conditions for no grant that $r$ overrides, whatever $\mathrm{hlc}(e)$ is. It can take effect only under a grant that $r$ does not override, such as a grant $g'$ with $r\prec g'$.
+\end{theorem}
+If $r$ overrides $g$, then $r\in\mathsf{Ovr}(g)$, and the last conjunct of $\mathsf{Gate}$ for $g$ requires $e\prec r$, which fails. The argument uses only $\prec$, which the parent links in signed headers fix. The relation $e\prec r$ holds only if $e$ existed before $r$ and $r$ cites $e$ directly or indirectly; the author of $e$ cannot produce $r$'s signature to change $r$'s parents.
+
+\begin{theorem}[Timestamp independence]\label{thm:timestamps}
+Let $G$ and $G'$ be event DAGs with a bijection $\beta$ between their events that preserves parent links, authors, payloads, and valid signatures but may change HLC values. Suppose that the accepted TRUST events of $G$ and $G'$ yield the same TrustView, and that for every DATA event $e$ and every grant $g$ of its author, $\mathrm{phys}(\mathrm{hlc}(e))\in[\mathrm{nbf}_g,\mathrm{exp}_g)$ if and only if $\mathrm{phys}(\mathrm{hlc}(\beta(e)))\in[\mathrm{nbf}_g,\mathrm{exp}_g)$. Then $\mathsf{Gate}(e)\Leftrightarrow\mathsf{Gate}(\beta(e))$ for every DATA event $e$.
+\end{theorem}
+$\beta$ preserves parent links and hence $\prec$. Acceptance of a control event depends on its signature, its author, its payload, and $\mathcal{A}$, which $\beta$ preserves. Validity of credentials depends on the TrustView, which is the same by assumption. Hence $\mathsf{Grants}$, $\mathsf{Ovr}$, and every conjunct of $\mathsf{Gate}$ except the window are preserved, and the window conjunct is preserved by assumption. The theorem fails for the order-based variant of Section~\ref{subsec:evidence}, whose coverage depends on $\triangleleft$ and hence on timestamps.
+
+\begin{theorem}[Audit integrity]\label{thm:audit}
+Let $\mathrm{ch}_N$ be a pinned audit-chain head digest for the first $N$ records, obtained out of band. If the audit chain verifies and the computed head equals $\mathrm{ch}_N$, then any modification to the first $N$ audit records (deletion, insertion, reordering, or bit flip) is detectable with overwhelming probability.
+\end{theorem}
+The head digest is a collision-resistant hash of the prefix. Any change to the prefix changes the computed head unless the adversary finds a collision or second preimage or forges a signature. The theorem concerns chain integrity only. Whether the decisions of a run are correct for a given history is checked by replay (Section~\ref{subsec:audit}), not by the chain.
+
+
+% ================= Declarations (CO-AUTHOR REVIEW: proposed frames; facts to be supplied) =================
+\begingroup\emergencystretch=3em % review copy only: lets the long repository URL break without overflow
+\section*{CRediT authorship contribution statement}
+\textbf{Aditya Sissodiya:} \fillin{roles}. \textbf{Johan Kristiansson:} \fillin{roles}. \textbf{Eric Chiquito:} \fillin{roles}. \textbf{Ulf Bodin:} \fillin{roles}.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. \fillin{each author: confirm ``none'', or state the interest instead}
+
+\section*{Data availability}
+The source code, test fixtures, measurement scripts and raw results are available at \url{https://github.com/adityasissodiya/equack-core}, tag \fillin{tag} (commit \fillin{full hash}). \fillin{licence and any restrictions; optional archive DOI}
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used \fillin{tool, developer, model/version} in order to \fillin{purposes}. After using this tool/service, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
+\par\endgroup
+
+% ========================== References ==========================
+\bibliographystyle{elsarticle-num}
+\bibliography{equack}
+
+\end{document}

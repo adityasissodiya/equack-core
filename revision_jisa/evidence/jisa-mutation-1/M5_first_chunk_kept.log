@@ -1,0 +1,33 @@
+   Compiling ecac-core v0.1.0 (/media/aditya/File System 21/equack-core/crates/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.01s
+     Running tests/round2_trust.rs (/tmp/equack-jisa-target/debug/deps/round2_trust-51a255794cfffc8b)
+
+running 8 tests
+test s2_later_same_digest_chunk_replaces_the_index ... FAILED
+test f1_final_status_snapshot_applies_to_earlier_positions ... ok
+test s4_missing_list_or_out_of_range_bit_is_not_revoked ... ok
+test s1_first_accepted_chunk_fixes_the_version_digest ... ok
+test k3_issuer_key_revocation_timing ... ok
+test s3_highest_complete_valid_version_is_used ... ok
+test k1_first_accepted_issuer_key_registration_wins ... ok
+test k2_key_selection_with_and_without_kid ... ok
+
+failures:
+
+---- s2_later_same_digest_chunk_replaces_the_index stdout ----
+
+thread 's2_later_same_digest_chunk_replaces_the_index' panicked at crates/core/tests/round2_trust.rs:163:9:
+assertion `left == right` failed: bad bytes first
+  left: "APPLY"
+ right: "SKIP"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    s2_later_same_digest_chunk_replaces_the_index
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.64s
+
+error: test failed, to rerun pass `-p ecac-core --test round2_trust`
+error: 1 target failed:
+    `-p ecac-core --test round2_trust`

@@ -149,10 +149,25 @@ fn ecac_cli_bin() -> PathBuf {
     .collect()
 }
 
+/// Pinned configuration in the explicit legacy mode. These end-to-end cases
+/// are DATA-only CRDT histories (no GRANT/REVOKE); under the default
+/// enforced mode every DATA event would be denied (round 2).
+fn legacy_authority_file() -> PathBuf {
+    let mut path = std::env::temp_dir();
+    path.push(format!("ecac_e2e_legacy_authority_{}.toml", std::process::id()));
+    fs::write(
+        &path,
+        ecac_core::authority::AuthorityConfig::legacy_compat().to_toml_string(),
+    )
+    .expect("write legacy authority file");
+    path
+}
+
 fn run_with_timeout(args: &[&str], timeout: Duration) -> (Vec<u8>, Vec<u8>) {
     let bin = ecac_cli_bin();
     let mut child = Command::new(bin)
         .args(args)
+        .env("ECAC_AUTHORITY", legacy_authority_file())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

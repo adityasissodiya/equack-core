@@ -18,12 +18,13 @@ use std::path::Path;
 // emit SkippedOp etc.
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use ecac_core::authority::AuthorityConfig;
 use ecac_core::crypto::{derive_enc_aad, encrypt_value, vk_to_bytes};
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{CredentialFormat, Op, Payload};
 use ecac_core::policy::tags_for;
-use ecac_core::replay::{project_field_for_subject, replay_full};
+use ecac_core::replay::{project_field_for_subject, replay_full_with_config};
 use ecac_core::serialize::canonical_cbor;
 use ecac_core::state::FieldValue;
 use ecac_core::status::StatusCache;
@@ -32,6 +33,78 @@ use ecac_core::trustview::TrustView;
 use ecac_core::vc::{blake3_hash32, verify_vc, verify_vc_with_trustview};
 use ecac_store::Store;
 use serde::{Deserialize, Serialize};
+
+// --- pinned authority configuration ---
+
+/// Load the pinned control-plane configuration used by every replay command.
+///
+/// Source, in order:
+///   1. `$ECAC_AUTHORITY` (path; the file must exist), else
+///   2. `./trust/authority.toml` if it exists, else
+///   3. an empty configuration in the default `enforced` mode, which
+///      authorizes no TRUST, GRANT, KeyGrant or REVOKE event, so no DATA
+///      event applies (with or without GRANT/REVOKE events in the log).
+///
+/// The legacy automatic mode is used only if the selected file says
+/// `mode = "legacy-compat"`. An unknown mode name is an error.
+///
+/// Returns the configuration and a short description of its source.
+pub fn load_authority_config() -> Result<(AuthorityConfig, String)> {
+    if let Ok(p) = std::env::var("ECAC_AUTHORITY") {
+        let cfg = AuthorityConfig::load_from_file(&p)
+            .map_err(|e| anyhow!("ECAC_AUTHORITY={p}: {e}"))?;
+        return Ok((cfg, p));
+    }
+    let default = Path::new("./trust/authority.toml");
+    if default.exists() {
+        let cfg = AuthorityConfig::load_from_file(default)
+            .map_err(|e| anyhow!("{}: {e}", default.display()))?;
+        return Ok((cfg, default.display().to_string()));
+    }
+    Ok((AuthorityConfig::empty(), "<empty>".to_string()))
+}
+
+/// Report the selected configuration on stderr (mode, source, digest), warn
+/// when the explicit legacy mode is selected, and print a note when control
+/// events are present but no right is configured.
+pub fn note_if_unconfigured(cfg: &AuthorityConfig, source: &str, dag: &Dag) {
+    eprintln!(
+        "authority: mode={} source={} digest={}",
+        cfg.mode(),
+        source,
+        to_hex32(&cfg.digest())
+    );
+    if cfg.mode() == ecac_core::authority::AuthorizationMode::LegacyCompat {
+        eprintln!(
+            "authority: legacy-compat mode selected explicitly: a history without GRANT/REVOKE \
+             applies every validly signed DATA event without credential authorization"
+        );
+    }
+    if !cfg.is_empty() {
+        return;
+    }
+    let has_control = dag.topo_sort().iter().any(|id| {
+        dag.get(id)
+            .map(|op| {
+                matches!(
+                    op.header.payload,
+                    Payload::Grant { .. }
+                        | Payload::Revoke { .. }
+                        | Payload::KeyGrant { .. }
+                        | Payload::IssuerKey { .. }
+                        | Payload::IssuerKeyRevoke { .. }
+                        | Payload::StatusListChunk { .. }
+                )
+            })
+            .unwrap_or(false)
+    });
+    if has_control {
+        eprintln!(
+            "authority: no pinned configuration ({source}); control events are not authorized. \
+             Set ECAC_AUTHORITY or create trust/authority.toml."
+        );
+    }
+}
 
 // --- local hex helpers (avoid reaching into main.rs) ---
 fn to_hex<T: AsRef<[u8]>>(v: T) -> String {
@@ -330,7 +403,8 @@ fn build_trustview_from_store(store: &Store) -> Result<TrustView> {
         dag.insert(op);
     }
 
-    Ok(TrustView::build_from_dag(&dag, &ids))
+    let (authority, _src) = load_authority_config()?;
+    Ok(TrustView::build_from_dag(&dag, &ids, &authority))
 }
 
 pub fn cmd_vc_attach(
@@ -632,7 +706,7 @@ pub fn cmd_trust_status_chunk(
 /// - Builds a Dag from all ops, runs TrustView::build_from_dag over topo order.
 /// - Prints a deterministic JSON summary:
 ///     * issuers: issuer_id -> key_id -> {algo, validity, activation, revoked_at, pubkey_hex}
-///     * status_lists: list_id -> {issuer_id, version, num_chunks, bitset_sha256_hex, digest_matches}
+///     * status_lists: "<issuer_id>/<list_id>" -> {issuer_id, version, num_chunks, bitset_sha256_hex, digest_matches}
 ///     * issuers_digest_hex: blake3 over the issuers map (CBOR-encoded)
 ///     * status_lists_digest_hex: blake3 over the status_lists map (CBOR-encoded)
 pub fn cmd_trust_dump() -> Result<()> {
@@ -651,9 +725,11 @@ pub fn cmd_trust_dump() -> Result<()> {
         dag.insert(op);
     }
 
-    // Build TrustView from in-band trust ops.
+    // Build TrustView from in-band trust ops accepted under the pinned config.
     let order = dag.topo_sort();
-    let tv = TrustView::build_from_dag(&dag, &order);
+    let (authority, authority_src) = load_authority_config()?;
+    note_if_unconfigured(&authority, &authority_src, &dag);
+    let tv = TrustView::build_from_dag(&dag, &order, &authority);
 
     // ---- Summarize issuer keys ----
     let mut issuers: BTreeMap<String, BTreeMap<String, CliIssuerKeyView>> = BTreeMap::new();
@@ -675,11 +751,11 @@ pub fn cmd_trust_dump() -> Result<()> {
         issuers.insert(issuer_id.clone(), keys_map);
     }
 
-    // ---- Summarize status lists ----
+    // ---- Summarize status lists (keyed "<issuer_id>/<list_id>") ----
     let mut status_lists: BTreeMap<String, CliStatusListView> = BTreeMap::new();
-    for (list_id, sl) in tv.status_lists.iter() {
+    for ((issuer_id, list_id), sl) in tv.status_lists.iter() {
         status_lists.insert(
-            list_id.clone(),
+            format!("{issuer_id}/{list_id}"),
             CliStatusListView {
                 issuer_id: sl.issuer_id.clone(),
                 list_id: sl.list_id.clone(),
@@ -704,6 +780,10 @@ pub fn cmd_trust_dump() -> Result<()> {
         "status_lists": status_lists,
         "issuers_digest_hex": to_hex32(&issuers_digest),
         "status_lists_digest_hex": to_hex32(&status_digest),
+        "rejected_trust_ops": tv.rejected_trust_ops,
+        "authority_source": authority_src,
+        "authority_mode": authority.mode().label(),
+        "authority_digest_hex": to_hex32(&authority.digest()),
     });
     println!("{}", serde_json::to_string_pretty(&out)?);
     Ok(())
@@ -1029,17 +1109,6 @@ pub fn open_audit_sink_default() -> anyhow::Result<Option<ecac_store::StoreAudit
 #[allow(dead_code)]
 pub fn open_audit_sink_default() -> anyhow::Result<Option<()>> {
     Ok(None)
-}
-
-// in crates/cli/src/commands.rs (or a new file)
-#[cfg(feature = "audit")]
-struct MemAudit(pub Vec<ecac_core::audit::AuditEvent>);
-
-#[cfg(feature = "audit")]
-impl ecac_core::audit_hook::AuditHook for MemAudit {
-    fn on_event(&mut self, e: ecac_core::audit::AuditEvent) {
-        self.0.push(e);
-    }
 }
 
 // ===== Audit CLI helpers =====
@@ -1445,11 +1514,32 @@ pub fn cmd_audit_record(db_dir_opt: Option<&str>) -> Result<()> {
         ));
     };
 
-    let (_state, _digest) = ecac_core::replay::replay_full_with_audit(&dag, &mut sink);
-    println!("OK: wrote decision events to the audit sink");
+    let (authority, authority_src) = load_authority_config()?;
+    note_if_unconfigured(&authority, &authority_src, &dag);
+    let order = dag.topo_sort();
+    let (_state, digest) =
+        ecac_core::replay::replay_full_with_audit_config(&dag, &authority, &mut sink);
+    println!(
+        "OK: wrote one audit run (event_set={} authority={} mode={} rules={} ops={} state={})",
+        to_hex32(&ecac_core::replay::event_set_digest(&order)),
+        to_hex32(&authority.digest()),
+        authority.mode(),
+        ecac_core::replay::REPLAY_RULES_VERSION,
+        order.len(),
+        to_hex32(&digest)
+    );
     Ok(())
 }
-/// Verify audit chain integrity and cross-check replay decisions against the on-disk audit.
+/// Verify audit chain integrity, then check the framed audit runs against a
+/// full replay of the CURRENT store history under the pinned authority
+/// configuration (see `ecac_store::audit_runs`).
+///
+/// Exit status: 0 = the latest run is complete and matches the current
+/// history; 1 = chain failure (error) or a run bound to the current history
+/// disagrees with replay; 2 = the latest complete run is stale (recorded for
+/// a different event set, configuration or rule version), or no framed run
+/// exists; 3 = the latest run is incomplete (no RunEnd).
+///
 /// Order of audit dir selection:
 ///  1) If ECAC_AUDIT_DIR is set, use it (must contain index.json and node_pk.bin)
 ///  2) <db_dir>/audit
@@ -1459,7 +1549,6 @@ pub fn cmd_audit_record(db_dir_opt: Option<&str>) -> Result<()> {
 #[cfg(feature = "audit")]
 pub fn cmd_audit_verify_full(db_dir_opt: Option<&str>) -> Result<()> {
     use anyhow::Context;
-    use std::io::Read as _;
 
     let db_dir = db_dir_opt.unwrap_or(".ecac.db");
     // 0) ECAC_AUDIT_DIR override
@@ -1496,148 +1585,88 @@ pub fn cmd_audit_verify_full(db_dir_opt: Option<&str>) -> Result<()> {
         }
     };
 
-    // 1) Chain integrity.
+    // 1) Chain integrity (hash links, sequence, node signatures).
     let r = AuditReader::open(&audit_dir)?;
-    r.verify().map_err(|e| anyhow::anyhow!("{e}"))?;
-    eprintln!("audit: chain OK at {}", audit_dir.display());
+    let events = r
+        .read_verified_events()
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    eprintln!(
+        "audit: chain OK at {} ({} entries)",
+        audit_dir.display(),
+        events.len()
+    );
 
-    // 2) Rebuild DAG from store (parent-first topo IDs) and replay with in-memory audit.
+    // 2) Rebuild the current history from the store.
     let store = Store::open(Path::new(db_dir), Default::default())
         .with_context(|| format!("open store at {}", db_dir))?;
     let ids = store.topo_ids().context("load topo ids")?;
     let blobs = store.load_ops_cbor(&ids).context("load ops cbor")?;
-
     let mut dag = Dag::default();
     for bytes in blobs {
         let op: Op = serde_cbor::from_slice(&bytes).context("decode Op from store")?;
-        // If your Dag uses a different API, change this to the right call.
         dag.insert(op);
     }
+    let (authority, authority_src) = load_authority_config()?;
+    note_if_unconfigured(&authority, &authority_src, &dag);
 
-    let mut mem = MemAudit(Vec::new());
-    let (_state, _digest) = ecac_core::replay::replay_full_with_audit(&dag, &mut mem);
-
-    // 3) Stream the on-disk audit decisions.
-    let index_bytes = fs::read(audit_dir.join("index.json"))?;
-    let index: CliIndex = serde_json::from_slice(&index_bytes)?;
-    let mut disk_events: Vec<AuditEvent> = Vec::new();
-    for seg in &index.segments {
-        let p = audit_dir.join(&seg.path);
-        let mut f =
-            std::fs::File::open(&p).with_context(|| format!("open segment {}", p.display()))?;
-        loop {
-            let len = match read_u32_be(&mut f)? {
-                Some(n) => n as usize,
-                None => break,
+    // 3) Semantic check of each framed run against the current history.
+    use ecac_store::audit_runs::{semantic_verify, RunStatus, Verdict};
+    let report = semantic_verify(&events, &dag, &authority);
+    println!(
+        "current: event_set={} authority={} mode={} rules={} ops={}",
+        to_hex32(&report.current.event_set_digest),
+        to_hex32(&report.current.authority_digest),
+        authority.mode(),
+        report.current.rules_version,
+        report.current.op_count
+    );
+    for (run, status) in &report.runs {
+        let st = match status {
+            RunStatus::Verified => "VERIFIED".to_string(),
+            RunStatus::Stale => "STALE (recorded for a different history, configuration or rules)".to_string(),
+            RunStatus::Incomplete => "INCOMPLETE (no RunEnd; not certified)".to_string(),
+            RunStatus::Mismatch(d) => format!("MISMATCH: {d}"),
+        };
+        println!(
+            "run @seq {}: event_set={} ops={} decisions={} -> {}",
+            run.start_seq,
+            to_hex32(&run.context.event_set_digest),
+            run.context.op_count,
+            run.decisions.len(),
+            st
+        );
+    }
+    if report.unframed_decisions > 0 {
+        println!(
+            "note: {} decision records outside any run (ingress records or older format); not certified",
+            report.unframed_decisions
+        );
+    }
+    match &report.verdict {
+        Verdict::Verified { start_seq } => {
+            println!(
+                "OK: latest run @seq {start_seq} matches replay of the current history"
+            );
+            Ok(())
+        }
+        other => {
+            let msg = match other {
+                Verdict::Stale { start_seq } => format!(
+                    "STALE: latest complete run @seq {start_seq} does not cover the current history; run audit-record"
+                ),
+                Verdict::Incomplete { start_seq } => {
+                    format!("INCOMPLETE: latest run @seq {start_seq} has no RunEnd")
+                }
+                Verdict::NoRuns => "NO RUNS: the audit log holds no complete framed run".to_string(),
+                Verdict::Mismatch { start_seq, detail } => {
+                    format!("MISMATCH: run @seq {start_seq} disagrees with replay: {detail}")
+                }
+                Verdict::Verified { .. } => unreachable!(),
             };
-            let mut buf = vec![0u8; len];
-            f.read_exact(&mut buf)?;
-            let entry: EntryWireCli = serde_cbor::from_slice(&buf)
-                .with_context(|| format!("decode CBOR in {}", p.display()))?;
-            disk_events.push(entry.event);
+            eprintln!("{msg}");
+            std::process::exit(other.exit_code());
         }
     }
-
-    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-    enum Dec {
-        Applied {
-            op: [u8; 32],
-            topo: u64,
-            why: &'static str,
-        },
-        Skipped {
-            op: [u8; 32],
-            topo: u64,
-            why: &'static str,
-        },
-    }
-    fn extract(v: &[AuditEvent]) -> Vec<Dec> {
-        use ecac_core::audit::{AppliedReason, SkipReason};
-        let mut out = Vec::new();
-        for e in v {
-            match e {
-                AuditEvent::AppliedOp {
-                    op_id,
-                    topo_idx,
-                    reason,
-                } => {
-                    let why = match reason {
-                        AppliedReason::Authorized => "authorized",
-                    };
-                    out.push(Dec::Applied {
-                        op: *op_id,
-                        topo: *topo_idx,
-                        why,
-                    });
-                }
-                AuditEvent::SkippedOp {
-                    op_id,
-                    topo_idx,
-                    reason,
-                } => {
-                    let why = match reason {
-                        SkipReason::DenyWins => "deny_wins",
-                        SkipReason::InvalidSig => "invalid_sig",
-                        SkipReason::BadParent => "bad_parent",
-                        SkipReason::RevokedCred => "revoked_cred",
-                        SkipReason::ExpiredCred => "expired_cred",
-                        SkipReason::OutOfScope => "out_of_scope",
-                    };
-                    out.push(Dec::Skipped {
-                        op: *op_id,
-                        topo: *topo_idx,
-                        why,
-                    });
-                }
-                _ => {}
-            }
-        }
-        out.sort();
-        out
-    }
-
-    let want = extract(&mem.0);
-    let have = extract(&disk_events);
-    if want == have {
-        println!("OK: replay decisions match audit ({} entries)", want.len());
-        return Ok(());
-    }
-
-    // Show first mismatch and per-reason counts to debug fast.
-    let n = want.len().max(have.len());
-    for i in 0..n {
-        match (want.get(i), have.get(i)) {
-            (Some(a), Some(b)) if a == b => continue,
-            (Some(a), Some(b)) => {
-                eprintln!("mismatch @ {}:\n  replay: {:?}\n  audit : {:?}", i, a, b);
-                break;
-            }
-            (Some(a), None) => {
-                eprintln!("extra in replay @ {}: {:?}", i, a);
-                break;
-            }
-            (None, Some(b)) => {
-                eprintln!("missing in replay @ {}: {:?}", i, b);
-                break;
-            }
-            _ => unreachable!(),
-        }
-    }
-    use std::collections::BTreeMap;
-    let sum = |src: &[Dec]| -> BTreeMap<&'static str, usize> {
-        let mut m = BTreeMap::new();
-        for d in src {
-            match d {
-                Dec::Applied { why, .. } | Dec::Skipped { why, .. } => {
-                    *m.entry(*why).or_default() += 1;
-                }
-            }
-        }
-        m
-    };
-    eprintln!("replay summary: {:?}", sum(&want));
-    eprintln!("audit  summary: {:?}", sum(&have));
-    Err(anyhow::anyhow!("audit decisions diverge"))
 }
 
 // ---- M9 CLI: show logical field value with key/VC gating --------------------
@@ -1675,7 +1704,9 @@ pub fn cmd_show(obj: &str, field: &str, subject_pk_hex: &str) -> Result<()> {
     }
 
     // Deterministic replay (write policy enforcement in core).
-    let (state, _digest) = replay_full(&dag);
+    let (authority, authority_src) = load_authority_config()?;
+    note_if_unconfigured(&authority, &authority_src, &dag);
+    let (state, _digest) = replay_full_with_config(&dag, &authority);
 
     // Resolve field early for error messages and to handle Set separately.
     let Some(fields) = state.objects.get(obj) else {
@@ -1704,6 +1735,7 @@ pub fn cmd_show(obj: &str, field: &str, subject_pk_hex: &str) -> Result<()> {
                 },
                 obj,
                 field,
+                &authority,
             );
 
             if let Some(v) = visible {

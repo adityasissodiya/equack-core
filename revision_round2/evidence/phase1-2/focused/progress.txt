@@ -1,0 +1,20 @@
+== authority_unit: cargo test --no-fail-fast -p ecac-core --lib authority::tests --locked --offline
+   exit=0 passed=6 failed=0 ignored=0
+== replay_unit: cargo test --no-fail-fast -p ecac-core --lib replay::tests --locked --offline
+   exit=0 passed=0 failed=0 ignored=0
+== trustview_unit: cargo test --no-fail-fast -p ecac-core --lib trustview::tests --locked --offline
+   exit=0 passed=7 failed=0 ignored=0
+== fgcs_regressions: cargo test --no-fail-fast -p ecac-core --test fgcs_regressions --features audit --locked --offline
+   exit=0 passed=11 failed=0 ignored=1
+== round2_mode: cargo test --no-fail-fast -p ecac-core --test round2_mode --features audit --locked --offline
+   exit=0 passed=7 failed=0 ignored=0
+== round2_trust: cargo test --no-fail-fast -p ecac-core --test round2_trust --locked --offline
+   exit=0 passed=8 failed=0 ignored=0
+== audit_runs: cargo test --no-fail-fast -p ecac-store --test audit_runs --features audit --locked --offline
+   exit=0 passed=6 failed=0 ignored=0
+== round2_audit_mode: cargo test --no-fail-fast -p ecac-store --test round2_audit_mode --features audit --locked --offline
+   exit=0 passed=4 failed=0 ignored=0
+== fgcs_cli: cargo test --no-fail-fast -p ecac-cli --test fgcs_cli --features audit --locked --offline
+   exit=0 passed=2 failed=0 ignored=0
+== round2_cli_mode: cargo test --no-fail-fast -p ecac-cli --test round2_cli_mode --features audit --locked --offline
+   exit=0 passed=3 failed=0 ignored=0

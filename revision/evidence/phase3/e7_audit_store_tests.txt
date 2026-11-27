@@ -1,0 +1,48 @@
+warning: unused imports: `Read` and `Write`
+ --> crates/store/tests/audit_chain.rs:8:10
+  |
+8 |     io::{Read, Write},
+  |          ^^^^  ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused variable: `l1`
+  --> crates/store/tests/audit_chain.rs:81:10
+   |
+81 |     let (l1, first_total) = read_len_be(&bytes);
+   |          ^^ help: if this is intentional, prefix it with an underscore: `_l1`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `l1`
+   --> crates/store/tests/audit_chain.rs:124:10
+    |
+124 |     let (l1, first_total) = read_len_be(&bytes);
+    |          ^^ help: if this is intentional, prefix it with an underscore: `_l1`
+
+warning: `ecac-store` (test "audit_chain") generated 3 warnings (run `cargo fix --test "audit_chain"` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running tests/audit_chain.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_chain-f6a3d858d742a283)
+
+running 6 tests
+test missing_prev_detects_gap ... ok
+test corrupt_byte_reports_precisely ... ok
+test chain_basic ... ok
+test pinned_head_detects_reorder ... ok
+test pinned_head_detects_deletion ... ok
+test pinned_head_detects_bitflip ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/audit_runs.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_runs-6e98036347103e72)
+
+running 6 tests
+test records_outside_runs_are_not_certified ... ok
+test wrong_decisions_for_current_history_are_a_mismatch ... ok
+test tampered_segment_fails_chain_verification ... ok
+test incomplete_trailing_run_is_reported ... ok
+test same_state_different_event_set_is_not_accepted ... ok
+test record_verify_merge_stale_rerecord_verify ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+

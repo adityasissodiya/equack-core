@@ -1,0 +1,112 @@
+{
+  "authority_digest": "d1101429c19bd4322dc729b69e70faff438d03a80453ada01306326eee174208",
+  "case": "data-only-dag8-10000",
+  "checks": [
+    {
+      "check": "manifest format",
+      "detail": "\"equack-r2-fixture-v1\"",
+      "ok": true
+    },
+    {
+      "check": "blake3 ops.cbor",
+      "detail": "file ffe1bd2749fdd78828d589440de81ec0ae270babb98506760c0c9bf5d44bbe43, manifest ffe1bd2749fdd78828d589440de81ec0ae270babb98506760c0c9bf5d44bbe43",
+      "ok": true
+    },
+    {
+      "check": "blake3 authority.toml",
+      "detail": "file f6c06359498a04f30fe3631591620e3989ee5cce6294b950de7d91b1fb732881, manifest f6c06359498a04f30fe3631591620e3989ee5cce6294b950de7d91b1fb732881",
+      "ok": true
+    },
+    {
+      "check": "blake3 expected.tsv",
+      "detail": "file 90f187fe8e4193f2921b85d9385e38940c556e5bca3f2c5f7affc0a684b77634, manifest 90f187fe8e4193f2921b85d9385e38940c556e5bca3f2c5f7affc0a684b77634",
+      "ok": true
+    },
+    {
+      "check": "event count",
+      "detail": "10000 events, manifest 10000",
+      "ok": true
+    },
+    {
+      "check": "oracle size",
+      "detail": "10000 expected decisions, manifest data_events 10000",
+      "ok": true
+    },
+    {
+      "check": "authorization mode",
+      "detail": "config legacy-compat, manifest legacy-compat",
+      "ok": true
+    },
+    {
+      "check": "configuration digest",
+      "detail": "d1101429c19bd4322dc729b69e70faff438d03a80453ada01306326eee174208",
+      "ok": true
+    },
+    {
+      "check": "rules version",
+      "detail": "binary equack-replay-v3, manifest \"equack-replay-v3\"",
+      "ok": true
+    },
+    {
+      "check": "all events activated",
+      "detail": "10000 activated of 10000",
+      "ok": true
+    },
+    {
+      "check": "every DATA decision equals the oracle",
+      "detail": "10000 decisions, 10000 expected, 10000 matched, 0 mismatches",
+      "ok": true
+    },
+    {
+      "check": "decision counts equal the manifest",
+      "detail": "got {\"authorized\": 10000}, expected {\"authorized\": 10000}",
+      "ok": true
+    },
+    {
+      "check": "legacy baseline applies every DATA event",
+      "detail": "skipped 0",
+      "ok": true
+    },
+    {
+      "check": "trial 1: state digest and decisions",
+      "detail": "state 6aef06af92aaee4502cbbb85df89911ef5a20389862e73e1132c27b3156411c8 decisions 99658d63a59e3e9470c70a439cd4e57f210217c651cf92588d77382987a861c5",
+      "ok": true
+    },
+    {
+      "check": "trial 2: state digest and decisions",
+      "detail": "state 6aef06af92aaee4502cbbb85df89911ef5a20389862e73e1132c27b3156411c8 decisions 99658d63a59e3e9470c70a439cd4e57f210217c651cf92588d77382987a861c5",
+      "ok": true
+    }
+  ],
+  "control_events": 0,
+  "data_events": 10000,
+  "events_by_type": {
+    "Data": 10000
+  },
+  "fixture": "/tmp/claude-1000/-media-aditya-File-System-21-equack-core/ed7d8260-0904-4e49-bd02-e1cb6145cd34/scratchpad/fixtures/pilot-p1/data-only-dag8-10000",
+  "kind": "data-only",
+  "manifest_blake3": "2ef2131959e3779d0d73787aafd30babf67465791c2c67cc56406749c88b0c1d",
+  "mode": "legacy-compat",
+  "ok": true,
+  "result": {
+    "applied": 10000,
+    "counts": {
+      "authorized": 10000
+    },
+    "decisions": 10000,
+    "decisions_digest": "99658d63a59e3e9470c70a439cd4e57f210217c651cf92588d77382987a861c5",
+    "peak_rss_reset_supported": true,
+    "rss_after_setup_kb": 19712,
+    "skipped": 0,
+    "state_digest": "6aef06af92aaee4502cbbb85df89911ef5a20389862e73e1132c27b3156411c8"
+  },
+  "rules_version": "equack-replay-v3",
+  "seed": 42,
+  "shape": "dag8",
+  "throughput_denominators": "data_events_per_s = data_events / replay time; total_events_per_s = all events (DATA + control) / replay time",
+  "timer_boundary": "one replay_full_with_config(&dag, &cfg) call on a built in-memory DAG; includes canonical order, TrustView, credential verification, epochs, gate, CRDT apply and state digest; excludes file I/O, CBOR decoding, DAG construction, configuration parsing, state drop and validation",
+  "total_events": 10000,
+  "trials": 2,
+  "trust": null,
+  "warmup": 1
+}

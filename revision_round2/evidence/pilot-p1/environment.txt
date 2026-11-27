@@ -1,0 +1,41 @@
+date_utc: 2026-11-21T14:30:16Z
+kernel: Linux 6.17.0-1033-oem #33-Ubuntu SMP PREEMPT_DYNAMIC Mon Aug 24 05:45:54 UTC 2026 x86_64
+--- lscpu
+Architecture:                            x86_64
+CPU(s):                                  12
+Model name:                              13th Gen Intel(R) Core(TM) i7-1355U
+Thread(s) per core:                      2
+Core(s) per socket:                      10
+Socket(s):                               1
+CPU(s) scaling MHz:                      23%
+CPU max MHz:                             5000,0000
+CPU min MHz:                             400,0000
+--- frequency control
+scaling_driver: intel_pstate
+governors (count per value):
+     12 powersave
+energy_performance_preference (count per value):
+     12 balance_performance
+intel_pstate/no_turbo: 0 (0 = turbo enabled)
+cpufreq/boost: n/a
+note: frequency scaling was not pinned (no root); results include its variance
+--- memory
+               total        used        free      shared  buff/cache   available
+Mem:     33301307392  4294041600  7463448576   571281408 22189457408 29007265792
+--- toolchain
+rustc 1.85.0 (4d91de4e4 2025-02-17)
+binary: rustc
+commit-hash: 4d91de4e48198da2e33413efdcd9cd2cc0c46688
+commit-date: 2025-02-17
+host: x86_64-unknown-linux-gnu
+release: 1.85.0
+LLVM version: 19.1.7
+cargo 1.85.0 (d73d2caf9 2024-12-31)
+--- run directory filesystem
+/dev/nvme0n1p6 ext4   rw,nosuid,nodev,relatime,errors=remount-ro
+--- fixture directory filesystem
+/dev/nvme0n1p5 ext4   rw,relatime,errors=remount-ro
+--- block devices
+nvme0n1 WD PC SN740 SDDQNQD-512G-1201    0 nvme
+--- load before measurements
+0.48 2.41 2.42 1/1080 106503

@@ -1,0 +1,39 @@
+crates/store/tests/m5_store.rs:107:#[ignore]
+crates/store/tests/m5_store.rs-108-fn append_and_get_roundtrip() -> Result<()> {
+crates/store/tests/m5_store.rs-109-    let ops = read_ops_cbor(&repo_ops_path())?;
+crates/store/tests/m5_store.rs-110-    let td = temp_db_dir();
+--
+crates/store/tests/m5_store.rs:135:#[ignore]
+crates/store/tests/m5_store.rs-136-fn parent_missing_then_arrives() -> Result<()> {
+crates/store/tests/m5_store.rs-137-    let ops = read_ops_cbor(&repo_ops_path())?;
+crates/store/tests/m5_store.rs-138-
+--
+crates/store/tests/m5_store.rs:195:#[ignore]
+crates/store/tests/m5_store.rs-196-fn integrity_scan_detects_corruption() -> Result<()> {
+crates/store/tests/m5_store.rs-197-    let ops = read_ops_cbor(&repo_ops_path())?;
+crates/store/tests/m5_store.rs-198-    let td = temp_db_dir();
+--
+crates/store/tests/m5_store.rs:240:#[ignore]
+crates/store/tests/m5_store.rs-241-fn checkpoint_parity_matches_full_replay() {
+crates/store/tests/m5_store.rs-242-    let dir = tempfile::tempdir().unwrap();
+crates/store/tests/m5_store.rs-243-    let dbp = dir.path().join("ecac.db");
+--
+crates/core/tests/fgcs_regressions.rs:862:#[ignore]
+crates/core/tests/fgcs_regressions.rs-863-fn write_fgcs_fixtures() {
+crates/core/tests/fgcs_regressions.rs-864-    let ids = ids();
+crates/core/tests/fgcs_regressions.rs-865-    let cfg = cfg_i1(&ids);
+--
+crates/core/tests/count_e3_ops.rs:21:#[ignore = "requires external e3-policy.cbor fixture not included in the repository"]
+crates/core/tests/count_e3_ops.rs-22-fn count_e3_payload_variants() {
+crates/core/tests/count_e3_ops.rs-23-    let path = e3_cbor_path();
+crates/core/tests/count_e3_ops.rs-24-    assert!(path.exists(), "e3-policy.cbor not found at {}", path.display());
+--
+crates/core/tests/replay_policy_prop.rs:16:    #[ignore]
+crates/core/tests/replay_policy_prop.rs-17-    fn permutations_with_policy_converge(seed in any::<u64>()) {
+crates/core/tests/replay_policy_prop.rs-18-        let (admin_sk, admin_vk) = generate_keypair();
+crates/core/tests/replay_policy_prop.rs-19-        let admin_pk = vk_to_bytes(&admin_vk);
+--
+crates/core/tests/replay_prop.rs:60:    #[ignore]
+crates/core/tests/replay_prop.rs-61-    fn convergence_and_idempotence(seed in any::<u64>(), n in 1usize..10) {
+crates/core/tests/replay_prop.rs-62-        let ops = make_random_ops(seed, n);
+crates/core/tests/replay_prop.rs-63-

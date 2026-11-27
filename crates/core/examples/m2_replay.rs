@@ -4,7 +4,8 @@ use ecac_core::crypto::{generate_keypair, vk_to_bytes};
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, Payload};
-use ecac_core::replay::replay_full;
+use ecac_core::authority::AuthorityConfig;
+use ecac_core::replay::replay_full_with_config;
 
 fn main() {
     let (sk, vk) = generate_keypair();
@@ -70,7 +71,9 @@ fn main() {
         dag.insert(op);
     }
 
-    let (state, digest) = replay_full(&dag);
+    // DATA-only CRDT demonstration: explicit legacy mode (round 2; the
+    // default enforced mode denies DATA without an accepted GRANT).
+    let (state, digest) = replay_full_with_config(&dag, &AuthorityConfig::legacy_compat());
     println!("{}", state.to_deterministic_json_string());
     println!("digest={}", hex(&digest));
 }

@@ -1,0 +1,16 @@
+== workspace: cargo test --no-fail-fast --workspace --locked --offline
+   exit=0 passed=117 failed=0 ignored=9
+== core_audit: cargo test --no-fail-fast -p ecac-core --features audit --locked --offline
+   exit=0 passed=97 failed=0 ignored=5
+== store_audit: cargo test --no-fail-fast -p ecac-store --features audit --locked --offline
+   exit=0 passed=23 failed=0 ignored=4
+== cli_audit: cargo test --no-fail-fast -p ecac-cli --features audit --locked --offline
+   exit=0 passed=8 failed=0 ignored=0
+== prop_topo: cargo test --no-fail-fast -p ecac-store --features prop-topo --test prop_topo --locked --offline
+   exit=0 passed=1 failed=0 ignored=0
+== props_include_ignored: cargo test --no-fail-fast -p ecac-core --features audit --test revision_props --test replay_policy_prop --locked --offline -- --include-ignored
+   exit=0 passed=6 failed=0 ignored=0
+== jisa_attacks: cargo test --no-fail-fast --release -p ecac-core --test jisa_attacks --locked --offline -- --include-ignored --nocapture --test-threads=1
+   exit=0 passed=7 failed=0 ignored=0
+== fgcs_regressions_traces: cargo test --no-fail-fast -p ecac-core --features audit --test fgcs_regressions --locked --offline -- --nocapture --test-threads=1
+   exit=0 passed=11 failed=0 ignored=1

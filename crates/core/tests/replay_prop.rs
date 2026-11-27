@@ -1,10 +1,23 @@
 //! Property tests for deterministic replay: convergence, idempotence, parity.
 
+// These tests call the deprecated `apply_incremental`, which now performs a
+// full replay from the initial state and replaces the caller's state
+// (checkpoint resumption is unsupported). They check that the deprecated
+// path stays equal to `replay_full` (empty configuration, default enforced
+// mode).
+//
+// Round 2: the histories are DATA-only. CRDT convergence is checked under the
+// explicit legacy mode (`AuthorityConfig::legacy_compat()`); under the
+// default enforced mode every DATA event would be denied and the states
+// would be trivially equal.
+#![allow(deprecated)]
+
 use ecac_core::crypto::{generate_keypair, vk_to_bytes};
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, Payload};
-use ecac_core::replay::{apply_incremental, replay_full};
+use ecac_core::authority::AuthorityConfig;
+use ecac_core::replay::{apply_incremental, replay_full, replay_full_with_config};
 use proptest::prelude::*;
 use rand::seq::SliceRandom;
 use rand::{rngs::StdRng, Rng, SeedableRng}; // <- bring shuffle() into scope
@@ -69,16 +82,19 @@ proptest! {
                 dag.insert(ops[i].clone());
             }
 
-            let (state_full, d_full) = replay_full(&dag);
+            // CRDT convergence: explicit legacy mode (DATA-only history).
+            let (state_full, d_full) =
+                replay_full_with_config(&dag, &AuthorityConfig::legacy_compat());
+            prop_assert_eq!(state_full.digest(), d_full);
 
-            // Idempotence: applying incrementally on top of fresh state matches full.
+            // Deprecated path: full replay under the default configuration,
+            // idempotent, equal to replay_full.
+            let (_s_enf, d_enf) = replay_full(&dag);
             let mut state_inc = ecac_core::state::State::new();
             let (_st1, d1) = apply_incremental(&mut state_inc, &dag);
             let (_st2, d2) = apply_incremental(&mut state_inc, &dag); // re-apply -> no change
             prop_assert_eq!(d1, d2);
-
-            // Full vs incremental parity (single shot).
-            prop_assert_eq!(state_full.digest(), state_inc.digest());
+            prop_assert_eq!(d_enf, state_inc.digest());
 
             digests.push(d_full);
         }

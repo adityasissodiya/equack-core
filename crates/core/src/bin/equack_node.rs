@@ -6,6 +6,12 @@
 //! Environment variables:
 //!   NODE_ID  - e.g., "node1"
 //!   PEERS    - comma-separated "host:port", e.g., "equack-node2:9000,equack-node3:9000"
+//!   ECAC_AUTHORITY - pinned configuration file. Unset: empty configuration
+//!              in the default `enforced` mode, so the DATA-only hb-chain
+//!              workload is denied and the digest covers an empty state
+//!              (round 2). The historical DATA-only convergence demo needs a
+//!              file with `mode = "legacy-compat"` (outside the
+//!              credential-enforcement guarantee).
 //!
 //! HTTP API:
 //!   GET  /api/state/digest  → {"digest":"<hex>","ops":<n>}
@@ -38,7 +44,25 @@ struct SharedState {
     op_counter: u64,
 }
 
+/// Pinned authority configuration (`ECAC_AUTHORITY=<file>`; empty if unset).
+static AUTHORITY: std::sync::OnceLock<ecac_core::authority::AuthorityConfig> =
+    std::sync::OnceLock::new();
+
+fn authority() -> &'static ecac_core::authority::AuthorityConfig {
+    AUTHORITY.get_or_init(|| match env::var("ECAC_AUTHORITY") {
+        Ok(p) => ecac_core::authority::AuthorityConfig::load_from_file(&p)
+            .unwrap_or_else(|e| panic!("ECAC_AUTHORITY={p}: {e}")),
+        Err(_) => ecac_core::authority::AuthorityConfig::empty(),
+    })
+}
+
 fn main() {
+    let cfg = authority();
+    eprintln!(
+        "authority: mode={} digest={}",
+        cfg.mode(),
+        cfg.digest().iter().map(|b| format!("{b:02x}")).collect::<String>()
+    );
     let node_id = env::var("NODE_ID").unwrap_or_else(|_| "node1".to_string());
     let peers_str = env::var("PEERS").unwrap_or_default();
     let peers: Vec<String> = if peers_str.is_empty() {
@@ -133,7 +157,7 @@ fn handle_request(
     match (method, path) {
         ("GET", "/api/state/digest") => {
             let s = state.read().unwrap();
-            let (_, digest) = replay::replay_full(&s.dag);
+            let (_, digest) = replay::replay_full_with_config(&s.dag, authority());
             let hex = to_hex(&digest[..8]);
             let n = s.dag.len();
             let resp = format!(r#"{{"digest":"{}","ops":{}}}"#, hex, n);

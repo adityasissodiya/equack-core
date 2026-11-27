@@ -20,7 +20,6 @@ pub struct Options {
     pub peers: usize,
     pub net: bool,
     pub partition: Option<PathBuf>,
-    pub checkpoint_every: Option<usize>,
     pub out_dir: PathBuf,
 }
 
@@ -63,7 +62,6 @@ pub fn run(opts: Options) -> Result<()> {
     // Histograms
     for h in [
         "replay_full_ms",
-        "replay_incremental_ms",
         "epoch_build_ms",
         "mvreg_concurrent_winners",
         "batch_write_ms",
@@ -111,65 +109,22 @@ pub fn run(opts: Options) -> Result<()> {
 
     // Measure full replay (core will also record replay_full_ms)
     let t0 = Instant::now();
-    let (state_full, digest_full) = ecac_core::replay::replay_full(&dag);
+    // These scenarios contain no GRANT/REVOKE events. They run under the
+    // explicit legacy mode (round 2; the default enforced mode would deny
+    // every DATA event). Outside the credential-enforcement guarantee.
+    let legacy = ecac_core::authority::AuthorityConfig::legacy_compat();
+    eprintln!("bench: authorization mode={} (DATA-only workload)", legacy.mode());
+    let (state_full, _digest_full) = ecac_core::replay::replay_full_with_config(&dag, &legacy);
     let replay_full_ms = t0.elapsed().as_millis() as u64;
     METRICS.observe_ms("replay_full_ms", replay_full_ms);
 
-    // Measure incremental replay over a suffix (simulate a checkpoint)
-    let total = ops_to_insert.len();
-    let suffix = match opts.checkpoint_every {
-        Some(k) if k > 0 => std::cmp::min(k, total).max(1),
-        _ => std::cmp::max(1, total / 10), // default: 10% tail (>=1)
-    };
-    let checkpoint_idx = total.saturating_sub(suffix);
-
-    // IMPORTANT: build a *consistent* checkpoint from the prefix only.
-    // Cloning the final state and rewinding processed_count replays the tail twice
-    // and creates artificial MVReg multi-winner samples (p95 spikes to 2).
-    //
-    // Construct a prefix DAG with ops[0..checkpoint_idx), replay it to get a clean
-    // checkpoint state, then apply the incremental over the *full* DAG.
-    let mut dag_prefix = Dag::new();
-    for op in ops_to_insert.iter().take(checkpoint_idx) {
-        dag_prefix.insert(op.clone());
-    }
-    let (mut state_ck, _digest_ck) = ecac_core::replay::replay_full(&dag_prefix);
-
-    let t1 = Instant::now();
-    let (_state_inc, digest_inc) = ecac_core::replay::apply_incremental(&mut state_ck, &dag);
-    //                                 #[cfg(feature = "audit")]
-    // if let Ok(Some(mut audit)) = crate::commands::open_audit_sink_default() {
-    //     let (_state, _digest) = ecac_core::replay::apply_incremental_with_audit(&mut state, &dag, &mut audit);
-    // } else {
-    //     let (_state, _digest) = ecac_core::replay::apply_incremental(&mut state, &dag);
-    // }
-
-    let replay_incremental_ms = t1.elapsed().as_millis() as u64;
-    // Parity check: full vs incremental digest must match.
-    if digest_full != digest_inc {
-        return Err(anyhow!(
-            "replay parity failed: digest_full != digest_inc (scenario={}, seed={})",
-            opts.scenario,
-            opts.seed
-        ));
-    }
-    METRICS.observe_ms("replay_incremental_ms", replay_incremental_ms);
+    // Checkpoint-resumed replay is unsupported (a checkpointed State does not
+    // capture trust, credential or epoch state), so only full replay is
+    // measured. Historical runs that report `replay_incremental_ms` predate
+    // this change and are not comparable.
 
     // Write artifacts
     let prefix = format!("{}-{}", scenario_str, opts.seed);
-
-    // Sanity: incremental should not produce a different digest.
-    if digest_full != digest_inc {
-        return Err(anyhow!(
-            "replay parity failed: digest_full != digest_inc (scenario={}, seed={})",
-            opts.scenario,
-            opts.seed
-        ));
-    }
-    // Soft assertion on cost: full >= incremental (don’t fail, just record).
-    if replay_full_ms < replay_incremental_ms {
-        // No-op: timing noise is allowed; parity is the hard requirement.
-    }
 
     // 1) CSV summary (stable column order)
     let mut csv_path = opts.out_dir.clone();
@@ -205,11 +160,6 @@ pub fn run(opts: Options) -> Result<()> {
         tl,
         r#"{{"t_ms":{},"type":"replay_full_done"}}"#,
         replay_full_ms
-    )?;
-    writeln!(
-        tl,
-        r#"{{"t_ms":{},"type":"replay_incremental_done"}}"#,
-        replay_full_ms + replay_incremental_ms
     )?;
 
     // 3) Final state JSON (deterministic)

@@ -133,9 +133,14 @@ fn main() {
     let _digest = state.digest();
     let digest_ms = t.elapsed().as_micros() as u64;
 
-    // Phase 6: end-to-end replay_full for parity.
+    // Phase 6: end-to-end full replay for parity. The concurrent workload is
+    // DATA-only, so parity with the phases above (which apply every DATA
+    // event) needs the explicit legacy mode (round 2).
     let t = Instant::now();
-    let (_state2, _digest2) = replay::replay_full(&dag);
+    let (_state2, _digest2) = replay::replay_full_with_config(
+        &dag,
+        &ecac_core::authority::AuthorityConfig::legacy_compat(),
+    );
     let replay_full_ms = t.elapsed().as_micros() as u64;
 
     let pct = |x: u64| -> f64 {

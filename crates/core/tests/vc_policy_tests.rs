@@ -2,7 +2,10 @@ use ecac_core::crypto::{generate_keypair, vk_to_bytes};
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, Payload};
-use ecac_core::policy::{build_auth_epochs_with, derive_action_and_tags, is_permitted_at_pos};
+use ecac_core::policy::{
+    build_auth_epochs_with, derive_action_and_tags, is_permitted_at_pos,
+    is_permitted_at_pos_with_reason, DenyDetail,
+};
 use ecac_core::status::StatusCache;
 use ecac_core::trust::TrustStore;
 use ecac_core::trustview::{IssuerKeyRecord, StatusList, TrustView};
@@ -12,6 +15,14 @@ use std::collections::{BTreeMap, HashMap};
 
 mod util;
 use util::make_credential_and_grant;
+
+/// Pinned authority used by these tests: the admin key may grant credentials
+/// of any issuer and may revoke.
+fn admin_authority(admin_pk: [u8; 32]) -> ecac_core::authority::AuthorityConfig {
+    ecac_core::authority::AuthorityConfig::empty()
+        .with_grant_any(admin_pk)
+        .with_revoke(admin_pk)
+}
 
 // Minimal helper for tests: create a TrustStore with exactly one issuer.
 fn trust_from_single(issuer_id: &str, vk: VerifyingKey) -> TrustStore {
@@ -71,11 +82,12 @@ fn vc_valid_allows() {
     dag.insert(grant);
     dag.insert(write);
 
-    let topo_like_pos = 1_000_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 2usize;
 
     let idx = {
         let ids = vec![cred_id, grant_id, write_id];
-        build_auth_epochs_with(&dag, &ids, &trust, &mut status)
+        build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk))
     };
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
@@ -84,7 +96,7 @@ fn vc_valid_allows() {
         &user_pk,
         action,
         &tags,
-        topo_like_pos,
+        write_pos,
         Hlc::new(nbf + 1, 42)
     ));
 }
@@ -138,11 +150,12 @@ fn vc_status_revoked_denies() {
     dag.insert(grant);
     dag.insert(write);
 
-    let topo_like_pos = 1_000_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 2usize;
 
     let idx = {
         let ids = vec![cred_id, grant_id, write_id];
-        build_auth_epochs_with(&dag, &ids, &trust, &mut status)
+        build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk))
     };
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
@@ -151,7 +164,7 @@ fn vc_status_revoked_denies() {
         &user_pk,
         action,
         &tags,
-        topo_like_pos,
+        write_pos,
         Hlc::new(nbf + 1, 7)
     ));
 }
@@ -207,16 +220,17 @@ fn vc_expired_denies() {
     dag.insert(write);
 
     let ids = vec![cred_id, grant_id, write_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
-    let topo_like_pos = 1_000_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 2usize;
     assert!(!is_permitted_at_pos(
         &idx,
         &user_pk,
         action,
         &tags,
-        topo_like_pos,
+        write_pos,
         Hlc::new(15_000, 1)
     ));
 }
@@ -271,16 +285,17 @@ fn vc_not_yet_valid_denies() {
     dag.insert(write);
 
     let ids = vec![cred_id, grant_id, write_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
-    let topo_like_pos = 1_000_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 2usize;
     assert!(!is_permitted_at_pos(
         &idx,
         &user_pk,
         action,
         &tags,
-        topo_like_pos,
+        write_pos,
         Hlc::new(9_000, 7)
     ));
 }
@@ -338,16 +353,17 @@ fn vc_unknown_issuer_denies() {
     dag.insert(write);
 
     let ids = vec![cred_id, grant_id, write_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
-    let topo_like_pos = 1_000_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 2usize;
     assert!(!is_permitted_at_pos(
         &idx,
         &user_pk,
         action,
         &tags,
-        topo_like_pos,
+        write_pos,
         Hlc::new(nbf + 1, 9)
     ));
 }
@@ -441,16 +457,17 @@ fn vc_hash_mismatch_denies() {
     dag.insert(write);
 
     let ids = vec![cred_a_id, bad_grant_id, write_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
-    let topo_like_pos = 1_000_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 2usize;
     assert!(!is_permitted_at_pos(
         &idx,
         &user_pk,
         action,
         &tags,
-        topo_like_pos,
+        write_pos,
         Hlc::new(nbf + 1, 3)
     ));
 }
@@ -498,10 +515,11 @@ fn vc_scope_disjoint_set_add_denies() {
     dag.insert(grant.clone());
     dag.insert(add_mech.clone());
 
-    let topo_like_pos = 1_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 2usize;
     let idx = {
         let ids = vec![cred.op_id, grant.op_id, add_mech.op_id];
-        build_auth_epochs_with(&dag, &ids, &trust, &mut status)
+        build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk))
     };
 
     let (action, _o, _f, _e, tags) = derive_action_and_tags("set+:o:s:e").unwrap();
@@ -510,7 +528,7 @@ fn vc_scope_disjoint_set_add_denies() {
         &user_pk,
         action,
         &tags,
-        topo_like_pos,
+        write_pos,
         Hlc::new(nbf + 1, 1)
     ));
 }
@@ -570,7 +588,7 @@ fn vc_scope_mech_allows_set_add_and_rem() {
     dag.insert(rem.clone());
 
     let ids = vec![cred.op_id, grant.op_id, add.op_id, rem.op_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
 
     // Both actions permitted at their positions
     let (a_add, _o, _f, _e, tags_add) = derive_action_and_tags("set+:o:s:e").unwrap();
@@ -648,7 +666,7 @@ fn vc_empty_scope_denies_everything() {
     dag.insert(w2.clone());
 
     let ids = vec![cred.op_id, grant.op_id, w1.op_id, w2.op_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
 
     let (a1, _o, _f, _e, t1) = derive_action_and_tags("mv:o:x").unwrap();
     assert!(!is_permitted_at_pos(
@@ -720,7 +738,8 @@ fn vc_inband_trustview_allows() {
 
     let tv = TrustView {
         issuer_keys,
-        status_lists: HashMap::new(),
+        status_lists: BTreeMap::new(),
+        rejected_trust_ops: 0,
     };
 
     // Extract the compact JWT and verify using only the in-band TrustView.
@@ -793,8 +812,9 @@ fn vc_inband_trustview_status_revoked_denies() {
         bitset_sha256: [0u8; 32], // digest ignored in this partial M10 impl
     };
 
-    let mut status_lists = HashMap::new();
-    status_lists.insert("list-0".to_string(), status_list);
+    // Status lists are keyed by (issuer_id, list_id).
+    let mut status_lists = BTreeMap::new();
+    status_lists.insert((issuer_id.to_string(), "list-0".to_string()), status_list);
 
     let tv = TrustView {
         issuer_keys: {
@@ -803,6 +823,7 @@ fn vc_inband_trustview_status_revoked_denies() {
             m
         },
         status_lists,
+        rejected_trust_ops: 0,
     };
 
     let cred_bytes = match &cred.header.payload {
@@ -1004,17 +1025,18 @@ fn concurrent_grant_revoke_same_credential_suppressed() {
     // Ordered so REVOKE precedes the late GRANT, mirroring the deterministic
     // linearization after tie-breaking.
     let ids = vec![cred1_id, grant1_id, revoke_id, late_grant_id, write_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
 
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
-    let topo_like_pos = 1_000_000usize;
+    // Position of the checked write in the order the index was built from.
+    let write_pos = 4usize;
     assert!(
         !is_permitted_at_pos(
             &idx,
             &user_pk,
             action,
             &tags,
-            topo_like_pos,
+            write_pos,
             Hlc::new(nbf + 7, 3)
         ),
         "DATA after a GRANT that re-references a status-revoked credential \
@@ -1022,13 +1044,15 @@ fn concurrent_grant_revoke_same_credential_suppressed() {
     );
 }
 
-#[test]
-fn concurrent_grant_revoke_fresh_credential_regrants() {
-    // Setup: one issuer, one user. Credential c1 is revoked in the status
-    // list (bit 0). A scope-matching REVOKE closes c1's epoch. A LATER
-    // GRANT references a FRESH credential c2 whose status bit is clear;
-    // c2 must verify, a new epoch must open, and a DATA op authored after
-    // the fresh GRANT must be permitted.
+/// Shared history: credential c1 (status bit 0 set, so revoked) and its
+/// GRANT, a scope-matching REVOKE after grant1, and a fresh credential c2
+/// (status bit clear) whose GRANT is CONCURRENT with the REVOKE (its only
+/// parent is c2). With `causal_regrant`, a second GRANT of c2 that causally
+/// follows the REVOKE is added and the DATA op follows that GRANT instead.
+/// Returns the epoch index, the DATA op's position and the user key.
+fn fresh_credential_regrant_history(
+    causal_regrant: bool,
+) -> (ecac_core::policy::EpochIndex, usize, [u8; 32], u64) {
     let (issuer_sk, issuer_vk) = generate_keypair();
     let issuer_id = "oem-issuer-1";
     let trust = trust_from_single(issuer_id, issuer_vk.clone());
@@ -1078,12 +1102,34 @@ fn concurrent_grant_revoke_fresh_credential_regrants() {
         &user_sk,
     );
 
+    // Causal re-grant of c2: same payload as grant2, but it also cites the
+    // REVOKE, so the REVOKE is in its causal past.
+    let causal_grant = Op::new(
+        vec![cred2.op_id, revoke.op_id],
+        Hlc::new(nbf + 4, 2),
+        admin_pk,
+        grant2.header.payload.clone(),
+        &admin_sk,
+    );
+    let causal_write = Op::new(
+        vec![causal_grant.op_id],
+        Hlc::new(nbf + 8, 4),
+        user_pk,
+        Payload::Data {
+            key: "mv:o:x".into(),
+            value: b"REGRANTED".to_vec(),
+        },
+        &user_sk,
+    );
+
     let cred1_id = cred1.op_id;
     let grant1_id = grant1.op_id;
     let cred2_id = cred2.op_id;
     let grant2_id = grant2.op_id;
     let revoke_id = revoke.op_id;
     let write_id = write.op_id;
+    let causal_grant_id = causal_grant.op_id;
+    let causal_write_id = causal_write.op_id;
 
     let mut dag = Dag::new();
     dag.insert(cred1);
@@ -1092,23 +1138,46 @@ fn concurrent_grant_revoke_fresh_credential_regrants() {
     dag.insert(cred2);
     dag.insert(grant2);
     dag.insert(write);
+    if causal_regrant {
+        dag.insert(causal_grant);
+        dag.insert(causal_write);
+    }
 
     // Topo-like order: REVOKE precedes grant2 (the fresh re-grant).
-    let ids = vec![cred1_id, grant1_id, revoke_id, cred2_id, grant2_id, write_id];
-    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status);
+    let mut ids = vec![cred1_id, grant1_id, revoke_id, cred2_id, grant2_id, write_id];
+    if causal_regrant {
+        ids.pop();
+        ids.push(causal_grant_id);
+        ids.push(causal_write_id);
+    }
+    let idx = build_auth_epochs_with(&dag, &ids, &trust, &mut status, &admin_authority(admin_pk));
+    (idx, ids.len() - 1, user_pk, nbf)
+}
 
+#[test]
+fn concurrent_fresh_regrant_does_not_override_revoke() {
+    // Revocation wins: grant2 did not see the REVOKE (it is concurrent with
+    // it), so the REVOKE also wins over grant2's epoch. The DATA op that
+    // follows grant2 is denied as revoked, although grant2 sorts after the
+    // REVOKE and cites a fresh, valid credential.
+    let (idx, write_pos, user_pk, nbf) = fresh_credential_regrant_history(false);
     let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
-    let topo_like_pos = 1_000_000usize;
+    assert_eq!(
+        is_permitted_at_pos_with_reason(&idx, &user_pk, action, &tags, write_pos, Hlc::new(nbf + 7, 3)),
+        Err(DenyDetail::RevokedCred),
+        "a GRANT concurrent with a REVOKE must not reopen access"
+    );
+}
+
+#[test]
+fn causal_fresh_regrant_after_revoke_reopens() {
+    // A GRANT of the fresh credential that causally follows the REVOKE (its
+    // issuer had seen the revocation) opens an epoch the REVOKE does not win
+    // over. The DATA op that follows it is permitted.
+    let (idx, write_pos, user_pk, nbf) = fresh_credential_regrant_history(true);
+    let (action, _obj, _field, _elem, tags) = derive_action_and_tags("mv:o:x").unwrap();
     assert!(
-        is_permitted_at_pos(
-            &idx,
-            &user_pk,
-            action,
-            &tags,
-            topo_like_pos,
-            Hlc::new(nbf + 7, 3)
-        ),
-        "DATA after a fresh-credential re-grant (concurrent GRANT/REVOKE, \
-         different credential) must be permitted"
+        is_permitted_at_pos(&idx, &user_pk, action, &tags, write_pos, Hlc::new(nbf + 8, 4)),
+        "a GRANT issued after the REVOKE was seen must reopen access"
     );
 }

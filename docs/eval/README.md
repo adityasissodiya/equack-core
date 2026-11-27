@@ -1,5 +1,40 @@
 # Evaluation Harness (M7)
 
+> **Revision round 2 (authorization-enabled evaluation).** The round-2
+> measurements do not use the M7 pipeline below. Run them from the
+> repository root with a build directory outside the repository:
+>
+> ```bash
+> export CARGO_TARGET_DIR=/path/outside/repo/target
+> export EQUACK_R2_FIXTURE_ROOT=/path/outside/repo/fixtures
+> bash revision_round2/tools/run_experiments.sh <new-run-id>           # Parts A-C
+> bash revision_round2/tools/run_traces.sh <new-run-id>                # E1-E7 traces
+> ```
+>
+> - `run_experiments.sh` builds release binaries, generates the fixtures
+>   (`gen_policy_fixture`) and runs:
+>   - Part A: `bench_policy_replay` (enforced policy fixtures, matched
+>     DATA-only and hb-chain ablations);
+>   - Part B: `bench_sync` (three-node partition, in-process);
+>   - Part C: `bench_audit_cost` (persistent audited replay).
+>
+>   It then aggregates with `aggregate_r2.py` into `<run>/summary/`.
+> - A run without `--pilot` must measure the frozen source in
+>   `revision_round2/evidence/FROZEN_SOURCE_ID`.
+> - The configuration is `revision_round2/tools/experiments.conf`. The
+>   source identity is `revision_round2/tools/source_manifest.sh` (scheme v2).
+> - Final evidence: `revision_round2/evidence/r2-final-1/` and
+>   `revision_round2/evidence/r2-traces-1/`.
+> - The CBOR fixtures (up to 43 MB each) are regenerated deterministically
+>   from the seed. They are not stored in the repository. Their manifests,
+>   with the BLAKE3 and SHA-256 digest of every fixture file, are in
+>   `revision_round2/evidence/r2-final-1/A/fixtures/` (Part A). The Part C
+>   manifest and every pinned `authority.toml` are in
+>   `revision_round2/evidence/r2-final-1/fixture_manifests/`.
+> - `scripts/reproduce.sh` (repository root) deletes its output, database and
+>   audit directories (`rm -rf`) before it writes. Do not point it at a
+>   directory you want to keep.
+
 This folder contains the **reproduce → check → plot** pipeline for M7.
 
 * `tools/scripts/reproduce.sh` — builds the CLI and runs scenarios to produce artifacts
@@ -53,6 +88,15 @@ You should see:
 * `offline-revocation` — linear chain with a deterministic “revoke” cut; **policy is not enforced in M7**, so checks only warn if zero ops were skipped
 * `partition-3` — **not run in M7** (net harness not wired; script will skip it)
 
+Round 2 note: these scenarios are DATA-only (no GRANT/REVOKE). Replay now
+enforces authorization by default, so `ecac-cli bench` runs them under the
+explicit `legacy-compat` mode and reports `authorization mode=legacy-compat`
+on stderr. Their numbers are a DATA-only CRDT/replay baseline, not an
+authorization-enabled measurement. `replay_permute --scenario ...` uses the
+configuration from `ECAC_AUTHORITY` (default: enforced, so every DATA event is
+denied) and prints `authority mode: ...`; use a file with
+`mode = "legacy-compat"` to reproduce the earlier DATA-only convergence runs.
+
 ---
 
 ## Output layout & naming
@@ -77,7 +121,7 @@ CSV header (first line) encodes metadata, e.g.:
 
 Then a header row and a single metrics row. Key fields include:
 `ops_total, ops_applied, ops_skipped_policy, revocations_seen,
-replay_full_ms_p50_ms, replay_incremental_ms_p50_ms, ...`
+replay_full_ms_p50_ms, ...` (runs before revision 2026-11 also have `replay_incremental_ms_*`; checkpoint continuation was removed, so those columns are historical only)
 
 ---
 

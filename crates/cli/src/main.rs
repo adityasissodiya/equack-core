@@ -71,7 +71,7 @@ use ecac_core::crypto::PublicKeyBytes;
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, OpHeader, OpId, Payload};
-use ecac_core::replay::replay_full;
+use ecac_core::replay::replay_full_with_config;
 use ecac_core::state::FieldValue;
 use serde::Deserialize;
 
@@ -318,11 +318,13 @@ enum Cmd {
     ReplayFromStore {
         #[arg(long, short)]
         db: PathBuf,
-        /// If set, show latest checkpoint then (for now) do a full replay (incremental will replace this).
+        /// Accepted for compatibility only. Checkpoint resumption is unsupported:
+        /// the command always replays the full history from the initial state.
         #[arg(long)]
         from_checkpoint: bool,
     },
-    /// Create a checkpoint of current materialized state
+    /// Save a snapshot of the current materialized state (full replay).
+    /// The snapshot serves reads only; replay never resumes from it.
     CheckpointCreate {
         #[arg(long, short)]
         db: PathBuf,
@@ -364,9 +366,6 @@ enum Cmd {
         /// Optional partition schedule (JSON). Only meaningful with --net.
         #[arg(long)]
         partition: Option<PathBuf>,
-        /// Create a checkpoint every K ops (optional)
-        #[arg(long)]
-        checkpoint_every: Option<usize>,
         /// Output directory for artifacts
         #[arg(long, default_value = "docs/eval/out")]
         out_dir: PathBuf,
@@ -420,7 +419,9 @@ enum Cmd {
         out: Option<PathBuf>,
     },
 
-    /// Verify chain AND cross-check replay decisions vs audit (expects "<db>/audit")
+    /// Verify the audit chain, then check the latest framed run against a
+    /// full replay of the current store history (exit 0 verified, 1 mismatch
+    /// or chain failure, 2 stale or no runs, 3 incomplete)
     AuditVerifyFull {
         /// DB directory (default: ".ecac.db")
         #[arg(long)]
@@ -436,7 +437,8 @@ enum Cmd {
         #[arg(long)]
         segment: Option<PathBuf>,
     },
-    /// Replay the store and write decision events to the on-disk audit sink
+    /// Replay the store and write one framed audit run (RunStart, decisions,
+    /// RunEnd) bound to the event set, authority digest and rule version
     #[cfg(feature = "audit")]
     AuditRecord {
         /// RocksDB directory (default ".ecac.db")
@@ -678,24 +680,16 @@ fn main() -> anyhow::Result<()> {
                 ops.push(decode_op_compat(&b)?);
             }
 
-            // 2) Optional checkpoint fast-path, only if the flag was provided
-            let state_opt = if from_checkpoint {
-                if let Some((ck_id, _topo)) = store.checkpoint_latest()? {
-                    let (mut s, saved_topo) = store.checkpoint_load(ck_id)?;
-                    s.set_processed_count(saved_topo as usize);
-                    if s.processed_count() > ops.len() {
-                        s.set_processed_count(ops.len());
-                    }
-                    Some(s)
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
-
-            // 3) Full DAG view + incremental apply if we had a checkpoint
-            let (state, digest) = replay_over_ops_with_state(state_opt, &ops);
+            // 2) Full replay from the initial state. A checkpointed State
+            //    does not capture trust, credential or epoch state, and a
+            //    merge can insert events before the checkpoint boundary.
+            if from_checkpoint {
+                eprintln!(
+                    "note: --from-checkpoint is ignored; checkpoint resumption is unsupported, \
+                     performing a full replay"
+                );
+            }
+            let (state, digest) = replay_over_ops(&ops)?;
             println!("{}", state.to_deterministic_json_string());
             println!("digest={}", hex32(&digest));
         }
@@ -709,7 +703,7 @@ fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|b| serde_cbor::from_slice::<Op>(&b))
                 .collect::<Result<_, _>>()?;
-            let (state, _d) = replay_over_ops(&ops);
+            let (state, _d) = replay_over_ops(&ops)?;
             let id = store.checkpoint_create(&state, ids.len() as u64)?;
             println!("{id}");
         }
@@ -742,10 +736,8 @@ fn main() -> anyhow::Result<()> {
             peers,
             net,
             partition,
-            checkpoint_every,
             out_dir,
         } => {
-            // Delegate to the M7 harness (to be added next)
             bench::run(bench::Options {
                 scenario,
                 seed,
@@ -753,7 +745,6 @@ fn main() -> anyhow::Result<()> {
                 peers,
                 net,
                 partition,
-                checkpoint_every,
                 out_dir,
             })?;
         }
@@ -880,7 +871,7 @@ fn main() -> anyhow::Result<()> {
 
 fn cmd_replay(path: PathBuf) -> anyhow::Result<()> {
     let ops = read_ops_cbor(&path)?;
-    let (state, digest) = replay_over_ops(&ops);
+    let (state, digest) = replay_over_ops(&ops)?;
 
     println!("{}", state.to_deterministic_json_string());
     println!("digest={}", hex32(&digest));
@@ -889,7 +880,7 @@ fn cmd_replay(path: PathBuf) -> anyhow::Result<()> {
 
 fn cmd_project(path: PathBuf, obj: String, field: String) -> anyhow::Result<()> {
     let ops = read_ops_cbor(&path)?;
-    let (state, _digest) = replay_over_ops(&ops);
+    let (state, _digest) = replay_over_ops(&ops)?;
 
     let Some(fields) = state.objects.get(&obj) else {
         println!(r#"{{"error":"object not found","obj":"{}"}}"#, obj);
@@ -954,31 +945,16 @@ fn cmd_project(path: PathBuf, obj: String, field: String) -> anyhow::Result<()> 
     Ok(())
 }
 
-fn replay_over_ops(ops: &[Op]) -> (ecac_core::state::State, [u8; 32]) {
+/// Full replay of `ops` under the pinned authority configuration
+/// (`$ECAC_AUTHORITY`, else `./trust/authority.toml`, else empty).
+fn replay_over_ops(ops: &[Op]) -> anyhow::Result<(ecac_core::state::State, [u8; 32])> {
     let mut dag = Dag::new();
     for op in ops {
         dag.insert(op.clone());
     }
-    replay_full(&dag)
-}
-
-fn replay_over_ops_with_state(
-    st: Option<ecac_core::state::State>,
-    ops: &[Op],
-) -> (ecac_core::state::State, [u8; 32]) {
-    // Build full DAG so policy epochs and HB checks see complete history
-    let mut dag = Dag::new();
-    for op in ops {
-        dag.insert(op.clone());
-    }
-    match st {
-        Some(mut s) => {
-            // IMPORTANT: apply_incremental will skip prefix based on s.processed_count()
-            let (_s2, digest) = ecac_core::replay::apply_incremental(&mut s, &dag);
-            (s, digest)
-        }
-        None => ecac_core::replay::replay_full(&dag),
-    }
+    let (authority, src) = commands::load_authority_config()?;
+    commands::note_if_unconfigured(&authority, &src, &dag);
+    Ok(replay_full_with_config(&dag, &authority))
 }
 
 /// Read a CBOR file containing either Vec<Op> or a single Op.

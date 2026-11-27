@@ -1,0 +1,114 @@
+== e00 baseline (pre-compression source)
+errors= 0 undefined refs/citations= 0 multiply defined labels= 0 missing files= 0 overfull boxes= 1 underfull boxes= 0 rerun requests= 0 bibtex warnings= 1 
+pages=17 lastpage_used: L=632pt R=0pt (column height 682pt)
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Figure3,Table4,Figure4,Figure5 p08:Figure6,Figure7,Table5,S3.3 p09:S3.4,S3.5 p10: p11:Figure8 p12:Table7,Table6,Table8 p13:S4.2 p14:Table9,Figure9,Table10,Table12,Table11,Table13 p15:S4.4 p16:References p17:Author biog
+raphies
+
+== L1a Tables 10 (tab:e12-sync) and 11 (tab:e6-replay): [!htbp] -> [!htb] (no float-only column)
+errors= 0 undefined refs/citations= 0 multiply defined labels= 0 missing files= 0 overfull boxes= 1 underfull boxes= 0 rerun requests= 0 bibtex warnings= 1 
+pages=17 lastpage_used: L=632pt R=0pt (column height 682pt)
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Figure3,Table4,Figure4,Figure5 p08:Figure6,Figure7,Table5,S3.3 p09:S3.4,S3.5 p10: p11:Figure8 p12:Table7,Table6,Table8 p13:S4.2 p14:Table9,Figure9,Table10,Table12,Table11,Table13 p15:S4.4 p16:References p17:Author biog
+raphies
+
+== L1a (reverted) Tables 10-11 only [!htbp] -> [!htb]: no change in length
+pages=17 lastpage_used: L=632pt R=0pt
+
+== L1b/L1c/L1d Tables 10-13 [!t] / [!tb] / [!htb]: identical result; references end on p16, but the old biography macro split the heading from the biographies (heading alone in p17 L, biographies in p17 R)
+pages=17 lastpage_used: L=13pt R=491pt
+
+== BIO alone (biography macro: penalties instead of \pagegoal test)
+errors= 0 undefined refs/citations= 0 multiply defined labels= 0 missing files= 0 overfull boxes= 1 underfull boxes= 0 rerun requests= 0 bibtex warnings= 1 
+pages=17 lastpage_used: L=632pt R=0pt (column height 682pt)
+pixels differing from e00 (all 17 pages, 100 dpi): 0
+
+== BIO + L1 (Tables 10-13 [!htb]) -> retained
+errors= 0 undefined refs/citations= 0 multiply defined labels= 0 missing files= 0 overfull boxes= 1 underfull boxes= 0 rerun requests= 0 bibtex warnings= 1 
+pages=17 lastpage_used: L=521pt R=0pt (column height 682pt)
+
+== BIO+L1+L2 (xurl)
+pages=17 used height (pt of 682): p16: L=680 R=656; p17: L=521 R=0
+
+== BIO+L1+L2+L3 (Figure 2 at 0.85 width)
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=674 R=682; p17: L=365 R=0
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2,Table4 p07:Figure3,Figure4,Figure5 p08:Figure6,Table5,Figure7 p09:S3.4,S3.6,S3.5 p10: p11:Figure8 p12:Table7,Table6,Table8 p13: p14:Table9,Figure9,Table10,Table12,Table11,Table13 p15: p16:References p17:
+
+== BIO+L1+L2+A
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=675 R=608; p17: L=365 R=0
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4 p08:Figure5,Table5,Figure6,S3.3 p09:S3.6,S3.5 p10: p11:Figure7 p12:Table6,Table8,Table7 p13: p14:Table9,Figure8,Table10,Table12,Table11,Table13 p15: p16: p17:
+
+== BIO+L1+L2+A+B
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=675 R=618; p17: L=211 R=0
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4 p08:Figure5,Table5,Figure6,S3.3 p09:S3.6,S3.5 p10: p11:Figure7 p12:Table6,Table8,Table7,S4.1 p13:S4.4 p14:Table9,Figure8,Table10,Table12,Table11,Table13 p15: p16: p17:
+
+== BIO+L1+L2+L3+A
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=675 R=618; p17: L=211 R=0
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2,Table4 p07:S3.2,Figure3,Figure4 p08:Figure5,Table5,Figure6,S3.3 p09:S3.5 p10: p11:Figure7 p12:Table6,Table8,Table7,S4.1 p13: p14:Table9,Figure8,Table10,Table12,Table11,Table13 p15: p16: p17:
+
+== BIO+L1+L2+L4a (Figures 4-5 [!htb])
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=680 R=656; p17: L=521 R=0
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Figure3,Table4,Figure5,S3.2,Figure4 p08:Figure6,Figure7,Table5,S3.3 p09:S3.4,S3.5 p10: p11:Figure8 p12:Table7,Table6,Table8 p13:S4.2 p14:Table9,Figure9,Table10,Table12,Table11,Table13,S4.4 p15: p16:References p17:Autho
+
+== BIO+L1+L2+L4b (all other column floats [!htb])
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=680 R=656; p17: L=521 R=0
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Figure3,Table4,Figure5,S3.2,Figure4 p08:Figure6,Figure7,Table5,S3.3 p09:S3.4,S3.5 p10: p11:Figure8 p12:Table7,Table6,Table8 p13:S4.2 p14:Table9,Figure9,Table10,Table12,Table11,Table13,S4.4 p15: p16:References p17:Autho
+
+== BIO+L1+L2+L4a+A
+overfull boxes: 1
+pages=16 used height (pt of 682): p15: L=682 R=670; p16: L=675 R=632
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4,S3.2 p08:Figure5,Figure6,Table5,S3.3 p09:S3.5,S3.6 p10: p11:Figure7 p12:Table6,Table8,S4.2,Table7,S4.1 p13:S4.3 p14:Table9,Figure8,Table10,Table12,Table11,Table13 p15: p16:
+
+== BIO+L1+L2+L4b+A
+overfull boxes: 1
+pages=16 used height (pt of 682): p15: L=682 R=670; p16: L=675 R=632
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4,S3.2 p08:Figure5,Figure6,Table5,S3.3 p09:S3.5,S3.6 p10: p11:Figure7 p12:Table6,Table8,S4.2,Table7,S4.1 p13:S4.3 p14:Table9,Figure8,Table10,Table12,Table11,Table13 p15: p16:
+
+== BIO+L1+L4a+A
+overfull boxes: 1
+pages=16 used height (pt of 682): p15: L=682 R=680; p16: L=675 R=632
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4,S3.2 p08:Figure5,Figure6,Table5,S3.3 p09:S3.5,S3.6 p10: p11:Figure7 p12:Table6,Table8,S4.2,Table7,S4.1 p13:S4.3 p14:Table9,Figure8,Table10,Table12,Table11,Table13 p15: p16:
+
+== BIO+L2+L4a+A
+overfull boxes: 1
+pages=16 used height (pt of 682): p15: L=673 R=670; p16: L=675 R=632
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4,S3.2 p08:Figure5,Figure6,Table5,S3.3 p09:S3.5,S3.6 p10: p11:Figure7 p12:Table6,Table8,S4.2,Table7,S4.1 p13:S4.3 p14:Table9,Figure8,Table10,Table13,Table11,Table12 p15: p16:
+
+== BIO+L4a+A (retained)
+overfull boxes: 1
+pages=16 used height (pt of 682): p15: L=673 R=680; p16: L=675 R=632
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4,S3.2 p08:Figure5,Figure6,Table5,S3.3 p09:S3.5,S3.6 p10: p11:Figure7 p12:Table6,Table8,S4.2,Table7,S4.1 p13:S4.3 p14:Table9,Figure8,Table10,Table13,Table11,Table12 p15: p16:
+
+== L1+L2+L4a+A (old biography macro)
+overfull boxes: 1
+pages=16 used height (pt of 682): p15: L=682 R=670; p16: L=675 R=632
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4,S3.2 p08:Figure5,Figure6,Table5,S3.3 p09:S3.5,S3.6 p10: p11:Figure7 p12:Table6,Table8,S4.2,Table7,S4.1 p13:S4.3 p14:Table9,Figure8,Table10,Table12,Table11,Table13 p15: p16:
+
+== L4a+A (old biography macro)
+overfull boxes: 1
+pages=16 used height (pt of 682): p15: L=673 R=680; p16: L=675 R=632
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4,S3.2 p08:Figure5,Figure6,Table5,S3.3 p09:S3.5,S3.6 p10: p11:Figure7 p12:Table6,Table8,S4.2,Table7,S4.1 p13:S4.3 p14:Table9,Figure8,Table10,Table13,Table11,Table12 p15: p16:
+
+== A only (old biography macro)
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=675 R=682; p17: L=20 R=211
+p01: p02: p03:Figure1,S2.2 p04:S2.3,S2.4 p05:Table1,Table2 p06:Table3,Figure2 p07:Table4,Figure3,Figure4 p08:Figure5,Table5,Figure6,S3.3 p09:S3.6,S3.5 p10: p11:Figure7 p12:Table6,Table8,Table7 p13: p14:Table9,Figure8,Table10,Table13,Table11,Table12 p15: p16: p17:
+BIO effect in final layout (new vs old macro, 16 pages, 100 dpi): 0 differing pixels
+== retained BIO+L1+L4a+A (final)
+pages=16 used height (pt of 682): p15: L=682 R=680; p16: L=675 R=632
+
+== all layout steps, no removal: BIO+L1+L2+L3+L4b
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=674 R=682; p17: L=365 R=0
+
+== necessity check of L4a: BIO+L1+A (no L4a)
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=673 R=617; p17: L=365 R=0
+
+== necessity check of L4a: BIO+A (no L1, no L4a)
+overfull boxes: 1
+pages=17 used height (pt of 682): p16: L=675 R=682; p17: L=242 R=0

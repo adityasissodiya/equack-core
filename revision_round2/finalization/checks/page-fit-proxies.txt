@@ -1,0 +1,53 @@
+Page fit of the finalization batch (MEASUREMENT ONLY, 2026-11-22)
+Nothing here is in the manuscript or a ZIP. All builds ran on scratch copies
+in the session scratchpad with revision/fgcs-format/tools/build.sh (fresh
+build directory each time). Spare room = largest k such that k one-line
+fillers ("\noindent filler line\par") before \bibliographystyle still give
+16 pages (same method as manuscript/checks/declarations-room-r2.txt).
+
+Base: equack.tex 539ebf8a..., equack.bib aa108591... (16 pages, no declarations).
+
+Declaration texts are LENGTH PROXIES, not proposals: invented role lists,
+tool names and tag placeholders of realistic length. Real texts will differ;
+float placement is non-linear, so only a build of the approved texts counts.
+  placeholder-r1 : the round-1 placeholder block (165 words incl. headings)
+  full           : CRediT, competing interest, separate Funding (sponsor
+                   role), data availability, AI declaration (243 words) +
+                   Methods AI sentence (45 words)
+  lean           : CRediT, competing interest, data availability (one
+                   sentence), AI declaration (162 words) + Methods AI
+                   sentence (23 words); no separate Funding section
+  B (in-ms only) : CRediT and AI declaration only (other statements as
+                   separate submission items, IF FGCS allows that)
+
+Edits: d3 = D-003 A (remove Fig. 3 dag-set-union and Fig. 6
+topo-linearization, their two references); R1-full 120 words / R1-compact
+51 words + 2 bib entries; keyhive = corrected bib note; preq = precision
+edits P1-P6; p = P1-P8; fig5 = remove Fig. 5 permission-epoch and move its
+caption-only fact into the text; nophoto = text-only biographies.
+
+Variant  Edits                                           Pages  Result
+V0       d3 + placeholder-r1                             16     16 spare lines (reproduces the earlier measurement)
+V4       d3 + full                                       17     10 text lines on p.17
+V2       d3 + p + full                                   17     18 text lines on p.17
+V3       d3 + R1-full + bib + keyhive + p + placeholder  17     18 text lines on p.17
+V1       d3 + R1-full + bib + keyhive + p + full         17     37 text lines on p.17 (all biographies)
+L1       d3 + R1-short(85 w) + bib + keyhive + preq + lean 17   27 text lines on p.17
+L2       d3 + R1-compact + bib + keyhive + preq + lean   17     18 text lines on p.17
+O2       L2 + fig5                                       16     3 spare lines
+O3       L2 + nophoto                                    16     0 spare lines
+O4       L2 + fig5 + nophoto                             16     13 spare lines
+B1       d3 + R1-compact + bib + keyhive + preq + B      16     3 spare lines
+
+Diagnostics (every variant): 0 errors, 0 undefined references, 1 BibTeX
+warning (Macaroons, no pages). Two new overfull boxes to fix when applying:
+  - 17.6 pt at the tuple "(physical_ms, logical, node_id, op_id)" after the
+    Fig. 6 sentence is removed (re-flow); fix by \allowbreak after the
+    commas inside the tuple (no wording change).
+  - 35 pt at "GUARDTs~\cite{...}" in the R1 text; depends on the final
+    wording and line breaks; recheck after the approved text is inserted.
+
+Reading: with realistic declaration lengths, D-003 A alone gives 17 pages.
+Every 16-page variant needs one more adjustment, and the margins are small
+(0-13 lines). The final count is known only after the approved texts are
+built.

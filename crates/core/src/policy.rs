@@ -1,59 +1,41 @@
 //! Policy model and authorization epochs.
 //!
-//! M3 semantics recap:
-//! - Policy events live in the SAME DAG as data ops.
-//! - Build auth *epochs* by scanning the SAME total order (topo + tie).
-//! - Deny-wins: a data op applies iff there exists a valid epoch for the author
-//!   whose role permits the action and whose scope INTERSECTS the resource tags.
-//! - Epochs are keyed by total-order positions [start_idx, end_idx).
+//! - Policy events live in the SAME signed DAG as data ops.
+//! - Authorization is causal (replay rules v4, "revocation wins"). It
+//!   depends on the causal relation of the DAG (parent links) and on the
+//!   pinned configuration, never on the canonical position of an event or
+//!   on its HLC, except for the credential validity window. Write `a -> b`
+//!   if `a` is a strict causal ancestor of `b`.
+//! - Gate (default deny): a data op `w` applies iff the author holds an
+//!   epoch, opened by an accepted GRANT `g`, such that
+//!     1. the epoch's role permits the action,
+//!     2. the epoch's tag scope INTERSECTS the resource tags,
+//!     3. `g -> w` (a grant counts only for writes made after it was seen),
+//!     4. `w -> r` for every REVOKE `r` that wins over the epoch (a
+//!        revocation removes every write it had not seen), and
+//!     5. the credential window `[nbf, exp)` contains the HLC of `w`.
+//! - Role -> permission table is static ("editor"). There is no attribute
+//!   engine and no permit/forbid policy language.
 //!
-//! M4 transition note:
-//! - `Grant` no longer carries role/scope/time; it references a VC by `cred_hash`.
-//! - In M4 proper, epochs come from **verified VCs** plus intersection with `Revoke`.
-//! - This file keeps the *public API stable* for replay (`derive_action_and_tags`,
-//!   `build_auth_epochs`, `is_permitted_at_pos`) so other modules compile.
-//! - Until VC verification is wired in, `build_auth_epochs` produces **no epochs**
-//!   (pure deny at the gate). This will be replaced in the next patch when we add
-//!   `vc.rs / trust.rs / status.rs` and the VC-backed epoch builder.
+//! Control-event authority (see `authority.rs`):
+//!   - `Grant` / `KeyGrant` open an epoch only if the signature verifies, the
+//!     cited credential verifies, `subject_pk` equals the credential subject,
+//!     and the author may grant credentials of the credential's issuer.
+//!   - `Revoke` is applied only if the signature verifies and the author holds
+//!     the revoke right. An applied `Revoke` `r` wins over every epoch with
+//!     the same `(subject, role)` and an intersecting scope whose GRANT `g`
+//!     does not causally follow it (`not r -> g`), regardless of which
+//!     issuer's credential opened the epoch and of where `r` and `g` sort.
+//!     Only a GRANT issued after the REVOKE was seen (`r -> g`) reopens
+//!     access; a concurrent GRANT does not.
 
-//! Policy model and authorization epochs (M4).
-//!
-//! - Policy events live in the SAME DAG as data ops.
-//! - Deterministic total order (topo + tie) is the only source of truth.
-//! - Grants reference a VC (`cred_hash`); we build epochs only from **verified VCs**.
-//! - Revokes intersect/close epochs (deny-wins).
-//!
-//! Scope semantics: INTERSECTS. Role→permission table is static (“editor”).
-//!
-//! Filesystem inputs (deterministic, offline):
-//!   - `trust/issuers.toml` (issuer -> ed25519 key, hex)
-//!   - `trust/status/<list>.bin` (little-endian bitstring)
-
-//! Policy model and authorization epochs (M4).
-//! Grants reference a VC; only verified VCs create epochs. Revokes close epochs.
-
-//! Policy model and authorization epochs (M4-ready).
-//!
-//! - Policy events live in the SAME DAG as data ops.
-//! - We now form authorization epochs from VC-backed grants:
-//!     * First pass: collect & verify JWT credentials from `Credential` ops
-//!       (verify Ed25519 signature using the op author's public key).
-//!     * Second pass: for each `Grant{cred_hash}`, look up the verified VC,
-//!       and open an epoch with (role, scope, nbf/exp) from the VC claims.
-//!     * `Revoke` still closes any open epochs that INTERSECT the revoke scope.
-//! - Deny-wins check uses epochs keyed by total-order positions and HLC guards.
-
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::metrics::METRICS;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use base64::Engine as _;
-use blake3::Hasher;
-use ed25519_dalek::Signature;
-use serde_json::Value;
 use std::time::Instant;
 
-use crate::crypto::{vk_from_bytes, PublicKeyBytes};
+use crate::authority::AuthorityConfig;
+use crate::crypto::PublicKeyBytes;
 use crate::dag::Dag;
 use crate::hlc::Hlc;
 use crate::op::{OpId, Payload};
@@ -203,23 +185,84 @@ pub fn derive_action_and_tags(
     None
 }
 
-/// One authorization epoch entry for (subject, role, scope).
+/// One write-authorization epoch for (subject, role, scope): opened by an
+/// accepted GRANT and limited by the accepted REVOKEs that win over it.
+///
+/// Positions refer to the order the index was built from; they identify
+/// events. Coverage is causal (see the module docs and `EpochIndex::covers`).
 #[derive(Debug, Clone)]
 pub struct Epoch {
     pub scope: TagSet,
-    pub start_pos: usize,       // inclusive
-    pub end_pos: Option<usize>, // exclusive; None=open
+    /// Position of the GRANT that opened the epoch.
+    pub grant_pos: usize,
+    /// Positions of the accepted REVOKEs that win over this epoch: same
+    /// subject and role, intersecting scope, not in the GRANT's causal past.
+    pub revoked_by: Vec<usize>,
     pub not_before: Option<Hlc>,
     pub not_after: Option<Hlc>,
 }
 
-/// Authorization index over the deterministic total order.
+/// Causal reachability between every event and the accepted GRANTs and
+/// REVOKEs, as bit sets per position (one bit per accepted control event).
+#[derive(Default)]
+struct Reach {
+    n: usize,
+    grant_slot: HashMap<usize, usize>,
+    revoke_slot: HashMap<usize, usize>,
+    grant_words: usize,
+    revoke_words: usize,
+    /// `grants_before[pos * grant_words ..]`: bit j set iff accepted GRANT j
+    /// is a strict causal ancestor of the event at `pos`.
+    grants_before: Vec<u64>,
+    /// `revokes_after[pos * revoke_words ..]`: bit k set iff accepted REVOKE
+    /// k is a strict causal descendant of the event at `pos`.
+    revokes_after: Vec<u64>,
+}
+
+fn bit_is_set(words: &[u64], slot: usize) -> bool {
+    words
+        .get(slot / 64)
+        .map_or(false, |w| (w >> (slot % 64)) & 1 == 1)
+}
+
+impl Reach {
+    /// `grant -> event`: the GRANT at `grant_pos` is a strict causal ancestor
+    /// of the event at `pos`.
+    fn grant_precedes(&self, grant_pos: usize, pos: usize) -> bool {
+        let Some(&slot) = self.grant_slot.get(&grant_pos) else {
+            return false;
+        };
+        if pos >= self.n {
+            return false;
+        }
+        let row = &self.grants_before[pos * self.grant_words..(pos + 1) * self.grant_words];
+        bit_is_set(row, slot)
+    }
+
+    /// `event -> revoke`: the event at `pos` is a strict causal ancestor of
+    /// the REVOKE at `revoke_pos` (the revoker had seen it).
+    fn precedes_revoke(&self, pos: usize, revoke_pos: usize) -> bool {
+        let Some(&slot) = self.revoke_slot.get(&revoke_pos) else {
+            return false;
+        };
+        if pos >= self.n {
+            return false;
+        }
+        let row = &self.revokes_after[pos * self.revoke_words..(pos + 1) * self.revoke_words];
+        bit_is_set(row, slot)
+    }
+}
+
+/// Authorization index over one replay order of a DAG.
 #[derive(Default)]
 pub struct EpochIndex {
     // Write authorization epochs keyed by (subject_pk, role).
     pub(crate) entries: BTreeMap<(PublicKeyBytes, String), Vec<Epoch>>,
     // Read/key epochs keyed by subject only; tag+version inside each entry.
     pub(crate) key_epochs: BTreeMap<PublicKeyBytes, Vec<KeyGrantEpoch>>,
+    /// Control events ignored while building this index.
+    pub ignored: IgnoredControl,
+    reach: Reach,
 }
 
 /// One read/key epoch entry for (subject, tag, key_version).
@@ -235,20 +278,27 @@ impl EpochIndex {
     fn push_epoch(&mut self, subject: PublicKeyBytes, role: String, e: Epoch) {
         self.entries.entry((subject, role)).or_default().push(e);
     }
-    fn close_epochs_intersecting_scope(
-        &mut self,
-        subject: &PublicKeyBytes,
-        role: &str,
-        revoke_scope: &TagSet,
-        at_pos: usize,
-    ) {
-        if let Some(v) = self.entries.get_mut(&(*subject, role.to_string())) {
-            for ep in v.iter_mut() {
-                if ep.end_pos.is_none() && !ep.scope.is_disjoint(revoke_scope) {
-                    ep.end_pos = Some(at_pos);
-                }
-            }
-        }
+
+    /// True iff the GRANT of `ep` is a strict causal ancestor of the event at
+    /// `pos` (rule 3 of the module docs).
+    pub fn after_grant(&self, ep: &Epoch, pos: usize) -> bool {
+        self.reach.grant_precedes(ep.grant_pos, pos)
+    }
+
+    /// True iff some REVOKE that wins over `ep` had not seen the event at
+    /// `pos` (rule 4 of the module docs fails).
+    pub fn revoked_for(&self, ep: &Epoch, pos: usize) -> bool {
+        ep.revoked_by
+            .iter()
+            .any(|&r| !self.reach.precedes_revoke(pos, r))
+    }
+
+    /// Causal coverage of the event at `pos` by `ep` (rules 3 and 4): the
+    /// event follows the epoch's GRANT and precedes every REVOKE that wins
+    /// over the epoch. Scope, role and validity window are checked by the
+    /// callers.
+    pub fn covers(&self, ep: &Epoch, pos: usize) -> bool {
+        self.after_grant(ep, pos) && !self.revoked_for(ep, pos)
     }
 
     // If you ever need to inspect entries, use a collected view to avoid lifetime gymnastics.
@@ -272,6 +322,15 @@ impl EpochIndex {
         // We still push even if multiple epochs exist for the same (tag,version);
         // the HLC guards will pick the live one at query time.
         entry.push(e);
+    }
+
+    /// Read-only view of the write-authorization epochs as
+    /// `(subject, role, epoch)`, in index order. For diagnostics and
+    /// benchmark validation; it does not change how epochs are built or used.
+    pub fn write_epochs(&self) -> impl Iterator<Item = (&PublicKeyBytes, &str, &Epoch)> + '_ {
+        self.entries
+            .iter()
+            .flat_map(|((subject, role), eps)| eps.iter().map(move |e| (subject, role.as_str(), e)))
     }
 
     /// Check whether `subject` has an active KeyGrant epoch for (tag, key_version)
@@ -306,106 +365,10 @@ impl EpochIndex {
     }
 }
 
-/// Return true if `subject` currently has the given `role` at (pos_idx, at_hlc),
-/// ignoring resource/tag scopes. This is used for gating meta-ops such as
-/// trust updates (IssuerKey*, StatusListChunk).
-pub fn subject_has_role_at(
-    idx: &EpochIndex,
-    subject: &PublicKeyBytes,
-    role: &str,
-    pos_idx: usize,
-    at_hlc: Hlc,
-) -> bool {
-    let key = (*subject, role.to_string());
-    let Some(epochs) = idx.entries.get(&key) else {
-        return false;
-    };
-
-    for ep in epochs {
-        // Topo window [start_pos, end_pos)
-        if pos_idx < ep.start_pos {
-            continue;
-        }
-        if let Some(end) = ep.end_pos {
-            if pos_idx >= end {
-                continue;
-            }
-        }
-
-        // HLC window [not_before, not_after)
-        if let Some(nbf) = ep.not_before {
-            if at_hlc < nbf {
-                continue;
-            }
-        }
-        if let Some(naf) = ep.not_after {
-            if at_hlc >= naf {
-                continue;
-            }
-        }
-
-        return true;
-    }
-    false
-}
-
-/// Return true if there exists *any* subject with role `role` whose epoch
-/// is live at (pos_idx, at_hlc). This is how we decide whether a role-based
-/// gating mode is "turned on" at a given point in the log.
-pub fn role_active_at(
-    idx: &EpochIndex,
-    role: &str,
-    pos_idx: usize,
-    at_hlc: Hlc,
-) -> bool {
-    for ((_, r), epochs) in idx.entries.iter() {
-        if r != role {
-            continue;
-        }
-        for ep in epochs {
-            if pos_idx < ep.start_pos {
-                continue;
-            }
-            if let Some(end) = ep.end_pos {
-                if pos_idx >= end {
-                    continue;
-                }
-            }
-            if let Some(nbf) = ep.not_before {
-                if at_hlc < nbf {
-                    continue;
-                }
-            }
-            if let Some(naf) = ep.not_after {
-                if at_hlc >= naf {
-                    continue;
-                }
-            }
-            return true;
-        }
-    }
-    false
-}
-
-/// Convenience: issuer_admin "mode is active" iff *some* issuer_admin epoch
-/// is live at this (pos, time).
-pub fn issuer_admin_mode_active(idx: &EpochIndex, pos_idx: usize, at_hlc: Hlc) -> bool {
-    role_active_at(idx, "issuer_admin", pos_idx, at_hlc)
-}
-
-/// Convenience: check whether the given author currently has issuer_admin role.
-pub fn author_is_issuer_admin_at(
-    idx: &EpochIndex,
-    author: &PublicKeyBytes,
-    pos_idx: usize,
-    at_hlc: Hlc,
-) -> bool {
-    subject_has_role_at(idx, author, "issuer_admin", pos_idx, at_hlc)
-}
-
 /// Minimal verified VC bundle extracted from a Credential.
 #[derive(Debug, Clone)]
 struct VerifiedClaims {
+    issuer: String,
     subject_pk: PublicKeyBytes,
     role: String,
     scope: TagSet,
@@ -413,120 +376,7 @@ struct VerifiedClaims {
     exp_ms: u64,
 }
 
-/// Build authorization epochs by scanning policy events in topo order.
-/// M4 path:
-///   1) Collect & verify JWTs from `Credential` ops (EdDSA, key = op.author_pk).
-///   2) When encountering `Grant{cred_hash}`, look up verified claims and open an epoch.
-///   3) `Revoke` closes open epochs in intersecting scope.
-pub fn build_auth_epochs(dag: &Dag, topo: &[OpId]) -> EpochIndex {
-    let t0 = Instant::now();
-    let mut epochs_opened: u64 = 0;
-    let mut revocations_seen: u64 = 0;
-    let mut keygrants_seen: u64 = 0;
-    // ---- Pass 1: collect verified credentials (cred_hash -> claims)
-    let mut vc_index: BTreeMap<[u8; 32], VerifiedClaims> = BTreeMap::new();
-
-    for id in topo {
-        let Some(op) = dag.get(id) else {
-            continue;
-        };
-        if let Payload::Credential { cred_bytes, .. } = &op.header.payload {
-            if let Some(vc) = verify_credential_compact_jwt(cred_bytes, op.header.author_pk) {
-                let mut h = Hasher::new();
-                h.update(cred_bytes);
-                let cred_hash: [u8; 32] = h.finalize().into();
-                vc_index.insert(cred_hash, vc);
-            }
-        }
-    }
-
-    // ---- Pass 2: build epochs from grants/revokes/keygrants
-    let mut idx = EpochIndex::default();
-
-    for (pos, id) in topo.iter().enumerate() {
-        let Some(op) = dag.get(id) else {
-            continue;
-        };
-        match &op.header.payload {
-            Payload::Grant {
-                subject_pk,
-                cred_hash,
-            } => {
-                if let Some(vc) = vc_index.get(cred_hash) {
-                    // Subject must match VC.claims.sub_pk
-                    if &vc.subject_pk != subject_pk {
-                        continue;
-                    }
-                    idx.push_epoch(
-                        *subject_pk,
-                        vc.role.clone(),
-                        Epoch {
-                            scope: vc.scope.clone(),
-                            start_pos: pos,
-                            end_pos: None,
-                            not_before: Some(Hlc::new(vc.nbf_ms, 0)),
-                            not_after: Some(Hlc::new(vc.exp_ms, 0)),
-                        },
-                    );
-                    epochs_opened += 1;
-                }
-            }
-            Payload::Revoke {
-                subject_pk,
-                role,
-                scope_tags,
-                ..
-            } => {
-                revocations_seen += 1;
-                let mut scope = TagSet::new();
-                for s in scope_tags {
-                    scope.insert(s.clone());
-                }
-                idx.close_epochs_intersecting_scope(subject_pk, role, &scope, pos);
-            }
-            Payload::KeyGrant {
-                subject_pk,
-                tag,
-                key_version,
-                cred_hash,
-            } => {
-                if let Some(vc) = vc_index.get(cred_hash) {
-                    // Subject must match VC.claims.sub_pk
-                    if &vc.subject_pk != subject_pk {
-                        continue;
-                    }
-                    idx.push_key_epoch(
-                        *subject_pk,
-                        tag.clone(),
-                        *key_version,
-                        KeyGrantEpoch {
-                            tag: tag.clone(),
-                            key_version: *key_version,
-                            not_before: Some(Hlc::new(vc.nbf_ms, 0)),
-                            not_after: Some(Hlc::new(vc.exp_ms, 0)),
-                        },
-                    );
-                    keygrants_seen += 1;
-                }
-            }
-            _ => {}
-        }
-    }
-
-    METRICS.observe_ms("epoch_build_ms", t0.elapsed().as_millis() as u64);
-    if epochs_opened > 0 {
-        METRICS.inc("epochs_total", epochs_opened);
-    }
-    if revocations_seen > 0 {
-        METRICS.inc("revocations_seen", revocations_seen);
-    }
-    if keygrants_seen > 0 {
-        METRICS.inc("keygrants_seen", keygrants_seen);
-    }
-    idx
-}
-
-/// Check permission at a given *position* and HLC (deny-wins).
+/// Check permission at a given *position* and HLC (default-deny gate).
 pub fn is_permitted_at_pos(
     idx: &EpochIndex,
     author: &PublicKeyBytes,
@@ -551,15 +401,11 @@ pub fn is_permitted_at_pos(
             continue;
         }
 
-        // Epoch covers pos and intersects scope (and passes HLC guards).
+        // Epoch covers the event causally, intersects scope and passes the
+        // HLC guards of the credential window.
         for ep in epochs {
-            if pos_idx < ep.start_pos {
+            if !idx.covers(ep, pos_idx) {
                 continue;
-            }
-            if let Some(end) = ep.end_pos {
-                if pos_idx >= end {
-                    continue;
-                }
             }
             if ep.scope.is_disjoint(resource_tags) {
                 continue;
@@ -622,11 +468,14 @@ pub fn is_permitted_at_pos_with_reason(
         }
 
         for ep in epochs {
-            // --- Position in topo order ---
-            let in_pos =
-                pos_idx >= ep.start_pos && ep.end_pos.map(|end| pos_idx < end).unwrap_or(true);
+            // An epoch whose GRANT the event does not causally follow never
+            // covered it; it explains nothing.
+            if !idx.after_grant(ep, pos_idx) {
+                continue;
+            }
 
-            let after_epoch = ep.end_pos.map(|end| pos_idx >= end).unwrap_or(false);
+            // --- Causal coverage: a winning REVOKE had not seen the event ---
+            let revoked = idx.revoked_for(ep, pos_idx);
 
             // --- Time window (HLC) ---
             let in_time = ep.not_before.map(|nb| at_hlc >= nb).unwrap_or(true)
@@ -637,21 +486,21 @@ pub fn is_permitted_at_pos_with_reason(
             // --- Scope intersection ---
             let scope_intersects = !ep.scope.is_disjoint(resource_tags);
 
-            // Revoked: there *was* an epoch whose scope covered this resource,
-            // but it has been closed by a Revoke before this topo position.
-            if scope_intersects && after_epoch {
+            // Revoked: an epoch whose scope covered this resource lost the
+            // event to a REVOKE that had not seen it.
+            if scope_intersects && revoked {
                 revoked_for_resource = true;
             }
 
-            // Expired: in terms of topo position the epoch would still be relevant,
-            // but the HLC is now beyond its not_after guard.
-            if scope_intersects && in_pos && after_expiry {
+            // Expired: the epoch still covers the event causally, but the
+            // event's HLC is beyond the credential's not_after guard.
+            if scope_intersects && !revoked && after_expiry {
                 expired_for_resource = true;
             }
 
-            // Out-of-scope: there is a valid epoch for this subject/role at this
-            // pos+time, but its scope does not intersect the resource tags.
-            if in_pos && in_time && !scope_intersects {
+            // Out-of-scope: an epoch covers the event causally and in time,
+            // but its scope does not intersect the resource tags.
+            if !revoked && in_time && !scope_intersects {
                 out_of_scope = true;
             }
         }
@@ -713,13 +562,10 @@ pub fn can_read_tag_version(
         }
 
         for ep in epochs {
-            if pos_idx < ep.start_pos {
+            // Same causal coverage as the write gate, evaluated at the
+            // position of the (encrypted) write.
+            if !idx.covers(ep, pos_idx) {
                 continue;
-            }
-            if let Some(end) = ep.end_pos {
-                if pos_idx >= end {
-                    continue;
-                }
             }
             if ep.scope.is_disjoint(&resource_tags) {
                 continue;
@@ -754,103 +600,313 @@ pub fn can_read_tag_version(
     true
 }
 
-// --------------------
-// Helpers (JWT verify)
+/// Counters for control events that replay ignored.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct IgnoredControl {
+    /// Control events whose signature does not verify.
+    pub bad_signature: u64,
+    /// Grant/KeyGrant whose author may not grant the credential's issuer.
+    pub unauthorized_grant: u64,
+    /// Revoke whose author lacks the revoke right.
+    pub unauthorized_revoke: u64,
+}
 
-fn verify_credential_compact_jwt(
-    compact: &[u8],
-    issuer_pk_bytes: PublicKeyBytes,
-) -> Option<VerifiedClaims> {
-    // Split into header.payload.signature
-    let s = core::str::from_utf8(compact).ok()?;
-    let mut parts = s.split('.');
-    let (h_b64, p_b64, sig_b64) = match (parts.next(), parts.next(), parts.next()) {
-        (Some(h), Some(p), Some(s)) => (h, p, s),
-        _ => return None,
+/// Shared epoch construction over a verified-credential index.
+///
+/// Pass 2 of every epoch builder. Applies the pinned control-event authority
+/// contract and the causal revocation rule (see module docs):
+///   1. collect the accepted GRANTs, REVOKEs and KeyGrants; acceptance
+///      depends on signatures, credentials and the configuration, not on
+///      positions;
+///   2. compute causal reachability between every event and the accepted
+///      GRANTs and REVOKEs (one forward and one backward pass over `topo`);
+///   3. attach to each epoch the REVOKEs that win over it.
+fn build_epochs_from_vc_index(
+    dag: &Dag,
+    topo: &[OpId],
+    vc_index: &BTreeMap<[u8; 32], VerifiedClaims>,
+    authority: &AuthorityConfig,
+) -> EpochIndex {
+    struct AcceptedGrant {
+        pos: usize,
+        subject: PublicKeyBytes,
+        role: String,
+        scope: TagSet,
+        nbf_ms: u64,
+        exp_ms: u64,
+    }
+    struct AcceptedRevoke {
+        pos: usize,
+        subject: PublicKeyBytes,
+        role: String,
+        scope: TagSet,
+    }
+
+    let t0 = Instant::now();
+    let mut keygrants_seen: u64 = 0;
+    let mut ignored = IgnoredControl::default();
+    let mut grants: Vec<AcceptedGrant> = Vec::new();
+    let mut revokes: Vec<AcceptedRevoke> = Vec::new();
+
+    let mut idx = EpochIndex::default();
+
+    // 1. Accepted control events.
+    for (pos, id) in topo.iter().enumerate() {
+        let Some(op) = dag.get(id) else {
+            continue;
+        };
+        let is_control = matches!(
+            op.header.payload,
+            Payload::Grant { .. } | Payload::Revoke { .. } | Payload::KeyGrant { .. }
+        );
+        if !is_control {
+            continue;
+        }
+        // Author identity must be authenticated before any right is checked.
+        if !op.verify() {
+            ignored.bad_signature += 1;
+            continue;
+        }
+        let author = &op.header.author_pk;
+        match &op.header.payload {
+            Payload::Grant {
+                subject_pk,
+                cred_hash,
+            } => {
+                let Some(vc) = vc_index.get(cred_hash) else {
+                    continue;
+                };
+                if &vc.subject_pk != subject_pk {
+                    continue;
+                }
+                if !authority.may_grant(author, &vc.issuer) {
+                    ignored.unauthorized_grant += 1;
+                    continue;
+                }
+                grants.push(AcceptedGrant {
+                    pos,
+                    subject: *subject_pk,
+                    role: vc.role.clone(),
+                    scope: vc.scope.clone(),
+                    nbf_ms: vc.nbf_ms,
+                    exp_ms: vc.exp_ms,
+                });
+            }
+            Payload::Revoke {
+                subject_pk,
+                role,
+                scope_tags,
+                ..
+            } => {
+                if !authority.may_revoke(author) {
+                    ignored.unauthorized_revoke += 1;
+                    continue;
+                }
+                revokes.push(AcceptedRevoke {
+                    pos,
+                    subject: *subject_pk,
+                    role: role.clone(),
+                    scope: scope_tags.iter().cloned().collect(),
+                });
+            }
+            Payload::KeyGrant {
+                subject_pk,
+                tag,
+                key_version,
+                cred_hash,
+            } => {
+                let Some(vc) = vc_index.get(cred_hash) else {
+                    continue;
+                };
+                if &vc.subject_pk != subject_pk {
+                    continue;
+                }
+                if !authority.may_grant(author, &vc.issuer) {
+                    ignored.unauthorized_grant += 1;
+                    continue;
+                }
+                idx.push_key_epoch(
+                    *subject_pk,
+                    tag.clone(),
+                    *key_version,
+                    KeyGrantEpoch {
+                        tag: tag.clone(),
+                        key_version: *key_version,
+                        not_before: Some(Hlc::new(vc.nbf_ms, 0)),
+                        not_after: Some(Hlc::new(vc.exp_ms, 0)),
+                    },
+                );
+                keygrants_seen += 1;
+            }
+            _ => {}
+        }
+    }
+
+    // 2. Causal reachability.
+    let grant_positions: Vec<usize> = grants.iter().map(|g| g.pos).collect();
+    let revoke_positions: Vec<usize> = revokes.iter().map(|r| r.pos).collect();
+    let (reach, revokes_before_grant) = build_reach(dag, topo, &grant_positions, &revoke_positions);
+
+    // 3. Epochs and the REVOKEs that win over them: same subject and role,
+    //    intersecting scope, and not a causal ancestor of the GRANT.
+    for g in &grants {
+        let before_g = revokes_before_grant.get(&g.pos);
+        let revoked_by: Vec<usize> = revokes
+            .iter()
+            .filter(|r| r.subject == g.subject && r.role == g.role && !r.scope.is_disjoint(&g.scope))
+            .filter(|r| {
+                let slot = reach.revoke_slot[&r.pos];
+                !before_g.map_or(false, |row| bit_is_set(row, slot))
+            })
+            .map(|r| r.pos)
+            .collect();
+        idx.push_epoch(
+            g.subject,
+            g.role.clone(),
+            Epoch {
+                scope: g.scope.clone(),
+                grant_pos: g.pos,
+                revoked_by,
+                not_before: Some(Hlc::new(g.nbf_ms, 0)),
+                not_after: Some(Hlc::new(g.exp_ms, 0)),
+            },
+        );
+    }
+    idx.reach = reach;
+
+    METRICS.observe_ms("epoch_build_ms", t0.elapsed().as_millis() as u64);
+    if !grants.is_empty() {
+        METRICS.inc("epochs_total", grants.len() as u64);
+    }
+    if !revokes.is_empty() {
+        METRICS.inc("revocations_seen", revokes.len() as u64);
+    }
+    if keygrants_seen > 0 {
+        METRICS.inc("keygrants_seen", keygrants_seen);
+    }
+    let unauthorized = ignored.unauthorized_grant + ignored.unauthorized_revoke;
+    if unauthorized > 0 {
+        METRICS.inc("control_events_unauthorized", unauthorized);
+    }
+    if ignored.bad_signature > 0 {
+        METRICS.inc("control_events_bad_signature", ignored.bad_signature);
+    }
+    idx.ignored = ignored;
+    idx
+}
+
+/// Causal reachability over `topo` between every event and the accepted
+/// GRANTs (`grant_pos`) and REVOKEs (`revoke_pos`).
+///
+/// Returns the reachability index and, for each accepted GRANT position, the
+/// set of accepted REVOKEs that are strict causal ancestors of that GRANT.
+/// Only parent links to events placed earlier in `topo` are followed (replay
+/// skips an event with any other parent as `bad_parent`). Cost: one forward
+/// and one backward pass, O(edges * (grants + revokes) / 64) word operations.
+fn build_reach(
+    dag: &Dag,
+    topo: &[OpId],
+    grant_pos: &[usize],
+    revoke_pos: &[usize],
+) -> (Reach, HashMap<usize, Vec<u64>>) {
+    let n = topo.len();
+    let gw = (grant_pos.len() + 63) / 64;
+    let rw = (revoke_pos.len() + 63) / 64;
+    let mut reach = Reach {
+        n,
+        grant_words: gw,
+        revoke_words: rw,
+        ..Default::default()
     };
-    if parts.next().is_some() {
-        return None;
+    for (slot, &p) in grant_pos.iter().enumerate() {
+        reach.grant_slot.insert(p, slot);
+    }
+    for (slot, &p) in revoke_pos.iter().enumerate() {
+        reach.revoke_slot.insert(p, slot);
+    }
+    let mut revokes_before_grant: HashMap<usize, Vec<u64>> = HashMap::new();
+    if n == 0 || (gw == 0 && rw == 0) {
+        return (reach, revokes_before_grant);
     }
 
-    let header_bytes = URL_SAFE_NO_PAD.decode(h_b64.as_bytes()).ok()?;
-    let payload_bytes = URL_SAFE_NO_PAD.decode(p_b64.as_bytes()).ok()?;
-    let sig_bytes = URL_SAFE_NO_PAD.decode(sig_b64.as_bytes()).ok()?;
-    if sig_bytes.len() != 64 {
-        return None;
+    let pos_index: HashMap<OpId, usize> = topo.iter().enumerate().map(|(i, id)| (*id, i)).collect();
+    let parent_pos: Vec<Vec<usize>> = topo
+        .iter()
+        .enumerate()
+        .map(|(pos, id)| {
+            dag.get(id)
+                .map(|op| {
+                    op.header
+                        .parents
+                        .iter()
+                        .filter_map(|p| pos_index.get(p).copied())
+                        .filter(|&pp| pp < pos)
+                        .collect()
+                })
+                .unwrap_or_default()
+        })
+        .collect();
+
+    // Forward pass: accepted GRANTs and REVOKEs in each event's causal past.
+    let mut grants_before = vec![0u64; n * gw];
+    let mut revokes_before = vec![0u64; n * rw];
+    for pos in 0..n {
+        for &pp in &parent_pos[pos] {
+            for w in 0..gw {
+                let x = grants_before[pp * gw + w];
+                grants_before[pos * gw + w] |= x;
+            }
+            if let Some(&s) = reach.grant_slot.get(&pp) {
+                grants_before[pos * gw + s / 64] |= 1u64 << (s % 64);
+            }
+            for w in 0..rw {
+                let x = revokes_before[pp * rw + w];
+                revokes_before[pos * rw + w] |= x;
+            }
+            if let Some(&s) = reach.revoke_slot.get(&pp) {
+                revokes_before[pos * rw + s / 64] |= 1u64 << (s % 64);
+            }
+        }
+        if reach.grant_slot.contains_key(&pos) {
+            revokes_before_grant.insert(pos, revokes_before[pos * rw..(pos + 1) * rw].to_vec());
+        }
     }
 
-    // Parse JSON
-    let header: Value = serde_json::from_slice(&header_bytes).ok()?;
-    let payload: Value = serde_json::from_slice(&payload_bytes).ok()?;
-
-    // alg must be EdDSA
-    let alg = header.get("alg")?.as_str()?;
-    if alg != "EdDSA" {
-        return None;
+    // Backward pass: accepted REVOKEs in each event's causal future. Every
+    // child of an event sorts after it, so its contribution is complete when
+    // the event is reached.
+    let mut revokes_after = vec![0u64; n * rw];
+    if rw > 0 {
+        let mut contrib = vec![0u64; rw];
+        for pos in (0..n).rev() {
+            contrib.copy_from_slice(&revokes_after[pos * rw..(pos + 1) * rw]);
+            if let Some(&s) = reach.revoke_slot.get(&pos) {
+                contrib[s / 64] |= 1u64 << (s % 64);
+            }
+            for &pp in &parent_pos[pos] {
+                for w in 0..rw {
+                    revokes_after[pp * rw + w] |= contrib[w];
+                }
+            }
+        }
     }
 
-    // Verify signature using issuer = author_pk of the Credential op
-    let vk = vk_from_bytes(&issuer_pk_bytes).ok()?;
-    let signing_input = [h_b64.as_bytes(), b".", p_b64.as_bytes()].concat();
-    let sig = Signature::from_slice(&sig_bytes).ok()?;
-    if vk.verify_strict(&signing_input, &sig).is_err() {
-        return None;
-    }
-
-    // Extract required claims
-    let role = payload.get("role")?.as_str()?.to_string();
-    let nbf_ms = payload.get("nbf")?.as_u64()?;
-    let exp_ms = payload.get("exp")?.as_u64()?;
-    let sub_pk_hex = payload.get("sub_pk")?.as_str()?;
-    let scope_arr = payload.get("scope")?.as_array()?;
-
-    let subject_pk = hex32(sub_pk_hex)?;
-    let mut scope = TagSet::new();
-    for t in scope_arr {
-        scope.insert(t.as_str()?.to_string());
-    }
-
-    Some(VerifiedClaims {
-        subject_pk,
-        role,
-        scope,
-        nbf_ms,
-        exp_ms,
-    })
+    reach.grants_before = grants_before;
+    reach.revokes_after = revokes_after;
+    (reach, revokes_before_grant)
 }
 
-fn hex32(hex: &str) -> Option<[u8; 32]> {
-    if hex.len() != 64 {
-        return None;
-    }
-    let mut out = [0u8; 32];
-    let b = hex.as_bytes();
-    for i in 0..32 {
-        out[i] = (hex_nibble(b[2 * i])? << 4) | hex_nibble(b[2 * i + 1])?;
-    }
-    Some(out)
-}
-
-fn hex_nibble(b: u8) -> Option<u8> {
-    match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
-        b'A'..=b'F' => Some(b - b'A' + 10),
-        _ => None,
-    }
-}
-
+/// Legacy M4 path: issuer keys from the local `trust/issuers.toml` store and
+/// status bits from local `trust/status/<list_id>.bin` files (operator-managed,
+/// not replicated). GRANT/REVOKE authority uses the same pinned contract as
+/// the in-band path.
 pub fn build_auth_epochs_with(
     dag: &Dag,
     topo: &[OpId],
     trust: &TrustStore,
     status: &mut StatusCache,
+    authority: &AuthorityConfig,
 ) -> EpochIndex {
-    let t0 = Instant::now();
-    let mut epochs_opened: u64 = 0;
-    let mut revocations_seen: u64 = 0;
-    let mut keygrants_seen: u64 = 0;
-    // 1) verify credentials once, index by cred_hash
     let mut vc_index: BTreeMap<[u8; 32], VerifiedClaims> = BTreeMap::new();
     for id in topo {
         if let Some(op) = dag.get(id) {
@@ -859,6 +915,7 @@ pub fn build_auth_epochs_with(
                     vc_index.insert(
                         vc.cred_hash,
                         VerifiedClaims {
+                            issuer: vc.issuer,
                             subject_pk: vc.subject_pk,
                             role: vc.role,
                             scope: vc.scope_tags,
@@ -870,106 +927,22 @@ pub fn build_auth_epochs_with(
             }
         }
     }
-
-    // 2) build epochs: only Grant/KeyGrant referencing a verified VC count
-    let mut idx = EpochIndex::default();
-    for (pos, id) in topo.iter().enumerate() {
-        let Some(op) = dag.get(id) else {
-            continue;
-        };
-        match &op.header.payload {
-            Payload::Grant {
-                subject_pk,
-                cred_hash,
-            } => {
-                if let Some(vc) = vc_index.get(cred_hash) {
-                    if &vc.subject_pk != subject_pk {
-                        continue;
-                    }
-                    idx.push_epoch(
-                        *subject_pk,
-                        vc.role.clone(),
-                        Epoch {
-                            scope: vc.scope.clone(),
-                            start_pos: pos,
-                            end_pos: None,
-                            not_before: Some(Hlc::new(vc.nbf_ms, 0)),
-                            not_after: Some(Hlc::new(vc.exp_ms, 0)),
-                        },
-                    );
-                    epochs_opened += 1;
-                }
-            }
-            Payload::Revoke {
-                subject_pk,
-                role,
-                scope_tags,
-                ..
-            } => {
-                revocations_seen += 1;
-                let mut s = TagSet::new();
-                for t in scope_tags {
-                    s.insert(t.clone());
-                }
-                idx.close_epochs_intersecting_scope(subject_pk, role, &s, pos);
-            }
-            Payload::KeyGrant {
-                subject_pk,
-                tag,
-                key_version,
-                cred_hash,
-            } => {
-                if let Some(vc) = vc_index.get(cred_hash) {
-                    if &vc.subject_pk != subject_pk {
-                        continue;
-                    }
-                    idx.push_key_epoch(
-                        *subject_pk,
-                        tag.clone(),
-                        *key_version,
-                        KeyGrantEpoch {
-                            tag: tag.clone(),
-                            key_version: *key_version,
-                            not_before: Some(Hlc::new(vc.nbf_ms, 0)),
-                            not_after: Some(Hlc::new(vc.exp_ms, 0)),
-                        },
-                    );
-                    keygrants_seen += 1;
-                }
-            }
-            _ => {}
-        }
-    }
-    METRICS.observe_ms("epoch_build_ms", t0.elapsed().as_millis() as u64);
-    if epochs_opened > 0 {
-        METRICS.inc("epochs_total", epochs_opened);
-    }
-    if revocations_seen > 0 {
-        METRICS.inc("revocations_seen", revocations_seen);
-    }
-    if keygrants_seen > 0 {
-        METRICS.inc("keygrants_seen", keygrants_seen);
-    }
-    idx
+    build_epochs_from_vc_index(dag, topo, &vc_index, authority)
 }
 
-/// Build authorization epochs using an in-band TrustView (M10 path).
+/// Build authorization epochs using the in-band TrustView (replay path).
 ///
-/// Differences vs `build_auth_epochs_with`:
-///   - Issuer public keys and status lists are resolved from `TrustView`
-///     instead of filesystem `TrustStore` + `StatusCache`.
-///   - VC signature + revocation are checked via `verify_vc_with_trustview`.
+/// - Issuer public keys and status lists come from `TrustView`, which was
+///   built with the same `authority` configuration.
+/// - Credential signature and status are checked by `verify_vc_with_trustview`.
+///   A credential needs no author right: the issuer's signature on the JWT is
+///   its evidence. Granting it needs the grant right (see module docs).
 pub fn build_auth_epochs_with_trustview(
     dag: &Dag,
     topo: &[OpId],
     trust_view: &TrustView,
+    authority: &AuthorityConfig,
 ) -> EpochIndex {
-    let t0 = Instant::now();
-    let mut epochs_opened: u64 = 0;
-    let mut revocations_seen: u64 = 0;
-    let mut keygrants_seen: u64 = 0;
-
-    // 1) verify credentials once, index by cred_hash
     let mut vc_index: BTreeMap<[u8; 32], VerifiedClaims> = BTreeMap::new();
     for id in topo {
         if let Some(op) = dag.get(id) {
@@ -978,6 +951,7 @@ pub fn build_auth_epochs_with_trustview(
                     vc_index.insert(
                         vc.cred_hash,
                         VerifiedClaims {
+                            issuer: vc.issuer,
                             subject_pk: vc.subject_pk,
                             role: vc.role,
                             scope: vc.scope_tags,
@@ -989,88 +963,7 @@ pub fn build_auth_epochs_with_trustview(
             }
         }
     }
-
-    // 2) build epochs: only Grant/KeyGrant referencing a verified VC count
-    let mut idx = EpochIndex::default();
-    for (pos, id) in topo.iter().enumerate() {
-        let Some(op) = dag.get(id) else {
-            continue;
-        };
-        match &op.header.payload {
-            Payload::Grant {
-                subject_pk,
-                cred_hash,
-            } => {
-                if let Some(vc) = vc_index.get(cred_hash) {
-                    if &vc.subject_pk != subject_pk {
-                        continue;
-                    }
-                    idx.push_epoch(
-                        *subject_pk,
-                        vc.role.clone(),
-                        Epoch {
-                            scope: vc.scope.clone(),
-                            start_pos: pos,
-                            end_pos: None,
-                            not_before: Some(Hlc::new(vc.nbf_ms, 0)),
-                            not_after: Some(Hlc::new(vc.exp_ms, 0)),
-                        },
-                    );
-                    epochs_opened += 1;
-                }
-            }
-            Payload::Revoke {
-                subject_pk,
-                role,
-                scope_tags,
-                ..
-            } => {
-                revocations_seen += 1;
-                let mut s = TagSet::new();
-                for t in scope_tags {
-                    s.insert(t.clone());
-                }
-                idx.close_epochs_intersecting_scope(subject_pk, role, &s, pos);
-            }
-            Payload::KeyGrant {
-                subject_pk,
-                tag,
-                key_version,
-                cred_hash,
-            } => {
-                if let Some(vc) = vc_index.get(cred_hash) {
-                    if &vc.subject_pk != subject_pk {
-                        continue;
-                    }
-                    idx.push_key_epoch(
-                        *subject_pk,
-                        tag.clone(),
-                        *key_version,
-                        KeyGrantEpoch {
-                            tag: tag.clone(),
-                            key_version: *key_version,
-                            not_before: Some(Hlc::new(vc.nbf_ms, 0)),
-                            not_after: Some(Hlc::new(vc.exp_ms, 0)),
-                        },
-                    );
-                    keygrants_seen += 1;
-                }
-            }
-            _ => {}
-        }
-    }
-
-    METRICS.observe_ms("epoch_build_ms", t0.elapsed().as_millis() as u64);
-    if epochs_opened > 0 {
-        METRICS.inc("epochs_total", epochs_opened);
-    }
-    if revocations_seen > 0 {
-        METRICS.inc("revocations_seen", revocations_seen);
-    }
-    if keygrants_seen > 0 {
-        METRICS.inc("keygrants_seen", keygrants_seen);
-    }
-    idx
+    build_epochs_from_vc_index(dag, topo, &vc_index, authority)
 }
 
 // ---------------------------------------------------------------------------
@@ -1092,18 +985,85 @@ mod tests {
         t
     }
 
+    /// Reachability of a linear chain of `n` events: position i is a causal
+    /// ancestor of position j iff i < j. Accepted GRANTs sit at `grants`,
+    /// accepted REVOKEs at `revokes`. On a chain, causal coverage equals the
+    /// positional interval [grant, revoke).
+    fn chain_reach(n: usize, grants: &[usize], revokes: &[usize]) -> Reach {
+        let gw = (grants.len() + 63) / 64;
+        let rw = (revokes.len() + 63) / 64;
+        let mut r = Reach {
+            n,
+            grant_words: gw,
+            revoke_words: rw,
+            ..Default::default()
+        };
+        for (s, &p) in grants.iter().enumerate() {
+            r.grant_slot.insert(p, s);
+        }
+        for (s, &p) in revokes.iter().enumerate() {
+            r.revoke_slot.insert(p, s);
+        }
+        r.grants_before = vec![0; n * gw];
+        r.revokes_after = vec![0; n * rw];
+        for pos in 0..n {
+            for (s, &g) in grants.iter().enumerate() {
+                if g < pos {
+                    r.grants_before[pos * gw + s / 64] |= 1u64 << (s % 64);
+                }
+            }
+            for (s, &v) in revokes.iter().enumerate() {
+                if pos < v {
+                    r.revokes_after[pos * rw + s / 64] |= 1u64 << (s % 64);
+                }
+            }
+        }
+        r
+    }
+
+    #[test]
+    fn write_epochs_lists_every_epoch_read_only() {
+        let (a, b) = (pk(1), pk(2));
+        let mut idx = EpochIndex::default();
+        let ep = |grant: usize, revoked_by: Vec<usize>| Epoch {
+            scope: tagset(&["hv"]),
+            grant_pos: grant,
+            revoked_by,
+            not_before: None,
+            not_after: None,
+        };
+        idx.entries
+            .insert((a, "editor".to_string()), vec![ep(0, vec![5]), ep(7, vec![])]);
+        idx.entries.insert((b, "editor".to_string()), vec![ep(2, vec![])]);
+
+        let seen: Vec<(PublicKeyBytes, String, usize, Vec<usize>)> = idx
+            .write_epochs()
+            .map(|(s, r, e)| (*s, r.to_string(), e.grant_pos, e.revoked_by.clone()))
+            .collect();
+        assert_eq!(
+            seen,
+            vec![
+                (a, "editor".to_string(), 0, vec![5]),
+                (a, "editor".to_string(), 7, vec![]),
+                (b, "editor".to_string(), 2, vec![]),
+            ]
+        );
+        assert!(EpochIndex::default().write_epochs().next().is_none());
+    }
+
     #[test]
     fn deny_reason_revoked() {
         let author = pk(1);
         let mut idx = EpochIndex::default();
 
-        // Epoch was open on scope {"hv"} then closed at end_pos=5
+        // Chain: GRANT at 0, REVOKE at 5; the write at 6 follows the REVOKE.
+        idx.reach = chain_reach(8, &[0], &[5]);
         idx.entries.insert(
             (author, "editor".to_string()),
             vec![Epoch {
                 scope: tagset(&["hv"]),
-                start_pos: 0,
-                end_pos: Some(5),
+                grant_pos: 0,
+                revoked_by: vec![5],
                 not_before: None,
                 not_after: None,
             }],
@@ -1125,14 +1085,15 @@ mod tests {
     fn deny_reason_expired() {
         let author = pk(2);
         let mut idx = EpochIndex::default();
+        idx.reach = chain_reach(8, &[0], &[]);
 
         // Epoch still covers the topo position but has expired in time.
         idx.entries.insert(
             (author, "editor".to_string()),
             vec![Epoch {
                 scope: tagset(&["hv"]),
-                start_pos: 0,
-                end_pos: None,
+                grant_pos: 0,
+                revoked_by: vec![],
                 not_before: None,
                 not_after: Some(Hlc::new(10, 0)),
             }],
@@ -1154,14 +1115,15 @@ mod tests {
     fn deny_reason_out_of_scope() {
         let author = pk(3);
         let mut idx = EpochIndex::default();
+        idx.reach = chain_reach(8, &[0], &[]);
 
         // Epoch is live but scoped to "mech" while resource is "hv".
         idx.entries.insert(
             (author, "editor".to_string()),
             vec![Epoch {
                 scope: tagset(&["mech"]),
-                start_pos: 0,
-                end_pos: None,
+                grant_pos: 0,
+                revoked_by: vec![],
                 not_before: None,
                 not_after: None,
             }],
@@ -1200,14 +1162,15 @@ mod tests {
     fn can_read_tag_version_allows_with_epoch_and_key() {
         let subject = pk(10);
         let mut idx = EpochIndex::default();
+        idx.reach = chain_reach(8, &[0], &[]);
 
         // Write/read epoch for subject as "editor" scoped to "confidential".
         idx.entries.insert(
             (subject, "editor".to_string()),
             vec![Epoch {
                 scope: tagset(&["confidential"]),
-                start_pos: 0,
-                end_pos: None,
+                grant_pos: 0,
+                revoked_by: vec![],
                 not_before: Some(Hlc::new(10, 0)),
                 not_after: Some(Hlc::new(100, 0)),
             }],
@@ -1242,14 +1205,15 @@ mod tests {
     fn can_read_tag_version_denies_without_keygrant() {
         let subject = pk(11);
         let mut idx = EpochIndex::default();
+        idx.reach = chain_reach(8, &[0], &[]);
 
         // Epoch grants role/scope, but there is NO KeyGrant entry.
         idx.entries.insert(
             (subject, "editor".to_string()),
             vec![Epoch {
                 scope: tagset(&["confidential"]),
-                start_pos: 0,
-                end_pos: None,
+                grant_pos: 0,
+                revoked_by: vec![],
                not_before: Some(Hlc::new(10, 0)),
                 not_after: Some(Hlc::new(100, 0)),
             }],
@@ -1273,14 +1237,15 @@ mod tests {
     fn can_read_tag_version_denies_when_role_cannot_read_tag() {
         let subject = pk(12);
         let mut idx = EpochIndex::default();
+        idx.reach = chain_reach(8, &[0], &[]);
 
         // Epoch exists but under a role that has no read-tags configured.
         idx.entries.insert(
             (subject, "viewer".to_string()),
             vec![Epoch {
                 scope: tagset(&["confidential"]),
-                start_pos: 0,
-                end_pos: None,
+                grant_pos: 0,
+                revoked_by: vec![],
                 not_before: Some(Hlc::new(10, 0)),
                 not_after: Some(Hlc::new(100, 0)),
             }],
@@ -1315,14 +1280,15 @@ mod tests {
     fn can_read_tag_version_denies_when_scope_disjoint() {
         let subject = pk(13);
         let mut idx = EpochIndex::default();
+        idx.reach = chain_reach(8, &[0], &[]);
 
         // Epoch is live but scoped to "mech" while the protected tag is "confidential".
         idx.entries.insert(
             (subject, "editor".to_string()),
             vec![Epoch {
                 scope: tagset(&["mech"]),
-                start_pos: 0,
-                end_pos: None,
+                grant_pos: 0,
+                revoked_by: vec![],
                 not_before: Some(Hlc::new(10, 0)),
                 not_after: Some(Hlc::new(100, 0)),
             }],

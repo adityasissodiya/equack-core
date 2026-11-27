@@ -1,0 +1,109 @@
+
+== Display maths
+baseline 8, revised 8, missing 0
+
+== Theorems, proof arguments, algorithm
+theorem+proof blocks: baseline 6, revised 6, identical 6
+algorithm identical: True
+gate definition identical: True
+
+== Tables
+tab:closest-systems: numbers identical=True; changed text cells=4
+    baseline cell: Abstract; Matrix power levels as the reference point
+    baseline cell: \addlinespace Matrix v2~\cite{matrix_stateresv2}
+    baseline cell: Causal: a write must follow its grant; default-deny role/tag gate; the replay order only merges data
+    baseline cell: Revocation removes every write it had not seen; only a grant that has seen it reopens access; timestamps do no
+tab:diagram-legend: REMOVED (baseline rows: 7)
+tab:authority-rights: numbers identical=True; changed text cells=4
+    baseline cell: \midrule IssuerKey, IssuerKeyRevoke, or StatusListChunk for issuer $V$
+    baseline cell: Updates the TrustView
+    baseline cell: Covers the subject's writes that have seen it
+    baseline cell: Overrides matching grants that had not seen it
+tab:stakeholders: numbers identical=True; changed text cells=1
+    baseline cell: \scriptsize \setlength{\tabcolsep}{3pt} \begin{tabular}{@{}L{0.22\columnwidth}L{0.22\columnwidth}L{0.3\columnw
+tab:attack-vectors: numbers identical=True; changed text cells=16
+    baseline cell: \midrule \multicolumn{4}{@{}l}{\textit{\prop{Revocation safety} and \prop{Default deny}}}
+    baseline cell: Backdate writes after a revocation: old parents, timestamps before the REVOKE
+    baseline cell: 20 of 20 backdated writes removed; the 3 writes the REVOKE had seen stay. Order-based variant: 20 of 20 applie
+    baseline cell: Choose timestamps to steer decisions in general
+    baseline cell: 500 random histories, 3 timestamp assignments each: no decision changed; every decision equals the reference. 
+    baseline cell: Network (partition)
+    baseline cell: Expired subject key; timestamps
+    baseline cell: \addlinespace \multicolumn{4}{@{}l}{\textit{\prop{Authority binding}}}
+    baseline cell: Forge trust evidence: an issuer key, a self-certified administrator, another issuer's status list
+    baseline cell: \addlinespace \multicolumn{4}{@{}l}{\textit{\prop{Agreement}}}
+    baseline cell: One digest in 100 delivery orders of 10{,}000 events, in 10 orders of each of two policy logs, and in 3 orders
+    baseline cell: \addlinespace \multicolumn{4}{@{}l}{\textit{\prop{Accountability}}}
+    baseline cell: Bit flip, deletion, and exchange of two records rejected
+    baseline cell: Truncate the audit log after the pinned prefix
+    baseline cell: \addlinespace \multicolumn{4}{@{}l}{\textit{Availability (no property claimed)}}
+    baseline cell: \addlinespace \multicolumn{4}{@{}l}{\textit{Outside the adversary model}}
+tab:e12-sync: numbers identical=True; changed text cells=1
+    baseline cell: \midrule Partition, operator's and $W$'s
+tab:enforced-replay: numbers identical=True; changed text cells=0
+
+== Numbers in body text
+distinct numbers: baseline 76 revised 78
+numbers no longer in body text: ['600']
+numbers new in body text: ['60', '75', '206']
+numbers mentioned fewer times (still present): ['20', '43.75']
+
+== Figures
+included figure files (names; contents are checked by tools/finalize.sh) identical except the removed Figure 5 composite: True True ['dag-set-union.drawio.pdf', 'gossip-sync.drawio.pdf', 'graphical-abstract.drawio.pdf', 'topo-linearization.drawio.pdf', 'userFacingJourney-composite.pdf']
+TikZ pictures identical after the documented Figure 1 and Figure 6 edits: True 2
+new Figure 5 TikZ pictures: 1
+figure environments: baseline 8 revised 8
+
+== Citations, author-fill fields, labels
+citation keys: baseline 42 revised 43 dropped [] added ['w3c_bitstring_2025']
+fill-in fields kept: True ; added: []
+duplicate labels: []
+undefined refs: []
+refs prefixed with "Appendix~": 0
+
+== Required qualifications in the revised text
+  ok  rule: grant must be a causal ancestor
+  ok  rule: every overriding REVOKE has seen the write
+  ok  override: subject, role, intersecting scope, not seen
+  ok  override: across issuers, whole scope
+  ok  has seen: not wall clock / delivery / knowledge; omission
+  ok  alternative grant can still authorize
+  ok  future-dated concurrent re-grant does not restore
+  ok  epoch not a replay interval
+  ok  timestamp independence: TrustView AND window
+  ok  credential windows use author timestamps (abstract, conclusion)
+  ok  expiry residual risk (credential windows, both ends; round 2)
+  ok  where timestamps matter, stated once
+  ok  provenance: two results from earlier versions
+  ok  benchmark ratio caveat in table caption
+  ok  configured keys trusted
+  ok  no Byzantine guarantees for configured keys
+  ok  final snapshot TrustView
+  ok  highest complete version
+  ok  key selected at nbf
+  ok  missing status = not revoked
+  ok  incomplete newer version does not count
+  ok  first accepted IssuerKey wins
+  ok  enforced default; legacy explicit trigger
+  ok  full replay; checkpoints for reads
+  ok  audit: pinned prefix only
+  ok  audit: chain does not show correctness
+  ok  run statuses
+  ok  earlier evidence not reconstructable
+  ok  offline decisions provisional
+  ok  physical effects not undone
+  ok  eventual delivery
+  ok  no confidentiality claim
+  ok  skipped writes confound ratios
+  ok  audit cost not attributed
+  ok  audit cost in this configuration
+  ok  single host
+  ok  synthetic workloads
+  ok  simulated transport
+  ok  no cross-system benchmark
+  ok  order-based variant is a control only
+  ok  500-history accounting
+  ok  prevented = goal not reached after reconciliation
+
+== Result
+PASS

@@ -118,7 +118,7 @@ Pending parents: ops whose parents aren’t present on disk are ignored by the t
 ## Deterministic replay & policy gate
 
 * `replay_from_store` loads topo ids, decodes ops, and applies them using the same logic as in-memory runs (M1–M4).
-* Policy (deny-wins) is computed over the **same topo order**. If no policy events exist, default-allow for M2 compatibility.
+* Policy is decided causally (replay rules `equack-replay-v4`, "revocation wins"): a write is covered by a GRANT it causally follows, unless a matching accepted REVOKE that does not precede the GRANT had not seen the write. The topo order decides CRDT application only. In the default authorization mode `enforced` every DATA op is gated, also when the log has no policy events (no accepted GRANT means no epoch, so nothing applies). The former M2 default-allow rule for logs without GRANT/REVOKE is the explicit mode `legacy-compat` of the pinned configuration (see `crates/core/src/authority.rs` and `docs/policy-model.md`).
 * State encoding for external use is deterministic (sorted maps/sets); digest is stable across runs/hosts.
 
 ---
@@ -132,12 +132,11 @@ Pending parents: ops whose parents aren’t present on disk are ignored by the t
   * `topo_idx` (the last applied index, 0-based in topo order)
   * increments and persists `last_checkpoint_id`.
 * `checkpoint_load(id)` returns `(State, topo_idx)`, verifying `digest(state_cbor) == state_digest`.
-* Replay-from-store:
+* Replay-from-store (revision 2026-11):
 
-  1. Load latest checkpoint if present.
-  2. Compute `topo_ids()`.
-  3. Apply incrementally from `topo_idx+1` to end using the same rules as full replay.
-  4. Result equals a full rebuild from genesis (**parity required**).
+  1. Compute `topo_ids()` and decode all ops.
+  2. Replay the full history from the initial state under the pinned authority configuration (`ECAC_AUTHORITY`, else `trust/authority.toml`).
+  3. `--from-checkpoint` is accepted for compatibility and ignored: a checkpoint does not capture trust, credential or epoch state, and late events can sort before its boundary.
 
 ---
 
@@ -183,7 +182,7 @@ Any error aborts with a precise message (op id hex).
 ## CLI tooling
 
 * `op-append --db <dir> <file|dir>`: batch append canonical op CBOR files.
-* `replay-from-store --db <dir>`: loads latest checkpoint (if any) and applies incrementally to produce deterministic JSON + digest.
+* `replay-from-store --db <dir>`: full replay of the stored history under the pinned authority configuration; prints deterministic JSON + digest (`--from-checkpoint` is ignored).
 * `checkpoint-create --db <dir>` / `checkpoint-list` / `checkpoint-load --db <dir> <id>`.
 * `verify-store --db <dir>`: runs full integrity scan.
 * `vc-verify [--db <dir>] <vc.jwt>`: verifies a JWT VC under `./trust`, caches into `vc_raw`/`vc_verified` when `--db` (or `ECAC_DB`) is provided.
@@ -196,7 +195,7 @@ Any error aborts with a precise message (op id hex).
 * Every `edges` row has a matching `op` row and identical `parents`.
 * `topo_iter()` never yields a child before any of its parents.
 * Given identical DB contents, replay produces **bit-for-bit identical** JSON and digest across runs/hosts.
-* `load(latest_checkpoint) + incremental == full replay from genesis`.
+* (Removed in revision 2026-11: checkpoint + incremental parity. Replay never resumes from a checkpoint.)
 
 ---
 
@@ -337,7 +336,7 @@ This is an index only. Source of truth remains `ops` + `edges`.
 Given identical DB contents:
 
 1. Rebuild topo from `edges`, excluding any node that references a missing parent. Order by `(hlc_ms, hlc_logical, hlc_node, op_id)`.
-2. Apply policy epochs over the **same** order (deny-wins). If no policy events exist in the entire log, **default-allow** (M2 compatibility).
+2. Decide authorization causally (rules v4, revocation wins; see `docs/policy-model.md`). Mode `enforced` (default) gates every DATA op. Only the explicit mode `legacy-compat` keeps the M2 rule: if the log has no raw GRANT/REVOKE payload, every validly signed DATA op applies.
 3. Apply data ops into CRDTs (MVReg, Sets) with happens-before derived from DAG ancestry.
 4. Encode `State` as canonical CBOR and/or deterministic JSON.
    Resulting JSON and digest must be **bit-for-bit** identical across runs/hosts.

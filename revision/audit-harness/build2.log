@@ -1,0 +1,28 @@
+   Compiling bindgen v0.72.1
+   Compiling bindgen v0.65.1
+   Compiling ecac-core v0.1.0 (/media/aditya/File System 21/equack-core/crates/core)
+error[E0382]: use of moved value: `fp_ref`
+   --> crates/core/tests/revision_props.rs:483:25
+    |
+462 |             let fp_ref = hook_ref.event_fingerprint();
+    |                 ------ move occurs because `fp_ref` has type `Vec<([u8; 32], &str)>`, which does not implement the `Copy` trait
+...
+466 |             for _ in 0..5 {
+    |             ------------- inside of this loop
+...
+483 |                     fp, fp_ref,
+    |                         ^^^^^^ value moved here, in previous iteration of loop
+    |
+help: consider cloning the value if the performance cost is acceptable
+    |
+483 |                     fp, fp_ref.clone(),
+    |                               ++++++++
+
+For more information about this error, try `rustc --explain E0382`.
+error: could not compile `ecac-core` (test "revision_props") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+
+real	0m3,373s
+user	0m14,414s
+sys	0m2,474s
+cargo_exit=101

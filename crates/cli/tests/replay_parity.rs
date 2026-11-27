@@ -1,3 +1,13 @@
+// These tests call the deprecated `apply_incremental`, which now performs a
+// full replay from the initial state and replaces the caller's state
+// (checkpoint resumption is unsupported). They check that the deprecated
+// path stays equal to `replay_full` (empty configuration, default enforced
+// mode) and ignores the checkpointed state.
+//
+// Round 2: the hb-chain is DATA-only. The checkpointed state is built under
+// the explicit legacy mode so that it is not empty.
+#![allow(deprecated)]
+
 use ecac_core::crypto::vk_to_bytes;
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
@@ -63,7 +73,11 @@ fn replay_parity_hb_chain_full_vs_incremental() {
     for op in ops.iter().take(checkpoint_idx) {
         dag_prefix.insert(op.clone());
     }
-    let (mut state_ck, _digest_ck) = ecac_core::replay::replay_full(&dag_prefix);
+    let (mut state_ck, _digest_ck) = ecac_core::replay::replay_full_with_config(
+        &dag_prefix,
+        &ecac_core::authority::AuthorityConfig::legacy_compat(),
+    );
+    assert!(!state_ck.objects.is_empty(), "legacy checkpoint holds the prefix writes");
 
     // Incremental apply over the full DAG
     let (_state_inc, digest_inc) = ecac_core::replay::apply_incremental(&mut state_ck, &dag);

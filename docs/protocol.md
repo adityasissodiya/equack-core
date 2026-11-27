@@ -149,7 +149,7 @@ OR-Set: remove kills only observed add-tags; concurrent add survives; re-add wor
 
 Idempotence: re-apply same ops ⇒ no change.
 
-Incremental parity: full rebuild equals incremental apply for any split of the log.
+Delivery-order independence: full replay of the same event set gives the same state for any delivery order or split of the log. (Revision 2026-11: checkpoint continuation was removed; see below.)
 
 
 ---
@@ -162,7 +162,8 @@ Incremental parity: full rebuild equals incremental apply for any split of the l
 ### Modules
 - `crates/core/src/replay.rs`
   - `replay_full(&Dag) -> (State, Digest)`
-  - `apply_incremental(&mut State, &Dag) -> (State, Digest)`
+  - `replay_full_with_config(&Dag, &AuthorityConfig) -> (State, Digest)` (pinned control-plane configuration)
+  - `apply_incremental` (deprecated: performs a full replay and replaces the state)
 - `crates/core/src/state.rs`
   - `State { objects: BTreeMap<obj, BTreeMap<field, FieldValue>>, processed_count }`
   - `to_deterministic_json_bytes()`, `digest()`
@@ -175,7 +176,7 @@ Incremental parity: full rebuild equals incremental apply for any split of the l
 3. For each **verified** op with `Payload::Data`:
    - Parse the key prefix (`mv:`, `set+:`, `set-:`).
    - Apply to MVReg/OR-Set with **HB from the DAG** (not from HLC).
-4. Update `processed_count` for incremental replays.
+4. Set `processed_count` to the length of the replayed order (part of the state digest).
 
 ### Determinism guarantees
 - Given identical activated ops in the DAG, replay yields **byte-identical JSON** and **identical blake3 digest**.
@@ -185,10 +186,11 @@ Incremental parity: full rebuild equals incremental apply for any split of the l
   - BTree maps for stable iteration in state.
   - Fixed ordering rules in export (MV winners by hash, OR-Set elems by key).
 
-### Incremental & checkpoints
-- `processed_count` tracks size of the topo-order prefix already applied.
-- `apply_incremental` processes the new suffix only; **idempotent**.
-- **Checkpoints** (CBOR) allow saving/restoring full in-memory state (including CRDT tags) to avoid full rebuilds in tests or long-running services.
+### Checkpoints (revision 2026-11)
+- Replay always starts from the initial empty state and processes the whole activated history.
+- Resuming from a checkpointed `State` is **not supported**. A checkpoint stores only the CRDT state, not the TrustView, the credential index or the epochs, and a merge can insert events that sort before the checkpoint boundary (a late concurrent REVOKE, a late status list, or late DATA). Suffix-only continuation then gave results that differ from full replay.
+- `apply_incremental*` remain for API compatibility, are deprecated, ignore the given state, and perform a full replay with an empty authority configuration.
+- **Checkpoints** (CBOR) still save the materialized state for reads and inspection. They are not a replay starting point.
 
 ### CLI (developer tool)
 - `ecac-cli replay <ops.cbor>`: prints deterministic JSON + digest.

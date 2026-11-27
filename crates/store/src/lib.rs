@@ -197,6 +197,8 @@ fn decode_tag_version_key(raw: &[u8]) -> Option<(String, u32)> {
 
 #[cfg(feature = "audit")]
 pub mod audit;
+#[cfg(feature = "audit")]
+pub mod audit_runs;
 
 impl Store {
     /// Try to finalize any orphan ops that now have all parents present:

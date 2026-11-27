@@ -1,0 +1,94 @@
+{
+  "authority_digest": "515ab71d3d64a99f05640656210a286203953389f91e047f4e3785f0b5f0b93c",
+  "control_events": 23,
+  "data_events": 10000,
+  "events_by_type": {
+    "Credential": 8,
+    "Data": 10000,
+    "Grant": 8,
+    "IssuerKey": 2,
+    "Revoke": 2,
+    "StatusListChunk": 3
+  },
+  "expected_by_subject_phase": {
+    "S1/phase1": {
+      "authorized": 625
+    },
+    "S1/phase2": {
+      "authorized": 625
+    },
+    "S2/phase1": {
+      "authorized": 625
+    },
+    "S2/phase2": {
+      "revoked_cred": 625
+    },
+    "S3/phase1": {
+      "authorized": 625
+    },
+    "S3/phase2": {
+      "authorized": 625
+    },
+    "S4/phase1": {
+      "authorized": 625
+    },
+    "S4/phase2": {
+      "authorized": 625
+    },
+    "S5/phase1": {
+      "deny_wins": 625
+    },
+    "S5/phase2": {
+      "deny_wins": 625
+    },
+    "S6/phase1": {
+      "authorized": 625
+    },
+    "S6/phase2": {
+      "authorized": 625
+    },
+    "S7/phase1": {
+      "out_of_scope": 625
+    },
+    "S7/phase2": {
+      "out_of_scope": 625
+    },
+    "S8/phase1": {
+      "deny_wins": 625
+    },
+    "S8/phase2": {
+      "deny_wins": 625
+    }
+  },
+  "expected_counts": {
+    "authorized": 5625,
+    "deny_wins": 2500,
+    "out_of_scope": 1250,
+    "revoked_cred": 625
+  },
+  "expected_mode": "enforced",
+  "expected_rejected_trust_ops": 0,
+  "expected_status_versions": {
+    "contractor/contractor-status": 2,
+    "vendor/vendor-status": 1
+  },
+  "expected_unauthorized_grants": 1,
+  "expected_unauthorized_revokes": 1,
+  "files_blake3": {
+    "authority.toml": "5950ce035430b8b73d3dd7e349514011d1d9e8158b48406b76ca88f7715ae1e3",
+    "expected.tsv": "bd779910f659ced833bec9b9ee7bdd92ab998f2eccce6e9ef2666e286831b0cb",
+    "ops.cbor": "8261df41b517d8b6424bab658931e525f7a7dcbe15b31f07492da53b2296f1ed"
+  },
+  "files_sha256": {
+    "authority.toml": "1c0887ff90c4c573bdcc30e730490fc8263a2c25307c5e1c1c59a6887f4b64a1",
+    "expected.tsv": "1aa0a1cd8639ac01bc1b3bc0897990d483ad88e9c52f8ff6ec1136a6a4517cd8",
+    "ops.cbor": "e9d4b03a7e7a6d0e92c02b115bee6daf0e5ee57d9156a96e89706973e5056b07"
+  },
+  "format": "equack-r2-fixture-v1",
+  "generator": "crates/core/src/bin/gen_policy_fixture.rs (module r2fixture)",
+  "kind": "policy",
+  "rules_version": "equack-replay-v3",
+  "seed": 42,
+  "shape": "dag8",
+  "total_events": 10023
+}

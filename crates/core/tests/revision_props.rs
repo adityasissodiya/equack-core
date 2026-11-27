@@ -6,10 +6,10 @@
 //!   P1 — Convergence:  any permutation of the same event set produces an
 //!         identical state digest.
 //!   P2 — Safety:       no applied DATA op lacks a valid authorization epoch
-//!         at its replay position.
+//!         covering it (causal coverage, replay rules v4).
 //!   P3 — Deny-wins:    if a REVOKE exists for a credential, no DATA op
-//!         authored by that credential's subject after the REVOKE's topo
-//!         position (in scope) is applied.
+//!         authored by that credential's subject that causally follows the
+//!         REVOKE (in scope) is applied.
 //!   P4 — Audit integrity:  the audit checkpoint digest is deterministic
 //!         for the same event set regardless of insertion order
 //!         (requires "audit" feature).
@@ -28,7 +28,8 @@ use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, OpId, Payload};
 use ecac_core::policy;
-use ecac_core::replay::replay_full;
+use ecac_core::authority::AuthorityConfig;
+use ecac_core::replay::replay_full_with_config;
 use ecac_core::trustview::TrustView;
 use proptest::prelude::*;
 use rand::seq::SliceRandom;
@@ -60,8 +61,19 @@ struct ScenarioOps {
     revoke_hlc_phys: Option<u64>,
     /// Public key of the data-authoring user.
     user_pk: [u8; 32],
-    /// Public key of the admin (issuer + grant author).
-    _admin_pk: [u8; 32],
+    /// Public key of the admin (issuer + grant author + revoker).
+    admin_pk: [u8; 32],
+}
+
+impl ScenarioOps {
+    /// Pinned authority: the admin key controls issuer-1's trust evidence,
+    /// may grant issuer-1 credentials and may revoke.
+    fn authority(&self) -> AuthorityConfig {
+        AuthorityConfig::empty()
+            .with_trust(self.admin_pk, "issuer-1")
+            .with_grant(self.admin_pk, "issuer-1")
+            .with_revoke(self.admin_pk)
+    }
 }
 
 fn build_scenario(seed: u64, n_data: usize, emit_revoke: bool) -> ScenarioOps {
@@ -149,7 +161,7 @@ fn build_scenario(seed: u64, n_data: usize, emit_revoke: bool) -> ScenarioOps {
         ops.push(data_op);
     }
 
-    ScenarioOps { ops, revoke_hlc_phys, user_pk, _admin_pk: admin_pk }
+    ScenarioOps { ops, revoke_hlc_phys, user_pk, admin_pk }
 }
 
 /// Insert all ops into a DAG in the order specified by `indices`.
@@ -172,11 +184,12 @@ proptest! {
     fn p1_convergence_with_policy(seed in any::<u64>(), n_data in 1usize..10) {
         // Build a scenario with policy + data (no revoke, to keep state simple).
         let scenario = build_scenario(seed, n_data, false);
+        let cfg = scenario.authority();
         let ops = &scenario.ops;
 
         // Reference digest: sequential insertion.
         let dag_ref = build_dag_with_order(ops, &(0..ops.len()).collect::<Vec<_>>());
-        let (_state_ref, digest_ref) = replay_full(&dag_ref);
+        let (_state_ref, digest_ref) = replay_full_with_config(&dag_ref, &cfg);
 
         // Check 5 random permutations.
         let mut rng = StdRng::seed_from_u64(seed ^ 0xCAFE);
@@ -184,7 +197,7 @@ proptest! {
             let mut indices: Vec<usize> = (0..ops.len()).collect();
             indices.shuffle(&mut rng);
             let dag = build_dag_with_order(ops, &indices);
-            let (_state, digest) = replay_full(&dag);
+            let (_state, digest) = replay_full_with_config(&dag, &cfg);
             prop_assert_eq!(
                 digest, digest_ref,
                 "P1 violated: permutation produced a different digest"
@@ -197,17 +210,18 @@ proptest! {
         // Same as above but with a revoke spliced in — exercises deny-wins path
         // for convergence.
         let scenario = build_scenario(seed, n_data, true);
+        let cfg = scenario.authority();
         let ops = &scenario.ops;
 
         let dag_ref = build_dag_with_order(ops, &(0..ops.len()).collect::<Vec<_>>());
-        let (_state_ref, digest_ref) = replay_full(&dag_ref);
+        let (_state_ref, digest_ref) = replay_full_with_config(&dag_ref, &cfg);
 
         let mut rng = StdRng::seed_from_u64(seed ^ 0xBEEF);
         for _ in 0..5 {
             let mut indices: Vec<usize> = (0..ops.len()).collect();
             indices.shuffle(&mut rng);
             let dag = build_dag_with_order(ops, &indices);
-            let (_state, digest) = replay_full(&dag);
+            let (_state, digest) = replay_full_with_config(&dag, &cfg);
             prop_assert_eq!(
                 digest, digest_ref,
                 "P1 violated: permutation with revoke produced a different digest"
@@ -217,7 +231,7 @@ proptest! {
 }
 
 // ---------------------------------------------------------------------------
-// P2 — Safety: no applied DATA op lacks a valid epoch at its replay position
+// P2 — Safety: no applied DATA op lacks a valid epoch covering it
 // ---------------------------------------------------------------------------
 //
 // Strategy: replay the DAG, then independently rebuild the EpochIndex and
@@ -239,6 +253,7 @@ proptest! {
     #[test]
     fn p2_safety_no_unauthorized_data_applied(seed in any::<u64>(), n_data in 2usize..8) {
         let scenario = build_scenario(seed, n_data, true);
+        let cfg = scenario.authority();
         let ops = &scenario.ops;
 
         // Build reference DAG (sequential insert).
@@ -247,24 +262,20 @@ proptest! {
 
         let topo = dag.topo_sort();
 
-        // Build epoch index (same logic replay uses).
-        let has_policy = topo.iter().any(|id| {
-            dag.get(id).map(|op| matches!(
-                op.header.payload,
-                Payload::Grant { .. } | Payload::Revoke { .. }
-            )).unwrap_or(false)
+        // Build epoch index (same logic replay uses). Round 2: replay
+        // evaluates the gate in every history under the default enforced
+        // mode, so there is no default-allow case to skip. Every generated
+        // scenario contains a GRANT.
+        let has_grant = topo.iter().any(|id| {
+            dag.get(id).map(|op| matches!(op.header.payload, Payload::Grant { .. })).unwrap_or(false)
         });
+        prop_assert!(has_grant, "scenario must contain a GRANT");
 
-        if !has_policy {
-            // No policy → default-allow, nothing to check.
-            return Ok(());
-        }
-
-        let trust_view = TrustView::build_from_dag(&dag, &topo);
-        let epoch_index = policy::build_auth_epochs_with_trustview(&dag, &topo, &trust_view);
+        let trust_view = TrustView::build_from_dag(&dag, &topo, &cfg);
+        let epoch_index = policy::build_auth_epochs_with_trustview(&dag, &topo, &trust_view, &cfg);
 
         // Full replay state.
-        let (_state_full, digest_full) = replay_full(&dag);
+        let (_state_full, digest_full) = replay_full_with_config(&dag, &cfg);
 
         // For each DATA op that is NOT authorized, verify removing it does
         // not change the CRDT state (i.e., it was indeed skipped during
@@ -297,7 +308,7 @@ proptest! {
                         dag_without.insert(other_op.clone());
                     }
                 }
-                let (mut state_without, _) = replay_full(&dag_without);
+                let (mut state_without, _) = replay_full_with_config(&dag_without, &cfg);
                 // Normalize processed_count so digest comparison is purely
                 // about CRDT state, not DAG size metadata.
                 state_without.set_processed_count(_state_full.processed_count());
@@ -329,6 +340,7 @@ proptest! {
     #[test]
     fn p3_deny_wins_revoke_blocks_subsequent_data(seed in any::<u64>(), n_data in 3usize..10) {
         let scenario = build_scenario(seed, n_data, true);
+        let cfg = scenario.authority();
         let ops = &scenario.ops;
         let user_pk = scenario.user_pk;
 
@@ -342,7 +354,7 @@ proptest! {
         let mut dag_full = Dag::new();
         for op in ops { dag_full.insert(op.clone()); }
         let topo = dag_full.topo_sort();
-        let (_state_full, digest_full) = replay_full(&dag_full);
+        let (_state_full, digest_full) = replay_full_with_config(&dag_full, &cfg);
 
         // Find the topo position of the Revoke op.
         let revoke_topo_pos = topo.iter().enumerate().find_map(|(pos, id)| {
@@ -385,7 +397,7 @@ proptest! {
             }
         }
 
-        let (mut _state_trimmed, _) = replay_full(&dag_trimmed);
+        let (mut _state_trimmed, _) = replay_full_with_config(&dag_trimmed, &cfg);
         // Normalize processed_count so digest comparison is purely
         // about CRDT state, not DAG size metadata.
         _state_trimmed.set_processed_count(_state_full.processed_count());
@@ -408,7 +420,7 @@ mod audit_integrity {
     use super::*;
     use ecac_core::audit::AuditEvent;
     use ecac_core::audit_hook::AuditHook;
-    use ecac_core::replay::replay_full_with_audit;
+    use ecac_core::replay::replay_full_with_audit_config;
 
     /// Collecting audit hook: records all events for later inspection.
     struct CollectingHook {
@@ -452,12 +464,13 @@ mod audit_integrity {
         #[test]
         fn p4_audit_determinism_with_policy(seed in any::<u64>(), n_data in 2usize..8) {
             let scenario = build_scenario(seed, n_data, true);
+            let cfg = scenario.authority();
             let ops = &scenario.ops;
 
             // Reference: sequential insertion.
             let dag_ref = build_dag_with_order(ops, &(0..ops.len()).collect::<Vec<_>>());
             let mut hook_ref = CollectingHook::new();
-            let (_state_ref, _digest_ref) = replay_full_with_audit(&dag_ref, &mut hook_ref);
+            let (_state_ref, _digest_ref) = replay_full_with_audit_config(&dag_ref, &cfg, &mut hook_ref);
             let cp_ref = hook_ref.checkpoint_digest();
             let fp_ref = hook_ref.event_fingerprint();
 
@@ -468,7 +481,7 @@ mod audit_integrity {
                 indices.shuffle(&mut rng);
                 let dag = build_dag_with_order(ops, &indices);
                 let mut hook = CollectingHook::new();
-                let (_state, _digest) = replay_full_with_audit(&dag, &mut hook);
+                let (_state, _digest) = replay_full_with_audit_config(&dag, &cfg, &mut hook);
 
                 // Checkpoint digest must match.
                 let cp = hook.checkpoint_digest();
@@ -480,7 +493,7 @@ mod audit_integrity {
                 // Applied/skipped sequence must match (deterministic audit trail).
                 let fp = hook.event_fingerprint();
                 prop_assert_eq!(
-                    fp, fp_ref,
+                    &fp, &fp_ref,
                     "P4 violated: audit event sequence differs across permutations"
                 );
             }

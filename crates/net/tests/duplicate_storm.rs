@@ -109,14 +109,24 @@ async fn duplicate_announce_storm_is_ignored() -> Result<()> {
     .await??;
 
     // Give gossip a brief settle time for membership/fanout before we publish.
-    timeout(Duration::from_secs(1), async {
-        // ~ a few hundred ms of ticks is plenty with 200ms heartbeat
-        for _ in 0..10 {
-            let _ = tick_both(&mut a, &mut b).await?;
+    //
+    // Drive both swarms for a fixed wall-clock window. The former version
+    // required 10 `tick_both` calls (>= 20 swarm events) within 1 s, but
+    // `poll_once` blocks until the next swarm event, and an idle swarm emits
+    // events only at the gossipsub heartbeat cadence (200 ms per node). Ten
+    // ticks took 872-1029 ms (revision/evidence/duplicate_storm), so the old
+    // deadline failed in about one run of three. That was a timing assumption
+    // of the test, not a defect of duplicate suppression. Later steps wait on
+    // explicit conditions (publish accepted, B stores the op).
+    let settle_until = tokio::time::Instant::now() + Duration::from_millis(600);
+    while tokio::time::Instant::now() < settle_until {
+        // A quiet swarm is acceptable here: stop waiting for an event at the
+        // end of each 100 ms slice. Dropping the pending poll is the same
+        // cancellation `tokio::select!` already applies in `tick_both`.
+        if let Ok(r) = timeout(Duration::from_millis(100), tick_both(&mut a, &mut b)).await {
+            r?;
         }
-        Ok::<_, anyhow::Error>(())
-    })
-    .await??;
+    }
 
     // Build the announce (same as you already do)
     let heads = store_a.heads(8)?;

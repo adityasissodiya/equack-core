@@ -1,0 +1,66 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/fgcs_regressions.rs (/tmp/equack-jisa-target/debug/deps/fgcs_regressions-6927204e4c447c16)
+
+running 12 tests
+test event_set_digest_is_order_independent_and_set_sensitive ... ok
+test f_trust_timing_characterization ... TRACE [f_trust_timing_characterization] order: IK1 C1 G0 W1 KR W2 | W1=APPLY W2=APPLY
+TRACE [f_trust_timing_characterization] order: IK1 C1 G0 W1 KR W2 | W1=SKIP W2=SKIP
+TRACE [f_trust_timing_characterization] order: C1 G0 W1 IK1late | W1=APPLY
+ok
+test forged_grant_signature_is_ignored ... TRACE [forged_grant_signature_is_ignored] order: IK1 C1 Gforged W1 | Gforged=INVALID_SIG W1=SKIP
+ok
+test t1_concurrent_grant_revoke_revocation_wins ... TRACE [t1_concurrent_grant_revoke_revocation_wins] order: IK1 C1 G R D | D=SKIP
+TRACE [t1_concurrent_grant_revoke_revocation_wins] order: IK1 C1 R G D | D=SKIP
+TRACE [t1_concurrent_grant_revoke_revocation_wins] order: IK1 C1 G R D | D=SKIP
+TRACE [t1_concurrent_grant_revoke_revocation_wins] order: IK1 C1 G0 W0 G1 R D | D=SKIP W0=APPLY
+TRACE [t1_concurrent_grant_revoke_revocation_wins] order: IK1 C1 G0 W0 R G1 D | D=SKIP W0=APPLY
+TRACE [t1_concurrent_grant_revoke_revocation_wins] order: IK1 C1 G R G2 D | D=APPLY
+TRACE [t1_concurrent_grant_revoke_revocation_wins] order: IK1 C1 G R G2 D | D=APPLY
+ok
+test t2_concurrent_data_revoke_revocation_wins ... TRACE [t2_concurrent_data_revoke_revocation_wins] order: IK1 C1 G0 D R | D=SKIP
+TRACE [t2_concurrent_data_revoke_revocation_wins] order: IK1 C1 G0 R D | D=SKIP
+TRACE [t2_concurrent_data_revoke_revocation_wins] order: IK1 C1 G0 D R | D=SKIP
+TRACE [t2_concurrent_data_revoke_revocation_wins] order: IK1 C1 G0 D R | D=APPLY
+ok
+test t3_regrant_requires_grant_right ... TRACE [t3_regrant_requires_grant_right] order: IK1 C1 G0 W1 R G1 W2 | W1=APPLY W2=APPLY
+TRACE [t3_regrant_requires_grant_right] order: IK1 C1 G0 W1 R G1 W2 | W1=APPLY W2=SKIP
+TRACE [t3_regrant_requires_grant_right] order: IK1 C1 G0 W1 R G1 W2 | W1=APPLY W2=SKIP
+TRACE [t3_regrant_requires_grant_right] order: IK1 C1 G0 W1 R W2 | W1=APPLY W2=SKIP
+TRACE [t3_regrant_requires_grant_right] order: IK1 C1 Gv Wv | Wv=SKIP
+ok
+test t4_revoke_requires_authenticated_authorized_author ... TRACE [t4_revoke_requires_authenticated_authorized_author] order: IK1 IK2 Ca Cb Ga Gb W1 R W2 W3 | W1=APPLY W2=SKIP W3=SKIP
+TRACE [t4_revoke_requires_authenticated_authorized_author] order: IK1 IK2 Ca Cb Ga Gb W1 R W2 W3 | W1=APPLY W2=APPLY W3=APPLY
+TRACE [t4_revoke_requires_authenticated_authorized_author] order: IK1 IK2 Ca Cb Ga Gb W1 R W2 W3 | W1=APPLY W2=APPLY W3=APPLY
+TRACE [t4_revoke_requires_authenticated_authorized_author] order: IK1 IK2 Ca Cb Ga Gb W1 R W2 W3 | R=INVALID_SIG W1=APPLY W2=APPLY W3=APPLY
+TRACE [t4_revoke_requires_authenticated_authorized_author] order: IK1 IK2 Ca Cb Ga Gb W1 R W2 W3 | W1=APPLY W2=APPLY W3=APPLY
+ok
+test t5_status_lists_issuer_scoped_and_authenticated ... TRACE [t5_status_lists_issuer_scoped_and_authenticated] order: IK1 IK2 C1 G0 W1 W2 | W1=APPLY W2=APPLY
+TRACE [t5_status_lists_issuer_scoped_and_authenticated] order: IK1 IK2 C1 G0 W1 L1 W2 | W1=SKIP W2=SKIP
+TRACE [t5_status_lists_issuer_scoped_and_authenticated] order: IK1 IK2 C1 G0 W1 L2 W2 | W1=APPLY W2=APPLY
+TRACE [t5_status_lists_issuer_scoped_and_authenticated] order: IK1 IK2 C1 G0 W1 L1v1 L2v5 W2 | W1=APPLY W2=APPLY
+TRACE [t5_status_lists_issuer_scoped_and_authenticated] order: IK1 IK2 C1 G0 W1 L-imp-I2 L-imp-V W2 | W1=APPLY W2=APPLY
+TRACE [t5_status_lists_issuer_scoped_and_authenticated] order: IK1 IK2 C1 G0 W1 L1v1 L1v2 W2 | W1=SKIP W2=SKIP
+TRACE [t5_status_lists_issuer_scoped_and_authenticated] order: IK1 IK2 C1 G0 W1 L1v1 L1v2 W2 | W1=APPLY W2=APPLY
+ok
+test t6_unauthorized_trust_registration_rejected ... TRACE [t6_unauthorized_trust_registration_rejected] order: IK1 IKv C1 Cv G0 Gv W1 Wv | W1=APPLY Wv=SKIP
+TRACE [t6_unauthorized_trust_registration_rejected] order: CadmV GadmV IK1 IKv C1 Cv G0 Gv W1 Wv | W1=APPLY Wv=SKIP
+TRACE [t6_unauthorized_trust_registration_rejected] order: IKrepl IK1 C1 G0 W1 | W1=APPLY
+TRACE [t6_unauthorized_trust_registration_rejected] order: IK1 C1 G0 W1 KRv W2 | W1=APPLY W2=APPLY
+TRACE [t6_unauthorized_trust_registration_rejected] order: IK1 C1 G0 W1 | W1=SKIP
+ok
+test t7_audit_paths_record_full_replay_decisions ... ok
+test t7_reconciliation_is_full_replay_through_every_public_path ... TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 W1 | W1=APPLY
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 W1 W2 | W1=APPLY W2=APPLY
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 W1 | W1=APPLY
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 R W1 | W1=SKIP
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 W1 W2 | W1=APPLY W2=APPLY
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 W0 W1 W2 | W0=APPLY W1=APPLY W2=APPLY
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 W1 | W1=APPLY
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 L1 W1 | W1=SKIP
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: C1 G0 W1 | W1=SKIP
+TRACE [t7_reconciliation_is_full_replay_through_every_public_path] order: IK1 C1 G0 W1 | W1=APPLY
+ok
+test write_fgcs_fixtures ... ignored
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.68s
+

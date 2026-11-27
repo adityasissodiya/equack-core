@@ -8,6 +8,7 @@ pub mod serialize;
 pub mod state;
 
 // M4 additions
+pub mod authority; // pinned control-plane configuration
 pub mod policy;
 pub mod status;
 pub mod trust;

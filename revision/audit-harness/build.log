@@ -1,0 +1,35 @@
+  exit status: 0
+  exit status: 0
+  exit status: 0
+  cargo:rerun-if-env-changed=AR_x86_64-unknown-linux-gnu
+  AR_x86_64-unknown-linux-gnu = None
+  cargo:rerun-if-env-changed=AR_x86_64_unknown_linux_gnu
+  AR_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=HOST_AR
+  HOST_AR = None
+  cargo:rerun-if-env-changed=AR
+  AR = None
+  cargo:rerun-if-env-changed=ARFLAGS
+  ARFLAGS = None
+  cargo:rerun-if-env-changed=HOST_ARFLAGS
+  HOST_ARFLAGS = None
+  cargo:rerun-if-env-changed=ARFLAGS_x86_64_unknown_linux_gnu
+  ARFLAGS_x86_64_unknown_linux_gnu = None
+  cargo:rerun-if-env-changed=ARFLAGS_x86_64-unknown-linux-gnu
+  ARFLAGS_x86_64-unknown-linux-gnu = None
+  cargo:rustc-link-lib=static=zstd
+  cargo:rustc-link-search=native=/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/build/zstd-sys-72fe7393a29a75e9/out
+  cargo:root=/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/build/zstd-sys-72fe7393a29a75e9/out
+  cargo:include=/home/aditya/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.0.16+zstd.1.5.7/zstd/lib
+
+  --- stderr
+  ./zstd/lib/zstd.h:16:10: fatal error: 'stddef.h' file not found
+
+  thread 'main' panicked at /home/aditya/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zstd-sys-2.0.16+zstd.1.5.7/build.rs:44:40:
+  Unable to generate bindings: ClangDiagnostic("./zstd/lib/zstd.h:16:10: fatal error: 'stddef.h' file not found\n")
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real	0m49,882s
+user	7m28,199s
+sys	0m51,683s
+exit=0

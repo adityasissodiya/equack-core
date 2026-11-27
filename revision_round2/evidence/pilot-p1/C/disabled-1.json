@@ -1,0 +1,96 @@
+{
+  "applied": 576,
+  "authority_digest": "515ab71d3d64a99f05640656210a286203953389f91e047f4e3785f0b5f0b93c",
+  "checks": [
+    {
+      "check": "manifest format",
+      "detail": "\"equack-r2-fixture-v1\"",
+      "ok": true
+    },
+    {
+      "check": "blake3 ops.cbor",
+      "detail": "file 0ba925fc97cd2dd7124da37fd0d7fae9676374d4c7c257f1bca045386588e1ca, manifest 0ba925fc97cd2dd7124da37fd0d7fae9676374d4c7c257f1bca045386588e1ca",
+      "ok": true
+    },
+    {
+      "check": "blake3 authority.toml",
+      "detail": "file 5950ce035430b8b73d3dd7e349514011d1d9e8158b48406b76ca88f7715ae1e3, manifest 5950ce035430b8b73d3dd7e349514011d1d9e8158b48406b76ca88f7715ae1e3",
+      "ok": true
+    },
+    {
+      "check": "blake3 expected.tsv",
+      "detail": "file 6c1b46b1c8a2bedb38bd7dcc6db0a5c7c3d5b58c8b491ec76b918c361a087b12, manifest 6c1b46b1c8a2bedb38bd7dcc6db0a5c7c3d5b58c8b491ec76b918c361a087b12",
+      "ok": true
+    },
+    {
+      "check": "event count",
+      "detail": "1047 events, manifest 1047",
+      "ok": true
+    },
+    {
+      "check": "oracle size",
+      "detail": "1024 expected decisions, manifest data_events 1024",
+      "ok": true
+    },
+    {
+      "check": "authorization mode",
+      "detail": "config enforced, manifest enforced",
+      "ok": true
+    },
+    {
+      "check": "configuration digest",
+      "detail": "515ab71d3d64a99f05640656210a286203953389f91e047f4e3785f0b5f0b93c",
+      "ok": true
+    },
+    {
+      "check": "rules version",
+      "detail": "binary equack-replay-v3, manifest \"equack-replay-v3\"",
+      "ok": true
+    },
+    {
+      "check": "enforced mode",
+      "detail": "enforced",
+      "ok": true
+    },
+    {
+      "check": "all events activated",
+      "detail": "1047 of 1047",
+      "ok": true
+    },
+    {
+      "check": "decisions equal the oracle",
+      "detail": "1024 decisions, 1024 expected, 0 mismatches",
+      "ok": true
+    },
+    {
+      "check": "APPLY and SKIP both occur",
+      "detail": "applied 576, skipped 448",
+      "ok": true
+    },
+    {
+      "check": "state digest",
+      "detail": "285ee620aa4e8b86b526dae9980cbe680fa56b5c38becf8e3975730c7c716f48",
+      "ok": true
+    }
+  ],
+  "control_events": 23,
+  "data_events": 1024,
+  "decisions_digest": "036620cf4f8477968829acd571b3c724d43452c73757024af3ec9aeb8409230a",
+  "fixture": "/tmp/claude-1000/-media-aditya-File-System-21-equack-core/ed7d8260-0904-4e49-bd02-e1cb6145cd34/scratchpad/fixtures/pilot-p1/audit-policy-chain-1024",
+  "kind": "policy",
+  "manifest_blake3": "664554743349f1ed7bfcf573d50257992c10d818e8f6c3564feab68dd5ce2ca7",
+  "mode": "enforced",
+  "ok": true,
+  "result": {
+    "replay_us": 45793,
+    "state_digest": "285ee620aa4e8b86b526dae9980cbe680fa56b5c38becf8e3975730c7c716f48"
+  },
+  "rules_version": "equack-replay-v3",
+  "seed": 42,
+  "shape": "chain",
+  "skipped": 448,
+  "timer_boundary": "one replay call on a built in-memory DAG: replay_full_with_config (disabled) or replay_full_with_audit_config with the checked AuditWriter hook (audited); writer opening, loading, DAG construction and all verification are outside the timer",
+  "total_events": 1047,
+  "trial": 1,
+  "variant": "disabled"
+}

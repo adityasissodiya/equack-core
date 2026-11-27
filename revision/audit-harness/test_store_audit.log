@@ -1,0 +1,117 @@
+   Compiling getrandom v0.3.4
+   Compiling bindgen v0.65.1
+   Compiling rand_core v0.9.3
+   Compiling tempfile v3.23.0
+   Compiling uuid v1.18.1
+   Compiling rand_xorshift v0.4.0
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.2
+   Compiling proptest v1.8.0
+   Compiling librocksdb-sys v0.11.0+8.1.1
+   Compiling rocksdb v0.21.0
+   Compiling ecac-store v0.1.0 (/media/aditya/File System 21/equack-core/crates/store)
+warning: unused imports: `Read` and `Write`
+ --> crates/store/tests/audit_chain.rs:8:10
+  |
+8 |     io::{Read, Write},
+  |          ^^^^  ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused variable: `l1`
+  --> crates/store/tests/audit_chain.rs:81:10
+   |
+81 |     let (l1, first_total) = read_len_be(&bytes);
+   |          ^^ help: if this is intentional, prefix it with an underscore: `_l1`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `l1`
+   --> crates/store/tests/audit_chain.rs:124:10
+    |
+124 |     let (l1, first_total) = read_len_be(&bytes);
+    |          ^^ help: if this is intentional, prefix it with an underscore: `_l1`
+
+warning: `ecac-store` (test "audit_chain") generated 3 warnings (run `cargo fix --test "audit_chain"` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 29s
+     Running unittests src/lib.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/ecac_store-21d77b366345da2a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_storage.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/bench_storage-8cc879fe0b175add)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit_chain.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_chain-f6a3d858d742a283)
+
+running 6 tests
+test missing_prev_detects_gap ... ok
+test corrupt_byte_reports_precisely ... ok
+test chain_basic ... ok
+test pinned_head_detects_reorder ... ok
+test pinned_head_detects_deletion ... ok
+test pinned_head_detects_bitflip ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/audit_e2e.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_e2e-d5f915bef12b863b)
+
+running 1 test
+test audit_end_to_end_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/audit_roundtrip.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/audit_roundtrip-bfd2b39db79a4f43)
+
+running 1 test
+test audit_roundtrip_one_entry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/heads_bloom.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/heads_bloom-72b57b61edd38c8c)
+
+running 2 tests
+test heads_basic_and_missing_parent_filtered ... ok
+test recent_bloom_covers_last_n ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/m5_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m5_store-6e2414c3c6698132)
+
+running 4 tests
+test append_and_get_roundtrip ... ignored
+test checkpoint_parity_matches_full_replay ... ignored
+test integrity_scan_detects_corruption ... ignored
+test parent_missing_then_arrives ... ignored
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/m9_keyring_store.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/m9_keyring_store-e88e14844d6c28fd)
+
+running 3 tests
+test put_get_tag_key_roundtrip_across_reopen ... ok
+test put_tag_key_overwrites_value_for_same_version ... ok
+test max_key_version_tracks_highest_per_tag ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/prop_topo.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/target/debug/deps/prop_topo-a46e1daff25f52b2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ecac_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+real	2m31,429s
+user	23m52,986s
+sys	1m59,447s

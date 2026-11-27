@@ -157,6 +157,22 @@ fn data_op(author_sk: &SigningKey, key: &str, val: &str, hlc_ms: u64, parent: Op
     )
 }
 
+/// Write the pinned authority configuration that belongs to a generated log
+/// next to it (`<out>.authority.toml`). Replay must use this file
+/// (`ECAC_AUTHORITY=<file>`); without it no control event is authorized.
+fn write_authority(out: &Path, cfg: &ecac_core::authority::AuthorityConfig) -> Result<()> {
+    let p = authority_path(out);
+    fs::write(&p, cfg.to_toml_string()).with_context(|| format!("write {}", p.display()))?;
+    println!("authority written: {} (digest {})", p.display(), hex::encode(cfg.digest()));
+    Ok(())
+}
+
+fn authority_path(out: &Path) -> std::path::PathBuf {
+    let mut s = out.as_os_str().to_owned();
+    s.push(".authority.toml");
+    std::path::PathBuf::from(s)
+}
+
 fn e3_log(out: &Path) -> Result<()> {
     let issuer_sk = parse_sk_hex(&"11".repeat(32))?;
     let admin_sk = parse_sk_hex(&"22".repeat(32))?;
@@ -207,6 +223,15 @@ fn e3_log(out: &Path) -> Result<()> {
     let bytes = serde_cbor::to_vec(&ops)?;
     fs::write(out, &bytes).with_context(|| format!("write {}", out.display()))?;
     println!("E3 log written: {} ({} ops)", out.display(), ops.len());
+    // issuer-A's key publishes its own IssuerKey; the admin key grants
+    // issuer-A credentials and revokes.
+    let issuer_pk = vk_to_bytes(&issuer_sk.verifying_key());
+    let admin_pk = vk_to_bytes(&admin_sk.verifying_key());
+    let cfg = ecac_core::authority::AuthorityConfig::empty()
+        .with_trust(issuer_pk, "issuer-A")
+        .with_grant(admin_pk, "issuer-A")
+        .with_revoke(admin_pk);
+    write_authority(out, &cfg)?;
     Ok(())
 }
 
@@ -277,6 +302,19 @@ fn e4_log(out: &Path) -> Result<()> {
     let bytes = serde_cbor::to_vec(&ops)?;
     fs::write(out, &bytes).with_context(|| format!("write {}", out.display()))?;
     println!("E4 log written: {} ({} ops)", out.display(), ops.len());
+    // Each issuer key publishes its own IssuerKey; the admin key grants
+    // issuer-A and issuer-B credentials; issuer-C's key holds the revoke
+    // right (cross-issuer revocation is the purpose of E4; the right is
+    // explicit, not implied by issuer registration).
+    let pk_of = |sk: &SigningKey| vk_to_bytes(&sk.verifying_key());
+    let cfg = ecac_core::authority::AuthorityConfig::empty()
+        .with_trust(pk_of(&issuer_a_sk), "issuer-A")
+        .with_trust(pk_of(&issuer_b_sk), "issuer-B")
+        .with_trust(pk_of(&issuer_c_sk), "issuer-C")
+        .with_grant(pk_of(&admin_sk), "issuer-A")
+        .with_grant(pk_of(&admin_sk), "issuer-B")
+        .with_revoke(pk_of(&issuer_c_sk));
+    write_authority(out, &cfg)?;
     Ok(())
 }
 

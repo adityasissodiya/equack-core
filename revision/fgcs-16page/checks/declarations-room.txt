@@ -1,0 +1,38 @@
+Room for the author declarations (measurement only; nothing here is in the manuscript)
+
+Delivered manuscript (no declarations): 16 pages. Last page: left column 675 pt and
+right column 632 pt of 682 pt used, so about 50 pt free at the end of the right
+column. The body line pitch is 12 pt, so this is about 4 lines of body text.
+
+The draft declarations in revision/fgcs-format/DECLARATIONS_DRAFT_FOR_REVIEW.md are not
+approved, so they are not in the manuscript. To measure their effect, the draft
+wording below (bracketed placeholders kept, competing-interest option 1, the methods
+note of draft item 6 left out) was inserted before \bibliographystyle{elsarticle-num}
+in scratch copies only. The copies were made with
+  compress.py --steps STEPS OUT
+and built with revision/fgcs-format/tools/build.sh. Completed wording (role lists,
+tool names) will be longer, so these results are a lower bound.
+
+Inserted block:
+\section*{CRediT authorship contribution statement}
+\textbf{Aditya Sissodiya:} [roles]. \textbf{Johan Kristiansson:} [roles]. \textbf{Eric Chiquito:} [roles]. \textbf{Ulf Bodin:} [roles].
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+The source code of the prototype is available at \url{https://github.com/adityasissodiya/equack-core} [authors: cite the tag or commit that contains the revised code, after publishing it]. [Authors: state where the evaluation scripts, configurations, and raw outputs are available, and under which terms, or state that they are available on request.]
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work, the author(s) used [NAME OF TOOL / SERVICE, version] in order to [REASON, e.g.\ revise the wording of the manuscript and convert it to the journal template]. After using this tool/service, the author(s) reviewed and edited the content as needed and take(s) full responsibility for the content of the published article.
+
+
+Result (pages; used height of the last two pages, pt of 682):
+  BIO,L1,L4a,A (delivered step set)         pages=17 used height (pt of 682): p16: L=675 R=646; p17: L=365 R=0
+  BIO,L1,L4a,A,B                             pages=17 used height (pt of 682): p16: L=673 R=617; p17: L=365 R=0
+  BIO,L1,L4a,A,B,C                           pages=17 used height (pt of 682): p16: L=675 R=627; p17: L=211 R=0
+  BIO,L1,L4a,A,B,C,D                         pages=17 used height (pt of 682): p16: L=675 R=632; p17: L=95 R=0
+
+Conclusion: with the declarations inserted as drafted, the manuscript is 17 pages.
+Removals B, C and D together do not bring it back to 16 pages; 95 pt of the left
+column of page 17 remains (about 8 body lines, plus the effect of longer final wording).

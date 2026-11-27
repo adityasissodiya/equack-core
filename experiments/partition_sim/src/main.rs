@@ -159,6 +159,19 @@ fn data_op(author_sk: &SigningKey, key: &str, val: &str, hlc_ms: u64, parent: Op
     )
 }
 
+/// Pinned authority for the partition logs: issuer-A's key publishes its own
+/// IssuerKey; the admin key grants issuer-A credentials and revokes.
+fn partition_authority() -> Result<ecac_core::authority::AuthorityConfig> {
+    let issuer_a_sk = parse_sk_hex(&"aa".repeat(32))?;
+    let admin_sk = parse_sk_hex(&"bb".repeat(32))?;
+    let issuer_pk = vk_to_bytes(&issuer_a_sk.verifying_key());
+    let admin_pk = vk_to_bytes(&admin_sk.verifying_key());
+    Ok(ecac_core::authority::AuthorityConfig::empty()
+        .with_trust(issuer_pk, "issuer-A")
+        .with_grant(admin_pk, "issuer-A")
+        .with_revoke(admin_pk))
+}
+
 fn partition_logs(out_a: &Path, out_b: &Path) -> Result<()> {
     let issuer_a_sk = parse_sk_hex(&"aa".repeat(32))?;
     let admin_sk = parse_sk_hex(&"bb".repeat(32))?;
@@ -242,7 +255,12 @@ fn partition_logs(out_a: &Path, out_b: &Path) -> Result<()> {
     Ok(())
 }
 
-fn merge_and_replay(paths: &[&str]) -> Result<()> {
+/// Replay a set of logs (union by op id) under the pinned configuration and
+/// return (applied DATA, denied DATA, other skips, digest).
+fn replay_counts(
+    paths: &[&str],
+    cfg: &ecac_core::authority::AuthorityConfig,
+) -> Result<(usize, usize, usize, [u8; 32])> {
     let mut dag = Dag::new();
     let mut seen = HashSet::new();
     for p in paths {
@@ -254,17 +272,44 @@ fn merge_and_replay(paths: &[&str]) -> Result<()> {
             }
         }
     }
-    let (_state, digest) = replay::replay_full(&dag);
-    println!("merged replay digest: {:02x?}", digest);
-    Ok(())
+    let (_state, digest, decisions) = replay::replay_decisions(&dag, cfg);
+    let applied = decisions.iter().filter(|d| d.kind.is_applied()).count();
+    let denied = decisions
+        .iter()
+        .filter(|d| matches!(d.kind, replay::DecisionKind::SkippedDenied(_)))
+        .count();
+    let other = decisions.len() - applied - denied;
+    Ok((applied, denied, other, digest))
 }
 
 fn main() -> Result<()> {
     let out_a = Path::new("docs/eval/out/partition-A.cbor");
     let out_b = Path::new("docs/eval/out/partition-B.cbor");
+    if let Some(parent) = out_a.parent() {
+        fs::create_dir_all(parent)?;
+    }
     partition_logs(out_a, out_b)?;
-    println!("wrote partition logs:\n  {}\n  {}", out_a.display(), out_b.display());
+    let cfg = partition_authority()?;
+    let cfg_path = Path::new("docs/eval/out/partition.authority.toml");
+    fs::write(cfg_path, cfg.to_toml_string())?;
+    println!(
+        "wrote partition logs:\n  {}\n  {}\n  {} (authority digest {})",
+        out_a.display(),
+        out_b.display(),
+        cfg_path.display(),
+        hex::encode(cfg.digest())
+    );
 
-    merge_and_replay(&[out_a.to_str().unwrap(), out_b.to_str().unwrap()])?;
+    let a = out_a.to_str().unwrap();
+    let b = out_b.to_str().unwrap();
+    println!("replica,data_applied,data_denied,other_skipped,state_digest");
+    for (name, set) in [("A", vec![a]), ("B", vec![b]), ("merged", vec![a, b])] {
+        let (ap, de, ot, dg) = replay_counts(&set, &cfg)?;
+        println!("{name},{ap},{de},{ot},{}", hex::encode(dg));
+    }
+    let (_, _, _, d1) = replay_counts(&[a, b], &cfg)?;
+    let (_, _, _, d2) = replay_counts(&[b, a], &cfg)?;
+    anyhow::ensure!(d1 == d2, "merge order changed the digest");
+    println!("merge order A+B vs B+A: identical digest");
     Ok(())
 }

@@ -172,8 +172,8 @@ fn scenario_credential_revoked() -> Row {
     //    the side-A revoke advances its own chain forward.
     let attacker_chain_at_partition = vec![last_attacker_op];
 
-    // 5. Vendor issues a REVOKE; the revoke's HLC is below the post-revoke
-    //    writes' HLCs so it sorts before them in the deterministic order.
+    // 5. Vendor issues a REVOKE that has seen the pre-revoke writes. Under
+    //    replay rules v4 the timestamps below do not affect the decisions.
     let revoke_hlc = next_hlc();
     let revoke = Op::new(
         vec![last_attacker_op],
@@ -190,9 +190,10 @@ fn scenario_credential_revoked() -> Row {
     ops.push(revoke);
 
     // 6. 50 post-revoke writes from the attacker, all using the stale
-    //    credential. These have HLCs strictly later than the REVOKE, so
-    //    they sort after it in the merged total order and the deny-wins
-    //    gate must skip every one.
+    //    credential. They extend the attacker's chain, so they are
+    //    concurrent with the REVOKE, which had not seen them: the REVOKE
+    //    wins (rules v4) and the gate must skip every one, whatever their
+    //    HLCs. (Backdated variants: crates/core/tests/jisa_attacks.rs.)
     let post_count = 50usize;
     let mut attacker_tail = attacker_chain_at_partition.clone();
     for i in 0..post_count {
@@ -211,7 +212,7 @@ fn scenario_credential_revoked() -> Row {
         ops.push(op);
     }
 
-    let (applied, skipped) = replay_and_count(&ops);
+    let (applied, skipped) = replay_and_count(&ops, &vendor_authority(vendor_pk, "vendor-0"));
 
     let outcome = if applied == pre_count && skipped == post_count {
         "PASS"
@@ -307,7 +308,7 @@ fn scenario_forged_grant_unknown_issuer() -> Row {
         ops.push(op);
     }
 
-    let (applied, skipped) = replay_and_count(&ops);
+    let (applied, skipped) = replay_and_count(&ops, &vendor_authority(real_vendor_pk, "vendor-real"));
 
     let outcome = if applied == 0 && skipped == injected {
         "PASS"
@@ -416,7 +417,7 @@ fn scenario_signature_forgery() -> Row {
     );
     ops.push(tampered);
 
-    let (applied, skipped) = replay_and_count(&ops);
+    let (applied, skipped) = replay_and_count(&ops, &vendor_authority(vendor_pk, "vendor-sig"));
 
     // Only the baseline op makes it through. The tampered op is dropped at
     // verify() inside replay; replay's data_total counter only ticks for
@@ -514,7 +515,7 @@ fn scenario_hlc_after_exp() -> Row {
     );
     ops.push(fabricated);
 
-    let (applied, skipped) = replay_and_count(&ops);
+    let (applied, skipped) = replay_and_count(&ops, &vendor_authority(vendor_pk, "vendor-hlc"));
 
     let outcome = if applied == 1 && skipped == 1 { "PASS" } else { "FAIL" };
     assert_eq!(applied, 1, "E19-hlc-after-exp: only in-window op should apply");
@@ -589,7 +590,7 @@ fn scenario_duplicate_op_id() -> Row {
     ops.push(data);
     ops.push(dup);
 
-    let (applied, skipped) = replay_and_count(&ops);
+    let (applied, skipped) = replay_and_count(&ops, &vendor_authority(vendor_pk, "vendor-dup"));
     let outcome = if applied == 1 && skipped == 0 { "PASS" } else { "FAIL" };
     assert_eq!(applied, 1, "E19-dup: duplicate op_id should collapse to one apply");
     assert_eq!(skipped, 0, "E19-dup: no skips expected");
@@ -606,13 +607,23 @@ fn scenario_duplicate_op_id() -> Row {
 
 // ----- helpers ---------------------------------------------------------------
 
-fn replay_and_count(ops: &[Op]) -> (usize, usize) {
+/// Pinned authority for one scenario: the legitimate vendor key publishes its
+/// own IssuerKey, grants its own credentials and may revoke. Attacker and
+/// rogue keys hold no right.
+fn vendor_authority(vendor_pk: [u8; 32], vendor_id: &str) -> ecac_core::authority::AuthorityConfig {
+    ecac_core::authority::AuthorityConfig::empty()
+        .with_trust(vendor_pk, vendor_id)
+        .with_grant(vendor_pk, vendor_id)
+        .with_revoke(vendor_pk)
+}
+
+fn replay_and_count(ops: &[Op], authority: &ecac_core::authority::AuthorityConfig) -> (usize, usize) {
     let mut dag = Dag::new();
     for op in ops {
         dag.insert(op.clone());
     }
     METRICS.reset();
-    let _ = replay::replay_full(&dag);
+    let _ = replay::replay_full_with_config(&dag, authority);
     let applied = METRICS.counter("ops_applied") as usize;
     let skipped = METRICS.counter("ops_skipped_policy") as usize;
     (applied, skipped)

@@ -1,6 +1,8 @@
 
 #[cfg(feature = "audit")]
 use ecac_store::audit_sink::StoreAuditHook;
+#[cfg(feature = "audit")]
+use std::{env, path::Path};
 
 fn main() -> anyhow::Result<()> {
     #[cfg(feature = "audit")]

@@ -86,7 +86,12 @@ fn main() {
         for op in &ops {
             dag.insert(op.clone());
         }
-        let (state, _digest) = replay::replay_full(&dag);
+        // DATA-only hb-chain: explicit legacy mode (round 2), so that the
+        // checkpoint holds the materialized writes as before.
+        let (state, _digest) = replay::replay_full_with_config(
+            &dag,
+            &ecac_core::authority::AuthorityConfig::legacy_compat(),
+        );
         let checkpoint_cbor = canonical_cbor(&state);
         let checkpoint_bytes = checkpoint_cbor.len() as u64;
 

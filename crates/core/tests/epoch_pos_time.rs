@@ -1,6 +1,6 @@
-//! E5-style tests for position+time epoch semantics.
+//! E5-style tests for causal+time epoch semantics (replay rules v4).
 //!
-//! 1) pos-boundary closes epochs: grant → 2 writes → revoke → 2 writes
+//! 1) a REVOKE removes the writes it had not seen: grant → 2 writes → revoke → 2 writes
 //! 2) time-boundary enforces VC validity (nbf/exp)
 //! 3) determinism under shuffle: 50 shuffles, same digest
 
@@ -8,7 +8,17 @@ use ecac_core::crypto::{generate_keypair, vk_to_bytes};
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, OpId, Payload};
-use ecac_core::replay::replay_full;
+use ecac_core::authority::AuthorityConfig;
+use ecac_core::replay::replay_full_with_config;
+
+/// Pinned authority for these tests: the admin key is issuer-1's key holder,
+/// grants issuer-1 credentials and revokes.
+fn admin_authority(admin_pk: [u8; 32]) -> AuthorityConfig {
+    AuthorityConfig::empty()
+        .with_trust(admin_pk, "issuer-1")
+        .with_grant(admin_pk, "issuer-1")
+        .with_revoke(admin_pk)
+}
 
 mod util;
 use util::make_credential_and_grant;
@@ -59,7 +69,7 @@ fn set_add_op(
     )
 }
 
-/// Test 1: Position-boundary closes epochs.
+/// Test 1: the REVOKE wins over the writes that follow it.
 ///
 /// Build: IssuerKey → cred → grant → add(A) → add(B) → revoke → add(C) → add(D)
 /// Expected after replay: A and B in the set; C and D skipped.
@@ -93,7 +103,7 @@ fn pos_boundary_closes_epochs() {
     let add_a = set_add_op("A", vec![grant.op_id], Hlc::new(nbf + 10, 1), user_pk, &user_sk);
     let add_b = set_add_op("B", vec![add_a.op_id], Hlc::new(nbf + 20, 1), user_pk, &user_sk);
 
-    // Revoke (closes epoch at this position)
+    // Revoke (wins over the epoch for every write it has not seen)
     let revoke = Op::new(
         vec![add_b.op_id],
         Hlc::new(nbf + 30, 1),
@@ -121,7 +131,7 @@ fn pos_boundary_closes_epochs() {
     dag.insert(add_c);
     dag.insert(add_d);
 
-    let (state, _digest) = replay_full(&dag);
+    let (state, _digest) = replay_full_with_config(&dag, &admin_authority(admin_pk));
     let json = state.to_deterministic_json_string();
 
     // A and B must be present (applied); C and D must be absent (skipped).
@@ -179,7 +189,7 @@ fn time_boundary_enforces_vc_validity() {
     dag.insert(add_ok);
     dag.insert(add_late);
 
-    let (state, _digest) = replay_full(&dag);
+    let (state, _digest) = replay_full_with_config(&dag, &admin_authority(admin_pk));
     let json = state.to_deterministic_json_string();
 
     assert!(
@@ -252,7 +262,7 @@ fn determinism_under_shuffle() {
     for op in all_ops.iter().cloned() {
         dag0.insert(op);
     }
-    let (state0, digest0) = replay_full(&dag0);
+    let (state0, digest0) = replay_full_with_config(&dag0, &admin_authority(admin_pk));
     let json0 = state0.to_deterministic_json_string();
     // Verify data was actually applied (not vacuously passing with empty state)
     assert!(json0.contains("\"key\":\"V0\""), "V0 should be applied\n{json0}");
@@ -273,7 +283,7 @@ fn determinism_under_shuffle() {
         for &idx in &indices {
             dag.insert(all_ops[idx].clone());
         }
-        let (_state, digest) = replay_full(&dag);
+        let (_state, digest) = replay_full_with_config(&dag, &admin_authority(admin_pk));
         assert_eq!(
             digest, digest0,
             "digest mismatch at shuffle seed={seed}"

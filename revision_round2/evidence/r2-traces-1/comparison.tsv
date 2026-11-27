@@ -1,0 +1,39 @@
+trace	item	round1	round2	comparison
+E1	state digest	cbab89ee9efbe7bcdd7fd610c2cfda3ba7afd3a6844569a675512095b7f493b2	cbab89ee9efbe7bcdd7fd610c2cfda3ba7afd3a6844569a675512095b7f493b2	same
+E1	decisions	authorized=10000	authorized=10000	same
+E1	orders	all 100 matched	all 100 matched	same
+E1	authority digest (V2 domain binds the mode)	03218a656a055b2699ccf912c237d9dda8c59be43c3cd3371dd2aee009c445c6	d1101429c19bd4322dc729b69e70faff438d03a80453ada01306326eee174208	info
+E1	mode	(not printed)	legacy-compat	info
+E3	state digest	8da8b49e9e10e012aaa72adefb75f79f63c0df12f5034ec5ab1452d346633fbf	8da8b49e9e10e012aaa72adefb75f79f63c0df12f5034ec5ab1452d346633fbf	same
+E3	decisions	authorized=500;revoked_cred=500	authorized=500;revoked_cred=500	same
+E3	orders	all 10 matched	all 10 matched	same
+E3	authority digest (V2 domain binds the mode)	08ff1413b47484c06afe90c0ec0d62f7454d97e36f5b1a96160d124a8bc8ed85	ea375354b3386b4a4dc283a6ff586526bee2acaa2856fad99dd53d5625673906	info
+E3	mode	(not printed)	enforced	info
+E3-empty	state digest	fb45fcb9667aeef5ebefb6f8f2bcb826238912c587520475191e925bdff55d7d	fb45fcb9667aeef5ebefb6f8f2bcb826238912c587520475191e925bdff55d7d	same
+E3-empty	decisions	deny_wins=1000	deny_wins=1000	same
+E3-empty	orders	all 0 matched	all 0 matched	same
+E3-empty	authority digest (V2 domain binds the mode)	03218a656a055b2699ccf912c237d9dda8c59be43c3cd3371dd2aee009c445c6	9be7ad79efe187696a2a1e736d9329c5ed9fc1c27c86c8463f299472dc5060ef	info
+E3-empty	mode	(not printed)	enforced	info
+E3-norevoke	state digest	72bec5ed5abe88c4f88d7c8500c3cd9b810cd5b4867f041a7bc5305320a71a9a	72bec5ed5abe88c4f88d7c8500c3cd9b810cd5b4867f041a7bc5305320a71a9a	same
+E3-norevoke	decisions	authorized=1000	authorized=1000	same
+E3-norevoke	orders	all 0 matched	all 0 matched	same
+E3-norevoke	authority digest (V2 domain binds the mode)	0ae8f461525f3cdbf070fdbaeabceaaac169522937982e5029c1f756d3b4eb32	be8e0b1e8b6f8af31197b6dd3ceb716c111b19beb01537b52ba236d4629feafe	info
+E3-norevoke	mode	(not printed)	enforced	info
+E4	state digest	f2fbb024537f80b164fe90ad88e62fb481f95f8d6c1534abacdbc0a61103c2b2	f2fbb024537f80b164fe90ad88e62fb481f95f8d6c1534abacdbc0a61103c2b2	same
+E4	decisions	authorized=100;revoked_cred=20	authorized=100;revoked_cred=20	same
+E4	orders	all 10 matched	all 10 matched	same
+E4	authority digest (V2 domain binds the mode)	99974581668aab5cf03d6d22277e3e6fc771e3c7bbc7895ebcd0d8d4d94142d7	102a6ec7b96640837257f90b8fbcc6128cc16e479757f96fcf7c9ae8e33a4f33	info
+E4	mode	(not printed)	enforced	info
+E1-enforced-default	decisions (no configuration; new in round 2)	-	deny_wins=10000	info
+E1-enforced-default	state digest	-	932a8a58221a29272daa2b6f6b19088090951c9a97664f48c8632cf9be641fad	info
+E5	A	A,50,0,0,cf4913b3188d8772e03592ed7263551c95fb5e4de7c90c21e1d9413c774adf9d	A,50,0,0,cf4913b3188d8772e03592ed7263551c95fb5e4de7c90c21e1d9413c774adf9d	same
+E5	B	B,60,0,0,b460ef2390d850c5bee667636196b0dc5e8d07668e45e0c0f660af0adcf66a9c	B,60,0,0,b460ef2390d850c5bee667636196b0dc5e8d07668e45e0c0f660af0adcf66a9c	same
+E5	merged	merged,50,10,0,f411e964783fdd5e00d031be230ec90e51c544babf4565cc90402b6800f29a11	merged,50,10,0,f411e964783fdd5e00d031be230ec90e51c544babf4565cc90402b6800f29a11	same
+E5	merge order A+B vs B+A: identical digest	merge order A+B vs B+A: identical digest	merge order A+B vs B+A: identical digest	same
+E5	row count	4	4	same
+E6	core tests	ok. 11 passed; 0 failed; 1 ignored	ok. 11 passed; 0 failed; 1 ignored	same
+E6	TRACE lines	35	35	same
+E6/E7	CLI tests	ok. 2 passed; 0 failed; 0 ignored	ok. 2 passed; 0 failed; 0 ignored	same
+E7	store tests	ok. 6 passed; 0 failed; 0 ignored; ok. 6 passed; 0 failed; 0 ignored	ok. 6 passed; 0 failed; 0 ignored; ok. 6 passed; 0 failed; 0 ignored	same
+E7	lifecycle exit codes	0 0 0 0 2 0 0 1 1	0 0 0 0 2 0 0 1 1	same
+E2	fixture test	(workspace suite, round 1)	ok. 1 passed; 0 failed; 0 ignored	info

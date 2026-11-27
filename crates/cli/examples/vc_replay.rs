@@ -50,7 +50,18 @@ fn main() -> anyhow::Result<()> {
     let trust = TrustStore::load_from_dir("./trust")
         .map_err(|e| anyhow::anyhow!("trust load failed: {:?}", e))?;
     let mut status = StatusCache::load_from_dir("./trust/status");
-    let idx = build_auth_epochs_with(&dag, &order, &trust, &mut status);
+    // Pinned authority: $ECAC_AUTHORITY, else ./trust/authority.toml, else empty
+    // (an empty configuration authorizes no GRANT or REVOKE).
+    let authority = match env::var("ECAC_AUTHORITY") {
+        Ok(p) => ecac_core::authority::AuthorityConfig::load_from_file(&p)
+            .map_err(|e| anyhow::anyhow!("ECAC_AUTHORITY={p}: {e}"))?,
+        Err(_) if std::path::Path::new("./trust/authority.toml").exists() => {
+            ecac_core::authority::AuthorityConfig::load_from_file("./trust/authority.toml")
+                .map_err(|e| anyhow::anyhow!("trust/authority.toml: {e}"))?
+        }
+        Err(_) => ecac_core::authority::AuthorityConfig::empty(),
+    };
+    let idx = build_auth_epochs_with(&dag, &order, &trust, &mut status, &authority);
 
     println!(
         "order=[{}]",

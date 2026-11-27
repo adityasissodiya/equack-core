@@ -97,13 +97,47 @@ fn load_ops(path: &str) -> Result<Vec<Op>> {
     serde_cbor::from_slice(&data).with_context(|| format!("decode CBOR ops from {}", path))
 }
 
-fn digest_for_order(ops: &[Op]) -> Result<[u8; 32]> {
+/// Replay `ops` (inserted in the given order) under the pinned configuration.
+/// Returns the state digest and the number of applied DATA decisions.
+fn digest_for_order(
+    ops: &[Op],
+    cfg: &ecac_core::authority::AuthorityConfig,
+) -> Result<([u8; 32], usize)> {
+    let (digest, counts) = decisions_for_order(ops, cfg);
+    Ok((digest, counts.get("authorized").copied().unwrap_or(0)))
+}
+
+/// Replay `ops` (inserted in the given delivery order) and count the
+/// recorded decisions by label (`authorized`, `deny_wins`, `invalid_sig`, ...).
+fn decisions_for_order(
+    ops: &[Op],
+    cfg: &ecac_core::authority::AuthorityConfig,
+) -> ([u8; 32], std::collections::BTreeMap<&'static str, usize>) {
     let mut dag = Dag::new();
     for op in ops {
         dag.insert(op.clone());
     }
-    let (_state, digest) = replay::replay_full(&dag);
-    Ok(digest)
+    let (_state, digest, decisions) = replay::replay_decisions(&dag, cfg);
+    let mut counts = std::collections::BTreeMap::new();
+    for d in &decisions {
+        *counts.entry(d.kind.label()).or_insert(0usize) += 1;
+    }
+    (digest, counts)
+}
+
+/// `ECAC_AUTHORITY=<file>` selects the pinned configuration for policy logs
+/// (for example the `<log>.authority.toml` written by make_policy_logs).
+/// Without it the configuration is empty in the default `enforced` mode: no
+/// control event is authorized, so no DATA event applies. The DATA-only
+/// scenarios (hb-chain, concurrent, offline-revocation) exercise CRDT
+/// convergence only under a file with `mode = "legacy-compat"` (explicit
+/// opt-in, outside the credential-enforcement guarantee).
+fn load_authority() -> Result<ecac_core::authority::AuthorityConfig> {
+    match env::var("ECAC_AUTHORITY") {
+        Ok(p) => ecac_core::authority::AuthorityConfig::load_from_file(&p)
+            .map_err(|e| anyhow!("ECAC_AUTHORITY={p}: {e}")),
+        Err(_) => Ok(ecac_core::authority::AuthorityConfig::empty()),
+    }
 }
 
 fn topo_permutation(ops: &[Op], rng: &mut StdRng) -> Result<Vec<Op>> {
@@ -172,13 +206,26 @@ fn main() -> Result<()> {
         bail!("no ops to process");
     }
 
-    let baseline = digest_for_order(&ops)?;
-    println!("loaded {} ops. baseline digest: {:02x?}", ops.len(), baseline);
+    let cfg = load_authority()?;
+    let (baseline, counts) = decisions_for_order(&ops, &cfg);
+    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    println!(
+        "loaded {} ops. authority digest: {}. baseline digest: {}",
+        ops.len(),
+        hex(&cfg.digest()),
+        hex(&baseline)
+    );
+    println!("authority mode: {}", cfg.mode());
+    // One line per decision label; DATA decisions are `authorized` plus the
+    // deny labels, and skipped events of any type are `invalid_sig`/`bad_parent`.
+    for (label, n) in &counts {
+        println!("decisions {label}: {n}");
+    }
 
     for i in 0..trials {
         let mut rng = StdRng::seed_from_u64(seed + i as u64);
         let permuted = topo_permutation(&ops, &mut rng)?;
-        let digest = digest_for_order(&permuted)?;
+        let (digest, _) = digest_for_order(&permuted, &cfg)?;
         if digest != baseline {
             bail!("digest mismatch on trial {}: {:02x?} != {:02x?}", i, digest, baseline);
         }

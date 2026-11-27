@@ -1,0 +1,20 @@
+baseline_head 999571a50815edf57624ec02d87456bc9b40c2d1
+baseline_snapshot_sha256 dede705b39b3ddbd534f3a7536fe2735419694ff3df749a5da431ace00f8e4ee
+verified 2026-11-21T18:28:47Z: each patch applied to a fresh baseline; all in-scope files equal the working tree; deleted files absent
+
+== Manuscript patches 03-05 (2026-11-22) ==
+Baseline: revision_round2/baseline/worktree_snapshot.tar.gz, members
+  EQuack__.../equack.tex  ad4ea21aee3248f895025bf9d96e7fbaf394eacbc3230fbd21b750b8fe7d5cc2
+  EQuack__.../equack.bib  b804f2f3b1f61ce099c92f74c3d59e8c0d9703e11d96c1a940b3b3a436d45964
+Applied to a fresh extraction with git apply, in order:
+  03-manuscript-reconcile.patch        -> equack.tex 10e7c3cdd188a80d...
+  04-manuscript-round2-content.patch   -> equack.tex 28cb37014108fedc..., equack.bib aa108591...
+  05-manuscript-round2-16page.patch    -> equack.tex 539ebf8a52dbd405...
+Result: equack.tex and equack.bib byte-identical to the working tree (cmp). VERIFIED.
+
+== Manuscript patch 06 (2026-11-23, D-008) ==
+Base: revision_round2/manuscript/snapshots/equack-r2-final-16p.tex (equack.tex 539ebf8a52dbd405...)
+Applied with git apply to a fresh copy of that file:
+  06-manuscript-diagrams.patch         -> equack.tex 0ea7e3be9f835bbc...
+Result: equack.tex byte-identical to the working tree (cmp). VERIFIED.
+equack.bib, diagrams and photographs unchanged.

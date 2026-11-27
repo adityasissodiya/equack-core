@@ -221,8 +221,8 @@ pub fn verify_vc_inband(compact_jwt: &[u8], trust: &TrustView) -> Result<Verifie
 /// - Issuer public keys are resolved via `TrustView::select_key`, taking
 ///   into account activation, expiry, and any on-log revocation. The
 ///   selection uses the VC's `nbf` as the logical evaluation time.
-/// - Revocation is checked against `trust.status_lists` if a `status`
-///   claim is present in the VC payload.
+/// - Revocation is checked against the status list that the VC's issuer
+///   published under the `status.id` list id, if a `status` claim is present.
 /// - Time (`nbf` / `exp`) is *parsed* but not enforced on the credential
 ///   itself; replay/policy code is still responsible for gating ops by
 ///   comparing op HLC vs. `[nbf, exp)`.
@@ -355,8 +355,11 @@ pub fn verify_vc_with_trustview(
             .ok_or(VcError::BadJson)?;
 
         // Delegate to TrustView's "latest complete version" + SHA-checked
-        // semantics for revocation.
-        let revoked = trust.is_revoked(id, idx as u32);
+        // semantics for revocation. The lookup is bound to the credential's
+        // issuer (`iss`, authenticated by the signature check above): status
+        // evidence published by another issuer under the same list id is
+        // never consulted.
+        let revoked = trust.is_revoked(iss, id, idx as u32);
 
         if revoked {
             return Err(VcError::Revoked);

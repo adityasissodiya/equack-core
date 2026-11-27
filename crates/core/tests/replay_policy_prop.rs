@@ -2,7 +2,8 @@ use ecac_core::crypto::{generate_keypair, vk_to_bytes};
 use ecac_core::dag::Dag;
 use ecac_core::hlc::Hlc;
 use ecac_core::op::{Op, Payload};
-use ecac_core::replay::replay_full;
+use ecac_core::authority::AuthorityConfig;
+use ecac_core::replay::replay_full_with_config;
 use proptest::prelude::*;
 use rand::seq::SliceRandom;
 use rand::SeedableRng;
@@ -37,11 +38,23 @@ proptest! {
         let w3 = Op::new(vec![], Hlc::new(15,1), user_pk,
             Payload::Data { key: "mv:o:x".into(), value: b"C".to_vec() }, &user_sk);
 
-        let base = vec![cred1, grant1, w1, r1, w2, cred2, grant2, w3];
+        // Trust anchor for oem-issuer-1 and the pinned authority (without an
+        // IssuerKey every credential fails verification and all DATA is denied).
+        let issuer_pk = vk_to_bytes(&ed25519_dalek::VerifyingKey::from(&issuer_sk));
+        let ik = Op::new(vec![], Hlc::new(5, 0), issuer_pk,
+            Payload::IssuerKey { issuer_id: "oem-issuer-1".into(), key_id: "k1".into(),
+                algo: "EdDSA".into(), pubkey: issuer_pk.to_vec(), valid_from_ms: 0,
+                valid_until_ms: u64::MAX, prev_key_id: None }, &issuer_sk);
+        let cfg = AuthorityConfig::empty()
+            .with_trust(issuer_pk, "oem-issuer-1")
+            .with_grant(admin_pk, "oem-issuer-1")
+            .with_revoke(admin_pk);
+
+        let base = vec![ik, cred1, grant1, w1, r1, w2, cred2, grant2, w3];
 
         // baseline
         let mut dag0 = Dag::new(); for op in base.clone() { dag0.insert(op); }
-        let (state0, _d0) = replay_full(&dag0);
+        let (state0, _d0) = replay_full_with_config(&dag0, &cfg);
         let json0 = state0.to_deterministic_json_string();
 
         // shuffle several times
@@ -51,7 +64,7 @@ proptest! {
             v.shuffle(&mut rng);
             let mut dag = Dag::new();
             for op in v { dag.insert(op); }
-            let (s, _d) = replay_full(&dag);
+            let (s, _d) = replay_full_with_config(&dag, &cfg);
             let got = s.to_deterministic_json_string();
             prop_assert_eq!(got.as_str(), json0.as_str());
         }

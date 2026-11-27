@@ -412,6 +412,16 @@ impl AuditReader {
         self.verify_chain().map(|_| ())
     }
 
+    /// Verify the full chain and return every event with its sequence number,
+    /// in chain order. Fails on the same conditions as `verify`.
+    pub fn read_verified_events(
+        &self,
+    ) -> std::result::Result<Vec<(u64, AuditEvent)>, VerifyError> {
+        let mut out = Vec::new();
+        self.walk_chain(Some(&mut out))?;
+        Ok(out)
+    }
+
     /// Verify the full chain and, if `expected` matches the final computed
     /// head digest, return `Ok(())`. Otherwise return `HeadMismatch`.
     pub fn verify_against_head(
@@ -430,6 +440,14 @@ impl AuditReader {
 
     /// Internal: walk the chain, verify every entry, return the final prev_hash.
     fn verify_chain(&self) -> std::result::Result<[u8; 32], VerifyError> {
+        self.walk_chain(None)
+    }
+
+    /// Internal: walk and verify the chain; optionally collect `(seq, event)`.
+    fn walk_chain(
+        &self,
+        mut collect: Option<&mut Vec<(u64, AuditEvent)>>,
+    ) -> std::result::Result<[u8; 32], VerifyError> {
         // If index missing, accept empty.
         if self.index.segments.is_empty() {
             return Ok([0u8; 32]);
@@ -565,6 +583,10 @@ impl AuditReader {
                         path: path.display().to_string(),
                         seq: s.seq,
                     });
+                }
+
+                if let Some(c) = collect.as_deref_mut() {
+                    c.push((s.seq, wire.to_sign.event.clone()));
                 }
 
                 // Advance

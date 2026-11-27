@@ -1,0 +1,129 @@
+warning: unused imports: `Read` and `Write`
+ --> crates/store/tests/audit_chain.rs:8:10
+  |
+8 |     io::{Read, Write},
+  |          ^^^^  ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused variable: `l1`
+  --> crates/store/tests/audit_chain.rs:81:10
+   |
+81 |     let (l1, first_total) = read_len_be(&bytes);
+   |          ^^ help: if this is intentional, prefix it with an underscore: `_l1`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `l1`
+   --> crates/store/tests/audit_chain.rs:124:10
+    |
+124 |     let (l1, first_total) = read_len_be(&bytes);
+    |          ^^ help: if this is intentional, prefix it with an underscore: `_l1`
+
+warning: `ecac-store` (test "audit_chain") generated 3 warnings (run `cargo fix --test "audit_chain"` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (/tmp/equack-jisa-target/debug/deps/ecac_store-21d77b366345da2a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_audit_cost.rs (/tmp/equack-jisa-target/debug/deps/bench_audit_cost-ea9714fb4f0bdd1a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_storage.rs (/tmp/equack-jisa-target/debug/deps/bench_storage-8cc879fe0b175add)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit_chain.rs (/tmp/equack-jisa-target/debug/deps/audit_chain-31e58e19c1dff710)
+
+running 6 tests
+test missing_prev_detects_gap ... ok
+test corrupt_byte_reports_precisely ... ok
+test chain_basic ... ok
+test pinned_head_detects_reorder ... ok
+test pinned_head_detects_deletion ... ok
+test pinned_head_detects_bitflip ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/audit_e2e.rs (/tmp/equack-jisa-target/debug/deps/audit_e2e-ce1adaf67219d67e)
+
+running 1 test
+test audit_end_to_end_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/audit_roundtrip.rs (/tmp/equack-jisa-target/debug/deps/audit_roundtrip-27a6c3099df26be0)
+
+running 1 test
+test audit_roundtrip_one_entry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/audit_runs.rs (/tmp/equack-jisa-target/debug/deps/audit_runs-0773e50331bf1fa7)
+
+running 6 tests
+test records_outside_runs_are_not_certified ... ok
+test wrong_decisions_for_current_history_are_a_mismatch ... ok
+test tampered_segment_fails_chain_verification ... ok
+test incomplete_trailing_run_is_reported ... ok
+test same_state_different_event_set_is_not_accepted ... ok
+test record_verify_merge_stale_rerecord_verify ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/heads_bloom.rs (/tmp/equack-jisa-target/debug/deps/heads_bloom-cb7ec1b3046a7fa4)
+
+running 2 tests
+test heads_basic_and_missing_parent_filtered ... ok
+test recent_bloom_covers_last_n ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/m5_store.rs (/tmp/equack-jisa-target/debug/deps/m5_store-ecc95673f18bf976)
+
+running 4 tests
+test append_and_get_roundtrip ... ignored
+test checkpoint_parity_matches_full_replay ... ignored
+test integrity_scan_detects_corruption ... ignored
+test parent_missing_then_arrives ... ignored
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/m9_keyring_store.rs (/tmp/equack-jisa-target/debug/deps/m9_keyring_store-fd118239826d4fce)
+
+running 3 tests
+test max_key_version_tracks_highest_per_tag ... ok
+test put_tag_key_overwrites_value_for_same_version ... ok
+test put_get_tag_key_roundtrip_across_reopen ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/prop_topo.rs (/tmp/equack-jisa-target/debug/deps/prop_topo-ac3f22f7ffd06ea9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/round2_audit_mode.rs (/tmp/equack-jisa-target/debug/deps/round2_audit_mode-005d4187629f12e3)
+
+running 4 tests
+test mode_changes_the_configuration_digest ... ok
+test data_only_run_differs_by_mode_and_is_stale_across_modes ... ok
+test run_recorded_under_the_previous_rule_version_is_stale ... ok
+test run_recorded_under_other_mode_is_stale_even_with_identical_outcomes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+   Doc-tests ecac_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

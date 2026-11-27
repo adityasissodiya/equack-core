@@ -1,0 +1,224 @@
+{
+  "authority_digest": "515ab71d3d64a99f05640656210a286203953389f91e047f4e3785f0b5f0b93c",
+  "case": "policy-dag8-10000",
+  "checks": [
+    {
+      "check": "manifest format",
+      "detail": "\"equack-r2-fixture-v1\"",
+      "ok": true
+    },
+    {
+      "check": "blake3 ops.cbor",
+      "detail": "file 8261df41b517d8b6424bab658931e525f7a7dcbe15b31f07492da53b2296f1ed, manifest 8261df41b517d8b6424bab658931e525f7a7dcbe15b31f07492da53b2296f1ed",
+      "ok": true
+    },
+    {
+      "check": "blake3 authority.toml",
+      "detail": "file 5950ce035430b8b73d3dd7e349514011d1d9e8158b48406b76ca88f7715ae1e3, manifest 5950ce035430b8b73d3dd7e349514011d1d9e8158b48406b76ca88f7715ae1e3",
+      "ok": true
+    },
+    {
+      "check": "blake3 expected.tsv",
+      "detail": "file bd779910f659ced833bec9b9ee7bdd92ab998f2eccce6e9ef2666e286831b0cb, manifest bd779910f659ced833bec9b9ee7bdd92ab998f2eccce6e9ef2666e286831b0cb",
+      "ok": true
+    },
+    {
+      "check": "event count",
+      "detail": "10023 events, manifest 10023",
+      "ok": true
+    },
+    {
+      "check": "oracle size",
+      "detail": "10000 expected decisions, manifest data_events 10000",
+      "ok": true
+    },
+    {
+      "check": "authorization mode",
+      "detail": "config enforced, manifest enforced",
+      "ok": true
+    },
+    {
+      "check": "configuration digest",
+      "detail": "515ab71d3d64a99f05640656210a286203953389f91e047f4e3785f0b5f0b93c",
+      "ok": true
+    },
+    {
+      "check": "rules version",
+      "detail": "binary equack-replay-v3, manifest \"equack-replay-v3\"",
+      "ok": true
+    },
+    {
+      "check": "policy fixture uses enforced mode",
+      "detail": "enforced",
+      "ok": true
+    },
+    {
+      "check": "all events activated",
+      "detail": "10023 activated of 10023",
+      "ok": true
+    },
+    {
+      "check": "every DATA decision equals the oracle",
+      "detail": "10000 decisions, 10000 expected, 10000 matched, 0 mismatches",
+      "ok": true
+    },
+    {
+      "check": "decision counts equal the manifest",
+      "detail": "got {\"authorized\": 5625, \"deny_wins\": 2500, \"out_of_scope\": 1250, \"revoked_cred\": 625}, expected {\"authorized\": 5625, \"deny_wins\": 2500, \"out_of_scope\": 1250, \"revoked_cred\": 625}",
+      "ok": true
+    },
+    {
+      "check": "APPLY and SKIP both occur",
+      "detail": "applied 5625, skipped 4375",
+      "ok": true
+    },
+    {
+      "check": "status-list version exposed: contractor/contractor-status",
+      "detail": "got Some(2), expected 2",
+      "ok": true
+    },
+    {
+      "check": "status-list version exposed: vendor/vendor-status",
+      "detail": "got Some(1), expected 1",
+      "ok": true
+    },
+    {
+      "check": "rejected TRUST events",
+      "detail": "got 0, expected 0",
+      "ok": true
+    },
+    {
+      "check": "ignored unauthorized GRANT/REVOKE",
+      "detail": "grant 1 (expected 1), revoke 1 (expected 1), bad signature 0",
+      "ok": true
+    },
+    {
+      "check": "write epoch S1",
+      "detail": "got open, expected \"open\"",
+      "ok": true
+    },
+    {
+      "check": "write epoch S2",
+      "detail": "got closed, expected \"closed\"",
+      "ok": true
+    },
+    {
+      "check": "write epoch S3",
+      "detail": "got open, expected \"open\"",
+      "ok": true
+    },
+    {
+      "check": "write epoch S4",
+      "detail": "got open, expected \"open\"",
+      "ok": true
+    },
+    {
+      "check": "write epoch S5",
+      "detail": "got none, expected \"none\"",
+      "ok": true
+    },
+    {
+      "check": "write epoch S6",
+      "detail": "got open, expected \"open\"",
+      "ok": true
+    },
+    {
+      "check": "write epoch S7",
+      "detail": "got open, expected \"open\"",
+      "ok": true
+    },
+    {
+      "check": "write epoch S8",
+      "detail": "got none, expected \"none\"",
+      "ok": true
+    },
+    {
+      "check": "valid epochs exist",
+      "detail": "8 subjects checked",
+      "ok": true
+    },
+    {
+      "check": "trial 1: state digest and decisions",
+      "detail": "state dff0cab7e2100ed4b01eb931b16466a081127d2efbbcfae4c0a3605ccf6c0d0b decisions cd10818cecd4c8cc46a9e7b9b1f45c2d9f0d0196763520bca55d6d3eba2ff33c",
+      "ok": true
+    },
+    {
+      "check": "trial 2: state digest and decisions",
+      "detail": "state dff0cab7e2100ed4b01eb931b16466a081127d2efbbcfae4c0a3605ccf6c0d0b decisions cd10818cecd4c8cc46a9e7b9b1f45c2d9f0d0196763520bca55d6d3eba2ff33c",
+      "ok": true
+    },
+    {
+      "check": "trial 3: state digest and decisions",
+      "detail": "state dff0cab7e2100ed4b01eb931b16466a081127d2efbbcfae4c0a3605ccf6c0d0b decisions cd10818cecd4c8cc46a9e7b9b1f45c2d9f0d0196763520bca55d6d3eba2ff33c",
+      "ok": true
+    },
+    {
+      "check": "trial 4: state digest and decisions",
+      "detail": "state dff0cab7e2100ed4b01eb931b16466a081127d2efbbcfae4c0a3605ccf6c0d0b decisions cd10818cecd4c8cc46a9e7b9b1f45c2d9f0d0196763520bca55d6d3eba2ff33c",
+      "ok": true
+    },
+    {
+      "check": "trial 5: state digest and decisions",
+      "detail": "state dff0cab7e2100ed4b01eb931b16466a081127d2efbbcfae4c0a3605ccf6c0d0b decisions cd10818cecd4c8cc46a9e7b9b1f45c2d9f0d0196763520bca55d6d3eba2ff33c",
+      "ok": true
+    }
+  ],
+  "control_events": 23,
+  "data_events": 10000,
+  "events_by_type": {
+    "Credential": 8,
+    "Data": 10000,
+    "Grant": 8,
+    "IssuerKey": 2,
+    "Revoke": 2,
+    "StatusListChunk": 3
+  },
+  "fixture": "/tmp/claude-1000/-media-aditya-File-System-21-equack-core/ed7d8260-0904-4e49-bd02-e1cb6145cd34/scratchpad/fixtures/r2-final-1/policy-dag8-10000",
+  "kind": "policy",
+  "manifest_blake3": "b3873fc2c7e4e4a0a2babe1fb21bc674101ffcf00dcec0e812d2f960a61a44db",
+  "mode": "enforced",
+  "ok": true,
+  "result": {
+    "applied": 5625,
+    "counts": {
+      "authorized": 5625,
+      "deny_wins": 2500,
+      "out_of_scope": 1250,
+      "revoked_cred": 625
+    },
+    "decisions": 10000,
+    "decisions_digest": "cd10818cecd4c8cc46a9e7b9b1f45c2d9f0d0196763520bca55d6d3eba2ff33c",
+    "peak_rss_reset_supported": true,
+    "rss_after_setup_kb": 19948,
+    "skipped": 4375,
+    "state_digest": "dff0cab7e2100ed4b01eb931b16466a081127d2efbbcfae4c0a3605ccf6c0d0b"
+  },
+  "rules_version": "equack-replay-v3",
+  "seed": 42,
+  "shape": "dag8",
+  "throughput_denominators": "data_events_per_s = data_events / replay time; total_events_per_s = all events (DATA + control) / replay time",
+  "timer_boundary": "one replay_full_with_config(&dag, &cfg) call on a built in-memory DAG; includes canonical order, TrustView, credential verification, epochs, gate, CRDT apply and state digest; excludes file I/O, CBOR decoding, DAG construction, configuration parsing, state drop and validation",
+  "total_events": 10023,
+  "trials": 5,
+  "trust": {
+    "ignored_unauthorized_grant": 1,
+    "ignored_unauthorized_revoke": 1,
+    "issuer_keys": 2,
+    "rejected_trust_ops": 0,
+    "status_versions_exposed": {
+      "contractor/contractor-status": 2,
+      "vendor/vendor-status": 1
+    },
+    "write_epochs": {
+      "S1": "open",
+      "S2": "closed",
+      "S3": "open",
+      "S4": "open",
+      "S5": "none",
+      "S6": "open",
+      "S7": "open",
+      "S8": "none"
+    }
+  },
+  "warmup": 1
+}

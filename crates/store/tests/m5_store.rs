@@ -276,7 +276,9 @@ fn checkpoint_parity_matches_full_replay() {
         ecac_core::replay::replay_full(&dag)
     };
 
-    // Create checkpoint, then reconstruct using checkpoint + incremental
+    // Create checkpoint, then call the deprecated continuation API. It ignores
+    // the checkpointed state and performs a full replay (checkpoint
+    // resumption is unsupported), so the result must equal full replay.
     let ck = store.checkpoint_create(&st_full, ids.len() as u64).unwrap();
     let (st_ck, topo_idx) = store.checkpoint_load(ck).unwrap();
     assert_eq!(topo_idx as usize, st_full.processed_count());
@@ -289,7 +291,9 @@ fn checkpoint_parity_matches_full_replay() {
         }
         let mut s = st_ck.clone();
         s.set_processed_count(topo_idx as usize);
-        ecac_core::replay::apply_incremental(&mut s, &dag)
+        #[allow(deprecated)]
+        let out = ecac_core::replay::apply_incremental(&mut s, &dag);
+        out
     };
 
     assert_eq!(

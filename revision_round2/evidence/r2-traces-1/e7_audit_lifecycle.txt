@@ -1,0 +1,60 @@
+$ ecac-cli op-append --db db <fixtures>/K2/prefix.cbor
+appended a45ee060256fb9ad3777be4680c5ddbe1a387d8ed393e7b7dcee595b3585848a
+appended ff144e487f7a8907eb439b9bc8268d81daf7c0e29c7f2724e28a9d3c1389df73
+appended daf2ff472617dabe0220abdcdab44557f4753148059aa0bd3eb295ea0b5fa37b
+appended 3fe84c5fdc9b056085f8258e1d7acee1d50fc810c28333c3644f505246bd5d29
+[exit 0]
+
+$ ecac-cli audit-record --db db
+authority: mode=enforced source=<fixtures>/authority_i1.toml digest=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3
+OK: wrote one audit run (event_set=639badc0aa8308bb4adb6121e8c4f74ecd74d5221821ab354af523131d2fe5a9 authority=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3 mode=enforced rules=equack-replay-v3 ops=4 state=29461f6f3dd3a6fdda479172a66da4faf23ad2844aadfc428aebc4498829f7d6)
+[exit 0]
+
+$ ecac-cli audit-verify-full --db db
+audit: using ECAC_AUDIT_DIR=<tmp>/audit
+audit: chain OK at <tmp>/audit (4 entries)
+authority: mode=enforced source=<fixtures>/authority_i1.toml digest=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3
+current: event_set=639badc0aa8308bb4adb6121e8c4f74ecd74d5221821ab354af523131d2fe5a9 authority=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3 mode=enforced rules=equack-replay-v3 ops=4
+run @seq 1: event_set=639badc0aa8308bb4adb6121e8c4f74ecd74d5221821ab354af523131d2fe5a9 ops=4 decisions=1 -> VERIFIED
+OK: latest run @seq 1 matches replay of the current history
+[exit 0]
+
+$ ecac-cli op-append --db db <fixtures>/K2/late.cbor
+appended 579c76dec179dfdfa0413cac5eb6a4cd10f96ec219d8d19c6ddf476441d171fa
+[exit 0]
+
+$ ecac-cli audit-verify-full --db db
+audit: using ECAC_AUDIT_DIR=<tmp>/audit
+audit: chain OK at <tmp>/audit (4 entries)
+authority: mode=enforced source=<fixtures>/authority_i1.toml digest=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3
+current: event_set=9bbbec2a01df3da62a11fc19b83fba0cafe515e1f4fb05e5944f08d7a40842ff authority=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3 mode=enforced rules=equack-replay-v3 ops=5
+run @seq 1: event_set=639badc0aa8308bb4adb6121e8c4f74ecd74d5221821ab354af523131d2fe5a9 ops=4 decisions=1 -> STALE (recorded for a different history, configuration or rules)
+STALE: latest complete run @seq 1 does not cover the current history; run audit-record
+[exit 2]
+
+$ ecac-cli audit-record --db db
+authority: mode=enforced source=<fixtures>/authority_i1.toml digest=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3
+OK: wrote one audit run (event_set=9bbbec2a01df3da62a11fc19b83fba0cafe515e1f4fb05e5944f08d7a40842ff authority=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3 mode=enforced rules=equack-replay-v3 ops=5 state=cea47336b5aad078cbc0a2c8ffb6449753734f690d0f1b8974a262d8dcb793fa)
+[exit 0]
+
+$ ecac-cli audit-verify-full --db db
+audit: using ECAC_AUDIT_DIR=<tmp>/audit
+audit: chain OK at <tmp>/audit (8 entries)
+authority: mode=enforced source=<fixtures>/authority_i1.toml digest=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3
+current: event_set=9bbbec2a01df3da62a11fc19b83fba0cafe515e1f4fb05e5944f08d7a40842ff authority=714153fad1a7b2a77d6a32c5d4dd42335cd25e77298f8ccd7bc02ba7a8bc56f3 mode=enforced rules=equack-replay-v3 ops=5
+run @seq 1: event_set=639badc0aa8308bb4adb6121e8c4f74ecd74d5221821ab354af523131d2fe5a9 ops=4 decisions=1 -> STALE (recorded for a different history, configuration or rules)
+run @seq 5: event_set=9bbbec2a01df3da62a11fc19b83fba0cafe515e1f4fb05e5944f08d7a40842ff ops=5 decisions=1 -> VERIFIED
+OK: latest run @seq 5 matches replay of the current history
+[exit 0]
+
+(changed ts_monotonic of the first record in segment-00000001.log from 1 to 0; CBOR stays well formed)
+
+$ ecac-cli audit-verify-chain --dir <tmp>/audit
+Error: signature invalid at seq 1 in <tmp>/audit/segment-00000001.log
+[exit 1]
+
+$ ecac-cli audit-verify-full --db db
+audit: using ECAC_AUDIT_DIR=<tmp>/audit
+Error: signature invalid at seq 1 in <tmp>/audit/segment-00000001.log
+[exit 1]
+

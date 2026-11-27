@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 use ecac_core::dag::Dag;
-use ecac_core::replay::replay_full;
+use ecac_core::replay::replay_full_with_config;
 use ecac_core::state::State;
 use ecac_core::trustview::TrustView;
 use ecac_store::Store;
@@ -141,9 +141,12 @@ impl AppState {
             dag.insert(op);
         }
 
+        // Same pinned authority configuration as the CLI replay commands.
+        let (authority, authority_src) = crate::commands::load_authority_config()?;
+        crate::commands::note_if_unconfigured(&authority, &authority_src, &dag);
         let order = dag.topo_sort();
-        let trust_view = TrustView::build_from_dag(&dag, &order);
-        let (state, digest) = replay_full(&dag);
+        let trust_view = TrustView::build_from_dag(&dag, &order, &authority);
+        let (state, digest) = replay_full_with_config(&dag, &authority);
 
         let cached_replay = CachedReplay {
             state,

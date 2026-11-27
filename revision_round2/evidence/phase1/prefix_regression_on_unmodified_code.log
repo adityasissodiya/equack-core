@@ -1,0 +1,22 @@
+   Compiling ecac-core v0.1.0 (/media/aditya/File System 21/equack-core/crates/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.57s
+     Running tests/round2_mode.rs (/tmp/claude-1000/-media-aditya-File-System-21-equack-core/ed7d8260-0904-4e49-bd02-e1cb6145cd34/scratchpad/drafts/../target/debug/deps/round2_mode-40202806da8994ce)
+
+running 1 test
+TRACE p1 empty configuration: [("data-only", "APPLY", 1), ("+unconfigured GRANT", "SKIP", 0), ("+unconfigured REVOKE", "SKIP", 0)]
+
+thread 'p1_default_configuration_denies_data_without_an_epoch' panicked at crates/core/tests/round2_mode.rs:49:9:
+assertion `left == right` failed: data-only: W has no epoch, so the gate must deny it
+  left: "APPLY"
+ right: "SKIP"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test p1_default_configuration_denies_data_without_an_epoch ... FAILED
+
+failures:
+
+failures:
+    p1_default_configuration_denies_data_without_an_epoch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `-p ecac-core --test round2_mode`

@@ -1,0 +1,279 @@
+   Compiling ecac-core v0.1.0 (/media/aditya/File System 21/equack-core/crates/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s
+     Running unittests src/lib.rs (/tmp/equack-jisa-target/debug/deps/ecac_core-24e16b57f10459fe)
+
+running 33 tests
+test authority::tests::digest_layout_is_pinned ... ok
+test authority::tests::mode_defaults_to_enforced_and_is_bound_into_the_digest ... ok
+test authority::tests::duplicate_principal_is_rejected ... ok
+test authority::tests::rights_are_explicit_per_key ... ok
+test hlc::tests::ordering_is_lexicographic ... ok
+test hlc::tests::tick_and_merge_behave ... ok
+test authority::tests::toml_round_trip_preserves_digest ... ok
+test metrics::tests::reset_zeros_values_but_keeps_keys ... ok
+test metrics::tests::csv_is_stable_and_populated ... ok
+test policy::tests::can_read_tag_version_allows_with_epoch_and_key ... ok
+test policy::tests::can_read_tag_version_denies_when_role_cannot_read_tag ... ok
+test crypto::tests::enc_dec_roundtrip_and_tamper ... ok
+test policy::tests::can_read_tag_version_denies_without_keygrant ... ok
+test policy::tests::can_read_tag_version_denies_when_scope_disjoint ... ok
+test dag::tests::chain_parent_before_child_even_if_child_inserted_first ... ok
+test policy::tests::deny_reason_expired ... ok
+test policy::tests::deny_reason_generic_when_no_epochs ... ok
+test policy::tests::deny_reason_revoked ... ok
+test policy::tests::write_epochs_lists_every_epoch_read_only ... ok
+test policy::tests::deny_reason_out_of_scope ... ok
+test serialize::tests::identical_inputs_identical_bytes ... ok
+test trustview::tests::status_list_is_revoked_matches_little_endian_bits ... ok
+test trustview::tests::status_list_digest_matches_and_contiguous ... ok
+test authority::tests::toml_mode_is_optional_explicit_and_validated ... ok
+test dag::tests::multi_parent_child_activates_only_after_all_parents_arrive ... ok
+test op::tests::op_id_stable_across_parent_orders ... ok
+test trustview::tests::trust_op_with_invalid_signature_is_ignored ... ok
+test op::tests::op_id_stable_and_signature_valid_for_data ... ok
+test crypto::tests::sign_verify_and_tamper ... ok
+test trustview::tests::status_lists_are_scoped_by_issuer ... ok
+test trustview::tests::issuer_key_activation_revocation_and_select_key ... ok
+test trustview::tests::vc_verification_uses_only_authorized_trust_ops ... ok
+test trustview::tests::unauthorized_trust_ops_are_ignored_from_the_start ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/bin/bench_adversarial.rs (/tmp/equack-jisa-target/debug/deps/bench_adversarial-b109d2d9cf9eaffa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_gate.rs (/tmp/equack-jisa-target/debug/deps/bench_gate-3a2402be732ee6d2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_iot_fleet.rs (/tmp/equack-jisa-target/debug/deps/bench_iot_fleet-c99afe5482856692)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_memory.rs (/tmp/equack-jisa-target/debug/deps/bench_memory-2fe33da28cb0c505)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_policy_replay.rs (/tmp/equack-jisa-target/debug/deps/bench_policy_replay-3ee4a51c0e9dce5b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_profile.rs (/tmp/equack-jisa-target/debug/deps/bench_profile-a9ff74be6367aed5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_replay.rs (/tmp/equack-jisa-target/debug/deps/bench_replay-e00dec10bc2a002d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/bench_sync.rs (/tmp/equack-jisa-target/debug/deps/bench_sync-3659821c3e53dde1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/equack_node.rs (/tmp/equack-jisa-target/debug/deps/equack_node-8c5b793553d5f633)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/gen_policy_fixture.rs (/tmp/equack-jisa-target/debug/deps/gen_policy_fixture-9ff5cf294940176f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/count_e3_ops.rs (/tmp/equack-jisa-target/debug/deps/count_e3_ops-969f2779cb8aedef)
+
+running 1 test
+test count_e3_payload_variants ... ignored, requires external e3-policy.cbor fixture not included in the repository
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cross_platform_determinism.rs (/tmp/equack-jisa-target/debug/deps/cross_platform_determinism-2a5c9516302c8c02)
+
+running 1 test
+test cross_platform_replay_determinism ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/epoch_pos_time.rs (/tmp/equack-jisa-target/debug/deps/epoch_pos_time-66964a90462fe52b)
+
+running 3 tests
+test time_boundary_enforces_vc_validity ... ok
+test pos_boundary_closes_epochs ... ok
+test determinism_under_shuffle ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.86s
+
+     Running tests/fgcs_regressions.rs (/tmp/equack-jisa-target/debug/deps/fgcs_regressions-6927204e4c447c16)
+
+running 12 tests
+test write_fgcs_fixtures ... ignored
+test event_set_digest_is_order_independent_and_set_sensitive ... ok
+test forged_grant_signature_is_ignored ... ok
+test f_trust_timing_characterization ... ok
+test t2_concurrent_data_revoke_revocation_wins ... ok
+test t3_regrant_requires_grant_right ... ok
+test t6_unauthorized_trust_registration_rejected ... ok
+test t4_revoke_requires_authenticated_authorized_author ... ok
+test t1_concurrent_grant_revoke_revocation_wins ... ok
+test t5_status_lists_issuer_scoped_and_authenticated ... ok
+test t7_audit_paths_record_full_replay_decisions ... ok
+test t7_reconciliation_is_full_replay_through_every_public_path ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+     Running tests/jisa_attacks.rs (/tmp/equack-jisa-target/debug/deps/jisa_attacks-29c3a7f20441c3d8)
+
+running 7 tests
+test random_histories_match_reference_and_ignore_timestamps_full ... ignored
+test writes_made_before_the_grant_was_seen_are_denied ... ok
+test status_revocation_removes_every_write_of_the_credential ... ok
+test concurrent_future_dated_regrant_does_not_reopen ... ok
+test expiry_is_only_as_strong_as_author_clocks ... ok
+test backdated_writes_after_revocation_are_removed ... ok
+test random_histories_match_reference_and_ignore_timestamps ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 46.50s
+
+     Running tests/mvreg_tests.rs (/tmp/equack-jisa-target/debug/deps/mvreg_tests-f9c6b098e1a110d7)
+
+running 2 tests
+test mvreg_concurrent ... ok
+test mvreg_hb_overwrite ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/orset_tests.rs (/tmp/equack-jisa-target/debug/deps/orset_tests-c5122656515daa70)
+
+running 3 tests
+test orset_concurrent_add_remove ... ok
+test orset_add_remove_observed ... ok
+test orset_readd ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_policy_prop.rs (/tmp/equack-jisa-target/debug/deps/replay_policy_prop-3e52ef3cd19ad355)
+
+running 1 test
+test permutations_with_policy_converge ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_policy_split.rs (/tmp/equack-jisa-target/debug/deps/replay_policy_split-43e624b4b8a241ba)
+
+running 1 test
+test policy_decisions_and_split_delivery_parity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+
+     Running tests/replay_prop.rs (/tmp/equack-jisa-target/debug/deps/replay_prop-7001469f6ff9d86b)
+
+running 1 test
+test convergence_and_idempotence ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_split_prop.rs (/tmp/equack-jisa-target/debug/deps/replay_split_prop-1c611daf4d738650)
+
+running 1 test
+test incremental_parity_any_split has been running for over 60 seconds
+test incremental_parity_any_split ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 67.39s
+
+     Running tests/revision_props.rs (/tmp/equack-jisa-target/debug/deps/revision_props-033ca4c19cb39cc4)
+
+running 5 tests
+test p3_deny_wins_revoke_blocks_subsequent_data ... ok
+test p2_safety_no_unauthorized_data_applied ... ok
+test audit_integrity::p4_audit_determinism_with_policy ... ok
+test p1_convergence_with_policy ... ok
+test p1_convergence_with_revoke ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.67s
+
+     Running tests/round2_mode.rs (/tmp/equack-jisa-target/debug/deps/round2_mode-da5fd788c5f7fca4)
+
+running 7 tests
+test p1_mode_parsing_digest_and_rule_version ... ok
+test p1_default_configuration_denies_data_without_an_epoch ... ok
+test p1_legacy_opt_in_reproduces_the_previous_automatic_result ... ok
+test p1_unconfigured_control_events_cannot_open_or_close_epochs ... ok
+test p1_aliases_and_deprecated_paths_enforce_by_default ... ok
+test p1_policy_histories_are_unchanged_by_the_mode ... ok
+test p1_identical_event_sets_agree_on_the_full_digest_in_each_mode ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.18s
+
+     Running tests/round2_trust.rs (/tmp/equack-jisa-target/debug/deps/round2_trust-d03bd72c03269269)
+
+running 8 tests
+test f1_final_status_snapshot_applies_to_earlier_positions ... ok
+test s1_first_accepted_chunk_fixes_the_version_digest ... ok
+test s2_later_same_digest_chunk_replaces_the_index ... ok
+test s4_missing_list_or_out_of_range_bit_is_not_revoked ... ok
+test k3_issuer_key_revocation_timing ... ok
+test s3_highest_complete_valid_version_is_used ... ok
+test k1_first_accepted_issuer_key_registration_wins ... ok
+test k2_key_selection_with_and_without_kid ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.72s
+
+     Running tests/topo_prop.rs (/tmp/equack-jisa-target/debug/deps/topo_prop-68b7a715f8723ab9)
+
+running 2 tests
+test topo_determinism_concurrent_diamond_100_shuffles ... ok
+test topo_is_deterministic_across_insertion_orders ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.40s
+
+     Running tests/util.rs (/tmp/equack-jisa-target/debug/deps/util-0e8112357bb3fc82)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vc_policy_tests.rs (/tmp/equack-jisa-target/debug/deps/vc_policy_tests-88784109ae8c000d)
+
+running 14 tests
+test vc_inband_trustview_status_revoked_denies ... ok
+test vc_inband_trustview_allows ... ok
+test vc_not_yet_valid_denies ... ok
+test vc_scope_disjoint_set_add_denies ... ok
+test vc_expired_denies ... ok
+test vc_hash_mismatch_denies ... ok
+test vc_unknown_issuer_denies ... ok
+test vc_scope_mech_allows_set_add_and_rem ... ok
+test vc_empty_scope_denies_everything ... ok
+test vc_status_revoked_denies ... ok
+test vc_valid_allows ... ok
+test concurrent_grant_revoke_same_credential_suppressed ... ok
+test concurrent_fresh_regrant_does_not_override_revoke ... ok
+test causal_fresh_regrant_after_revoke_reopens ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Doc-tests ecac_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

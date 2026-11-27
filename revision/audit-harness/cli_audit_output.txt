@@ -1,0 +1,39 @@
+$ ecac-cli op-append --db db /tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/cli_cases/K2/prefix.cbor
+    appended a45ee060256fb9ad3777be4680c5ddbe1a387d8ed393e7b7dcee595b3585848a
+    appended ff144e487f7a8907eb439b9bc8268d81daf7c0e29c7f2724e28a9d3c1389df73
+    appended daf2ff472617dabe0220abdcdab44557f4753148059aa0bd3eb295ea0b5fa37b
+    appended 3fe84c5fdc9b056085f8258e1d7acee1d50fc810c28333c3644f505246bd5d29
+    exit=0
+$ ecac-cli audit-record --db db
+    OK: wrote decision events to the audit sink
+    exit=0
+$ ecac-cli audit-verify-full --db db
+    audit: chain OK at /tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/cli_run/AUD/audit
+    OK: replay decisions match audit (1 entries)
+    exit=0
+$ ecac-cli op-append --db db /tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/cli_cases/K2/late.cbor
+    appended 579c76dec179dfdfa0413cac5eb6a4cd10f96ec219d8d19c6ddf476441d171fa
+    exit=0
+$ ecac-cli audit-verify-full --db db
+      audit : Applied { op: [63, 232, 76, 95, 220, 155, 5, 96, 133, 248, 37, 142, 29, 122, 206, 225, 213, 15, 200, 16, 194, 131, 51, 195, 100, 79, 80, 82, 70, 189, 93, 41], topo: 3, why: "authorized" }
+    replay summary: {"revoked_cred": 1}
+    audit  summary: {"authorized": 1}
+    Error: audit decisions diverge
+    exit=1
+$ ecac-cli audit-record --db db
+    OK: wrote decision events to the audit sink
+    exit=0
+$ ecac-cli audit-verify-chain --dir /tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/cli_run/AUD/audit
+    OK: audit chain verified at /tmp/claude-1000/-media-aditya-File-System-21-equack-core/0044d544-55df-441a-b839-1f0736ab6a90/scratchpad/cli_run/AUD/audit
+    exit=0
+$ ecac-cli audit-verify-full --db db
+      audit : Applied { op: [63, 232, 76, 95, 220, 155, 5, 96, 133, 248, 37, 142, 29, 122, 206, 225, 213, 15, 200, 16, 194, 131, 51, 195, 100, 79, 80, 82, 70, 189, 93, 41], topo: 3, why: "authorized" }
+    replay summary: {"revoked_cred": 1}
+    audit  summary: {"authorized": 1, "revoked_cred": 1}
+    Error: audit decisions diverge
+    exit=1
+--- decision events for checkpointed write W1 in the audit chain (audit-export):
+    total audit entries: 4
+          1 "AppliedOp"
+          2 "Checkpoint"
+          1 "SkippedOp"

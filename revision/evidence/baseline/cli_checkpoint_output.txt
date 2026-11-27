@@ -1,0 +1,30 @@
+== K1
+   appended prefix ops: 4
+   checkpoint-create -> id 1  (exit 0)
+   latest: 1 @ topo_idx=4
+   appended late ops: 1
+   replay-from-store --from-checkpoint exit=0
+   replay-from-store (full) exit=0
+   inc : digest=3811b508062be726bb0f5a616c93b011c9ed7822efb75eac4388d6332d973768  "elems":[{"key":"A","value":"41"},{"key":"B","value":"42"}]
+   full: digest=3811b508062be726bb0f5a616c93b011c9ed7822efb75eac4388d6332d973768  "elems":[{"key":"A","value":"41"},{"key":"B","value":"42"}]
+   => incremental == full
+== K2
+   appended prefix ops: 4
+   checkpoint-create -> id 1  (exit 0)
+   latest: 1 @ topo_idx=4
+   appended late ops: 1
+   replay-from-store --from-checkpoint exit=0
+   replay-from-store (full) exit=0
+   inc : digest=c93319972b05b10760f657cdb0bc2dbc3226ced4965d31097bd648e33a615ec9  "elems":[{"key":"A","value":"41"}]
+   full: digest=cea47336b5aad078cbc0a2c8ffb6449753734f690d0f1b8974a262d8dcb793fa  
+   => MISMATCH
+== K3
+   appended prefix ops: 5
+   checkpoint-create -> id 1  (exit 0)
+   latest: 1 @ topo_idx=5
+   appended late ops: 1
+   replay-from-store --from-checkpoint exit=0
+   replay-from-store (full) exit=0
+   inc : digest=9990758c0dbcac82196ed2685ce4553f324ea740030ae283f1806c02ae57e773  "elems":[{"key":"A","value":"41"},{"key":"B","value":"42"}]
+   full: digest=c88e7827e165f716b492f01707011f2c9d2a4c5111f626ae9bbac2147cfe5f0f  "elems":[{"key":"A","value":"41"},{"key":"B","value":"42"},{"key":"Z","value":"5a"}]
+   => MISMATCH
