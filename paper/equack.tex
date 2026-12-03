@@ -623,58 +623,8 @@ After reconciliation, each replica rebuilds the shared state by replay (Figure~\
 
 \begin{figure*}[!t]
 \centering
-\begin{tikzpicture}[x=1mm, y=1mm, font=\sffamily\footnotesize,
-  ev/.append style={font=\sffamily\footnotesize, minimum width=8mm, minimum height=5.5mm},
-  rpT/.style={ev, draw=diagtrust, fill=diagtrust!12},
-  rpst/.style={draw=black!60, fill=black!7, minimum height=5.5mm, inner sep=1.5pt,
-               font=\sffamily\footnotesize},
-  rppanel/.style={draw=black!35, rounded corners=3pt, inner sep=2.2mm},
-  rpttl/.style={font=\sffamily\footnotesize\bfseries},
-  rppay/.style={font=\sffamily\scriptsize, text=black!65},
-  rptag/.style={font=\sffamily\scriptsize, align=center, inner sep=1pt},
-  rpflow/.style={-{Latex[length=2.4mm,width=2mm]}, line width=1.1pt, draw=blue!60!black},
-  rpnext/.style={-{Latex[length=1.5mm,width=1.3mm]}, line width=0.6pt, draw=blue!60!black},
-  rpuse/.style={-{Stealth[length=1.7mm]}, densely dashed, line width=0.6pt, draw=black!60},
-]
-% Merged history: W1 is an earlier update that R1 has seen; W2 is Device B's update.
-\node[rpT] (hI)  at (0,0)   {I1};
-\node[evC] (hC)  at (11,0)  {C1};
-\node[evG] (hG)  at (22,0)  {G1};
-\node[evW] (hW1) at (33,0)  {W1};
-\node[evR] (hR)  at (44,0)  {R1};
-\node[evW] (hW2) at (33,-9) {W2};
-\foreach \c/\p in {hC/hI, hG/hC, hW1/hG, hR/hW1, hW2/hG} \draw[parent] (\c) -- (\p);
-\node[rppay, above=0.5mm of hW1] (pay1) {param := 5};
-\node[rppay, right=1mm of hW2] (pay2) {param := 9 (Device B)};
-\begin{scope}[on background layer]
-  \node[rppanel, fit=(hI)(hR)(hW2)(pay1)(pay2)] (hist) {};
-\end{scope}
-\node[rpttl, anchor=south west] at (hist.north west) {Merged history};
-% Stage 1: evidence, prepared once from the whole history.
-\node[rppanel, draw=black!55, fill=black!3, align=left, anchor=west, inner sep=2mm]
-  (evid) at (77,-2) {\textbf{Evidence from the whole history}\\[0.5mm]
-                      TrustView: C1 is valid\\
-                      G1: accepted, cites C1\\
-                      R1: accepted, overrides G1};
-\draw[rpflow] (hist.east |- evid.west) -- node[above, font=\sffamily\scriptsize]{prepare} (evid.west);
-% Stage 2: replay from the initial state, parents first; grey boxes are states.
-\node[rpst] (s0) at (34,-28)  {initial state};
-\node[rpT] (rI)  at (51,-28)  {I1};
-\node[evC] (rC)  at (62,-28)  {C1};
-\node[evG] (rG)  at (73,-28)  {G1};
-\node[evW] (rW1) at (84,-28)  {W1};
-\node[rpst] (s1) at (98,-28)  {param = 5};
-\node[evW] (rW2) at (112,-28) {W2};
-\node[rpst] (s2) at (126,-28) {param = 5};
-\node[evR] (rR)  at (140,-28) {R1};
-\foreach \a/\b in {s0/rI, rI/rC, rC/rG, rG/rW1, rW1/s1, s1/rW2, rW2/s2, s2/rR} \draw[rpnext] (\a) -- (\b);
-\draw[rpflow] (hist.south -| s0) -- node[right, font=\sffamily\scriptsize]{replay, parents first} (s0.north);
-\node[rptag, text=diagdata, below=1.2mm of rW1] {$\checkmark$ apply\\R1 has seen W1};
-\node[rptag, text=diagrevoke, below=1.2mm of rW2] {$\times$ skip, stays in log\\R1 has not seen W2};
-\draw[rpuse] (evid.south -| rW1) -- (rW1.north);
-\draw[rpuse] (evid.south -| rW2) -- (rW2.north);
-\end{tikzpicture}
-\caption{Replay rebuilds the state from evidence that includes the revocation. G1 is the operator's grant and R1 its revocation; W2 is Device~B's update. R1 has seen W1, so W1 applies. W2 is skipped under G1 although replay visits it before R1, and it stays in the log. Both writes pass the other checks, and no other grant covers W2. Blue arrows show the two stages and the processing order; grey boxes are states.}
+\includegraphics[width=\textwidth]{diagrams/graphical-abstract.drawio.pdf}
+\caption{Replay rebuilds the state from evidence that includes the revocation. G1 is the operator's grant and R1 its revocation; W2 is Device~B's update. R1 has seen W1, so W1 applies. W2 is skipped under G1 although replay visits it before R1, and it stays in the log. Both writes pass the other checks. The two replicas reach this state from the same merged history, configuration, initial state, and replay rules. Arrows within a history point to parents; the table lists the replay order.}
 \label{fig:replay}
 \end{figure*}
 
@@ -760,7 +710,7 @@ Each vector in Table~\ref{tab:attack-vectors}, except four residual risks that f
 
 To show what the causal rule changes, the traces also evaluate an \emph{order-based variant} of the gate, which serves only as an experimental control. In this variant a grant opens and a revocation closes access at their positions in the replay order, so the replay order, and with it the authors' timestamps, decides concurrent cases. It is the rule of an earlier version of our prototype; we do not use it to represent ECAC or any other system.
 
-All evidence comes from one source revision, identified by a digest over the sources, tests, and measurement scripts, except two results from earlier prototype versions: the order-based variant's partition run (Section~\ref{subsec:partition}) and the storage size (Section~\ref{subsec:performance}). The artifact, the repository named in the data availability statement, maps each row of Table~\ref{tab:attack-vectors} to its tests. All traces passed. \fillin{which parts} of the prototype code, tests and experiment scripts were written or modified with \fillin{tool, developer, model/version}; \fillin{how and by whom the changes were reviewed}.
+All evidence comes from one source revision, identified by a digest over the sources, tests, and measurement scripts, except one result from an earlier prototype version: the order-based variant's partition run (Section~\ref{subsec:partition}). The artifact, the repository named in the data availability statement, maps each row of Table~\ref{tab:attack-vectors} to its tests. All traces passed. \fillin{which parts} of the prototype code, tests and experiment scripts were written or modified with \fillin{tool, developer, model/version}; \fillin{how and by whom the changes were reviewed}.
 
 \subsection{Timestamps and Parents}\label{subsec:ordering-attacks}
 
@@ -834,34 +784,28 @@ Offline decisions stay provisional until the revocation evidence arrives, whethe
 \end{itemize}
 Mapped to STRIDE, the vectors cover spoofing (forged authors and issuers), tampering (events and audit records), repudiation (audit runs), denial of service (unauthorized revocations, flooding), and elevation of privilege (self-grants, backdating, re-grants). Information disclosure is outside our claims: every replica can read event structure, timestamps, and author keys. The repository also contains experimental encryption code, which lies outside the analyzed system.
 
-\subsection{Cost of the Defenses}\label{subsec:performance}
+\subsection{Replay and Audit Costs}\label{subsec:performance}
 
-All measurements ran on one laptop: a 13th Gen Intel Core i7-1355U (10 cores, 12 threads), 31\,GiB of memory, and Linux 7.0 (x86\_64). We used Rust 1.85 in release mode. CPU frequency was not fixed (governor \textit{powersave}, turbo enabled), so timings are indicative only.
+Every reconciliation replays the whole history and keeps its event graph in memory. For every event, replay also records the accepted grants that it has seen and the accepted REVOKEs that have seen it, so this evidence grows with both the history and the number of grants and REVOKEs. Concurrent writes to one field can also require repeated ancestor searches. Each audited run records a decision for every write in the history, so audit storage grows with both the history and how often replicas record.
 
-\paragraph*{\textbf{\textit{Replay with access checks}}}
-The two-issuer workload uses the configuration of Table~\ref{tab:stakeholders}, eight writing subjects, and 23 control events. An independent oracle, the workload generator, derives every expected decision from the construction of the workload under the rules of Section~\ref{sec:ecac-model}, not from replay output. Of every 16 writes, 9 apply and 7 (43.75\%) are skipped. Two lie outside their credential's scope, two rely on a credential that its issuer's status list revokes, two rely on a GRANT by a key without the grant right, and one has seen a REVOKE for the tags $\{\textit{hv}\}$, which also ends that subject's \textit{mech} access because its credential's scope is $\{\textit{hv},\textit{mech}\}$. A second REVOKE comes from a key without the revoke right and is ignored. In the \emph{chain} shape, all events form one sequence; in the \emph{branches} shape, each subject writes on its own branch after a common setup. Most writes go to register fields that only their author writes, but four subjects also write one shared register field: the subject whose writes lie outside its scope writes only that field, and three others write it at every fourth write. Replay with checks skips two of these four writers: that subject, and the subject whose GRANT comes from a key without the grant right. A DATA-only variant, unchecked replay, omits the control events and applies every write in legacy mode (Section~\ref{subsec:replay}).
-
-Each case ran in a fresh process with one untimed warm-up and five timed trials. The timer covers one full replay of an in-memory DAG: ordering, TrustView assembly, credential verification, the grant and revocation passes, the gate, CRDT application, and state hashing. Every decision matched the oracle in every case, and all trials of a case produced the same state and decision digests.
+All timings come from one laptop (Intel Core i7-1355U, 31\,GiB of memory, Linux 7.0, Rust 1.85 in release mode) without a fixed CPU frequency, so they are indicative only. Each case ran in a fresh process after one untimed warm-up. The synthetic two-issuer workload uses the configuration of Table~\ref{tab:stakeholders} and 23 control events. Replay skips 7 of every 16 writes, and every decision matched an expectation derived from the workload's construction. In the \emph{chain} shape, all events form one sequence; in the \emph{branches} shape, each of eight subjects writes on its own branch after a common setup.
 
 \begin{table}[!htb]
 \centering
 \footnotesize
-\caption{Replay of the two-issuer workload (median of 5 trials, ms). Shape: \emph{chain}, one sequence of events; \emph{branches}, one branch per subject after a common setup. DATA-only: the same writes without control events. Ratio: with checks / DATA-only; replay with checks skips 7 of every 16 writes by design, so the ratio does not isolate the cost of the checks. Single writer: a chain of the same size by one author without control events, measured only as a chain (---).}
+\caption{Median time of full replay with access checks (five trials, ms).}
 \label{tab:enforced-replay}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}rlrrrr@{}}
+\begin{tabular}{@{}rrr@{}}
 \toprule
-\textbf{Writes} & \textbf{Shape} & \textbf{With checks} & \textbf{DATA-only} & \textbf{Ratio} & \textbf{Single writer} \\
+\textbf{Writes} & \textbf{Chain} & \textbf{Branches} \\
 \midrule
-10{,}000 & chain & 372 & 393 & 0.95 & 347 \\
-100{,}000 & chain & 3{,}695 & 3{,}732 & 0.99 & 3{,}506 \\
-10{,}000 & branches & 390 & 706 & 0.55 & --- \\
-100{,}000 & branches & 8{,}168 & 55{,}538 & 0.15 & --- \\
+10{,}000 & 372 & 390 \\
+100{,}000 & 3{,}695 & 8{,}168 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:enforced-replay} gives the results. Chain replay with checks took about 36.9\,$\mu$s per event at 100{,}000 writes: 1--5\% less than DATA-only replay and 5--7\% more than the single-writer chain. This comparison does not isolate the cost of the checks, because replay with checks also skips CRDT application for 43.75\% of the writes. On branches, both variants grew superlinearly: ten times as many writes took 21 times as long with checks and 79 times as long without them. This growth is consistent with the code's unmemoized ancestor searches for concurrent writes to the shared register field. Without checks, four authors write that field concurrently; with checks, two do. We did not profile these costs separately. The coefficient of variation was at most 0.7\%, and no sample was discarded. Peak memory during replay with checks at 100{,}000 writes was 175\,MiB, including the decoded log and DAG.
+In Table~\ref{tab:enforced-replay}, going from 10{,}000 to 100{,}000 writes multiplied the time by 10 on the chain but by 21 on branches. This growth is consistent with the code's unmemoized ancestor searches for concurrent writes to a shared field, which we did not profile separately. Peak memory at 100{,}000 writes, including the decoded log and its graph, was about 175\,MiB in both shapes.
 
 \begin{table*}[!t]
 \centering
@@ -912,11 +856,7 @@ Matrix (room version~2)~\cite{matrix_stateresv2} &
 \end{tabular}
 \end{table*}
 
-\paragraph*{\textbf{\textit{Persistent audit}}}
-The audit workload is a chain of the two-issuer workload with 1{,}024 writes: 576 apply and 448 are skipped. We alternated five fresh processes without audit and five with a persistent audit log. Each audited run used a new directory and the store's audit writer, which synchronizes each record to disk and rewrites its index; an append error fails the run. Each run wrote 1{,}027 records (RunStart, 1{,}024 decisions, Checkpoint, RunEnd) in 433{,}179 bytes. Median replay time rose from 38.6 to 902.1\,ms, about 23 times as long. In this configuration, audited replay therefore took about 0.84\,ms and 422 bytes more per record. The added time includes signing, synchronization, and index rewriting, which we did not time separately. After timing, the chain verified, the record count matched, and replay-based verification reported the run as verified. Because each run records the whole history, audit storage grows with every run.
-
-\paragraph*{\textbf{\textit{Storage}}}
-The CBOR log needs about 434 bytes per event, measured on an earlier prototype version with the same event encoding. Replay keeps the whole DAG in memory.
+Persistent auditing raised the median replay time of a 1{,}024-write chain from 38.6 to 902.1\,ms (five runs each), and each audited run wrote 1{,}027 records, about 423\,KiB. The tested audit writer synchronizes each record to disk and rewrites its index; we did not time signing, synchronization, and index rewriting separately. The artifact~\cite{equackcore2026} also holds the workload generator, further timings, and the raw results.
 
 \section{Related Work}\label{sec:related}
 
@@ -951,7 +891,7 @@ Replicas can check issuer keys and credential status locally because the log car
 These choices lead to three lessons. First, a security analysis of replicated access control should treat the replay order as attacker-influenced. Any decision that depends on it needs either a causal criterion or a trusted signer. In \equack{}, only trust evidence, which configured keys alone can publish, depends on the replay order, and only when configured keys publish conflicting evidence. Which of the conflicting events wins can then depend on any author's timestamps, so a trusted signer limits this dependence to conflicts that it creates but does not remove it. Credential windows depend instead on the untrusted timestamp of the write itself. Second, evidence that arrives after a checkpoint can change decisions for events that precede the checkpoint in the replay order, so replaying only the events after that checkpoint is insufficient. Third, an audit run identifies its input context, so verification can distinguish changed evidence from disagreement about the same evidence. It cannot recover an earlier evidence view that was not retained.
 
 \paragraph*{\textbf{\textit{Limitations}}}
-The measurements use one x86\_64 laptop without a fixed CPU frequency, and the partition experiment simulates transport in one process. All workloads are synthetic; the two-issuer workload has 23 control events, one static role/tag table, and two shapes. Its ratios compare variants of \equack{}, not other systems; Table~\ref{tab:closest-systems} compares systems from their primary sources, without benchmarks. The attack traces and random histories cover many cases but do not replace a model checker, and the proof arguments are not mechanically verified. Credential validation omits JSON-LD processing, which interprets W3C credentials as linked data, and selective disclosure of individual claims, and gossip uses basic flooding. Production traces and other platforms remain untested.
+The measurements use one x86\_64 laptop without a fixed CPU frequency, and the partition experiment simulates transport in one process. All workloads are synthetic; the two-issuer workload has 23 control events, one static role/tag table, and two shapes. We measured only \equack{}; Table~\ref{tab:closest-systems} compares other systems from their primary sources, without benchmarks. The attack traces and random histories cover many cases but do not replace a model checker, and the proof arguments are not mechanically verified. Credential validation omits JSON-LD processing, which interprets W3C credentials as linked data, and selective disclosure of individual claims, and gossip uses basic flooding. Production traces and other platforms remain untested.
 
 \section{Conclusion}
 \label{sec:conclusion}
