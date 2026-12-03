@@ -1,0 +1,107 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Offline maintenance authorization" id="JHyOPSOSIrZTCU1ZExcM">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="940" pageHeight="750" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="figureTitle" parent="1" vertex="1" value="Offline authorization during industrial maintenance" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#172334;align=center;verticalAlign=middle;fontSize=23;fontStyle=1;">
+          <mxGeometry as="geometry" x="26" y="13" width="888" height="30" />
+        </mxCell>
+        <mxCell id="settingPanel" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=15;html=1;fillColor=#F9FAFC;strokeColor=#CFD8E4;pointerEvents=0;" connectable="0">
+          <mxGeometry as="geometry" x="24" y="56" width="892" height="215" />
+        </mxCell>
+        <mxCell id="settingHeading" parent="1" vertex="1" value="1. Who does what at the site?" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#172334;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;">
+          <mxGeometry as="geometry" x="40" y="61" width="850" height="30" />
+        </mxCell>
+        <mxCell id="manufacturer" parent="1" vertex="1" value="&lt;b&gt;Manufacturer&lt;/b&gt;&lt;br&gt;Certifies maintenance qualifications" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#FFFFFF;strokeColor=#9EADBF;">
+          <mxGeometry as="geometry" x="44" y="104" width="244" height="59" />
+        </mxCell>
+        <mxCell id="contractor" parent="1" vertex="1" value="&lt;b&gt;Service contractor&lt;/b&gt;&lt;br&gt;Sends an engineer to the site" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#FFFFFF;strokeColor=#9EADBF;">
+          <mxGeometry as="geometry" x="348" y="104" width="244" height="59" />
+        </mxCell>
+        <mxCell id="siteOperator" parent="1" vertex="1" value="&lt;b&gt;Site operator&lt;/b&gt;&lt;br&gt;Grants and revokes equipment access" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#F4F1FA;strokeColor=#9D89BF;">
+          <mxGeometry as="geometry" x="652" y="104" width="244" height="59" />
+        </mxCell>
+        <mxCell id="engineer" parent="1" vertex="1" value="&lt;b&gt;Maintenance engineer&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#EEF5FF;strokeColor=#7594B6;">
+          <mxGeometry as="geometry" x="346" y="218" width="248" height="39" />
+        </mxCell>
+        <mxCell id="credential" parent="1" edge="1" source="manufacturer" target="engineer" value="Qualification credential" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#54687C;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#54687C;labelBackgroundColor=#F9FAFC;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0.33">
+            <mxPoint as="offset" x="0" y="-12" />
+            <Array as="points">
+              <mxPoint x="166" y="237.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="employment" parent="1" edge="1" source="contractor" target="engineer" value="Employs" style="rounded=0;html=1;strokeWidth=1.5;strokeColor=#54687C;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#54687C;labelBackgroundColor=#F9FAFC;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="grant" parent="1" edge="1" source="siteOperator" target="engineer" value="Access grant" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#65547F;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#65547F;labelBackgroundColor=#F9FAFC;exitX=0.5;exitY=1;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0.33">
+            <mxPoint as="offset" x="0" y="-12" />
+            <Array as="points">
+              <mxPoint x="774" y="237.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="disconnectionPanel" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=15;html=1;fillColor=#F9FAFC;strokeColor=#CFD8E4;pointerEvents=0;" connectable="0">
+          <mxGeometry as="geometry" x="24" y="287" width="892" height="320" />
+        </mxCell>
+        <mxCell id="disconnectionHeading" parent="1" vertex="1" value="2. Access is withdrawn during a disconnection" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#172334;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;">
+          <mxGeometry as="geometry" x="40" y="292" width="850" height="30" />
+        </mxCell>
+        <mxCell id="initialGrant" parent="1" vertex="1" value="Both devices initially hold the site operator’s grant." style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#172334;align=center;verticalAlign=middle;fontSize=14;fontStyle=0;">
+          <mxGeometry as="geometry" x="44" y="327" width="850" height="30" />
+        </mxCell>
+        <mxCell id="revocation" parent="1" vertex="1" value="&lt;b&gt;Site operator revokes access&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#F4F1FA;strokeColor=#9D89BF;">
+          <mxGeometry as="geometry" x="330" y="369" width="280" height="43" />
+        </mxCell>
+        <mxCell id="deviceA" parent="1" vertex="1" value="&lt;b&gt;Device A&lt;/b&gt;&lt;br&gt;Connected to the operator&lt;br&gt;&lt;b&gt;Rejects the update&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#F9F1F1;strokeColor=#B28181;">
+          <mxGeometry as="geometry" x="44" y="492" width="260" height="100" />
+        </mxCell>
+        <mxCell id="deviceB" parent="1" vertex="1" value="&lt;b&gt;Device B&lt;/b&gt;&lt;br&gt;Disconnected from the operator&lt;br&gt;Still holds the earlier grant&lt;br&gt;&lt;b&gt;Applies the update provisionally&lt;/b&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#FFF8EC;strokeColor=#B29159;">
+          <mxGeometry as="geometry" x="636" y="492" width="260" height="100" />
+        </mxCell>
+        <mxCell id="maintenanceRequest" parent="1" vertex="1" value="&lt;b&gt;Engineer requests&lt;/b&gt;&lt;br&gt;parameter updates" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#EEF5FF;strokeColor=#7594B6;">
+          <mxGeometry as="geometry" x="356" y="514" width="228" height="56" />
+        </mxCell>
+        <mxCell id="receivedRevocation" parent="1" edge="1" source="revocation" target="deviceA" value="Revocation received" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#65547F;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#65547F;labelBackgroundColor=#F9FAFC;exitX=0.28;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <mxPoint as="offset" x="0" y="-12" />
+            <Array as="points">
+              <mxPoint x="408.4" y="452" />
+              <mxPoint x="174" y="452" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="missedRevocation" parent="1" edge="1" source="revocation" target="deviceB" value="Revocation does not arrive" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#8F5252;endArrow=none;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#8F5252;labelBackgroundColor=#F9FAFC;dashed=1;dashPattern=5 4;exitX=0.72;exitY=1;exitPerimeter=1;entryX=0.5;entryY=0;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <mxPoint as="offset" x="0" y="-12" />
+            <Array as="points">
+              <mxPoint x="531.6" y="452" />
+              <mxPoint x="766" y="452" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="requestAtA" parent="1" edge="1" source="maintenanceRequest" target="deviceA" value="" style="rounded=0;html=1;strokeWidth=1.5;strokeColor=#54687C;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#54687C;labelBackgroundColor=#F9FAFC;exitX=0;exitY=0.5;exitPerimeter=1;entryX=1;entryY=0.5;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="requestAtB" parent="1" edge="1" source="maintenanceRequest" target="deviceB" value="Local link" style="rounded=0;html=1;strokeWidth=1.5;strokeColor=#54687C;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#54687C;labelBackgroundColor=#F9FAFC;exitX=1;exitY=0.5;exitPerimeter=1;entryX=0;entryY=0.5;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <mxPoint as="offset" x="0" y="-13" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="reconnection" parent="1" vertex="1" value="&lt;b&gt;3. After reconnection&lt;/b&gt;&lt;br&gt;Which updates should affect the shared digital state,&lt;br&gt;and what evidence supports that decision?" style="rounded=1;absoluteArcSize=1;arcSize=12;html=1;whiteSpace=wrap;spacing=8;verticalAlign=middle;align=center;fontSize=14;fontFamily=Helvetica;fontColor=#172334;fillColor=#EEF5FF;strokeColor=#839DBE;">
+          <mxGeometry as="geometry" x="44" y="642" width="852" height="77" />
+        </mxCell>
+        <mxCell id="reconnectA" parent="1" edge="1" source="deviceA" target="reconnection" value="" style="rounded=0;html=1;strokeWidth=1.5;strokeColor=#54687C;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#54687C;labelBackgroundColor=#F9FAFC;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.15258215962441316;entryY=0;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="reconnectB" parent="1" edge="1" source="deviceB" target="reconnection" value="" style="rounded=0;html=1;strokeWidth=1.5;strokeColor=#54687C;endArrow=blockThin;endFill=1;fontFamily=Helvetica;fontSize=12;fontColor=#54687C;labelBackgroundColor=#F9FAFC;exitX=0.5;exitY=1;exitPerimeter=1;entryX=0.8474178403755869;entryY=0;entryPerimeter=1;">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
