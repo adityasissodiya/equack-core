@@ -50,6 +50,8 @@ cargo test --workspace --locked
 
 ### 📊 Reproduce Paper Artifacts
 
+**EQuack paper (JISA version).** The tests, run outputs and source manifest behind the paper's threat analysis (Section 4) are in `revision_jisa/`. [`revision_jisa/EVIDENCE_MAP.md`](revision_jisa/EVIDENCE_MAP.md) maps each row of Table 2 and each claim of Section 4 to its test and output file. The scripts below belong to an older evaluation pipeline and did not produce that evidence.
+
 The canonical reproduction script builds the workspace, runs all benchmark scenarios, generates audit and trust artifacts, computes SHA-256 hashes, and bundles a deterministic tarball:
 
 ```bash
