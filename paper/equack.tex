@@ -187,7 +187,7 @@
             
 
 \begin{abstract}
-In a multi-stakeholder system, several independent organizations manage a shared resource and contribute to decisions about who may access it. For example, an equipment manufacturer may certify an engineer while a site operator grants access to a machine. When devices work offline, they may act on different or outdated authorization information. After reconnection, the organizations must agree on which updates remain authorized and be able to check the basis for those decisions.
+In a multi-stakeholder system, several independent organizations manage a shared resource and contribute to decisions about who may access it. For example, an equipment manufacturer may certify an engineer while a site operator grants access to equipment settings. When devices work offline, they may act on different or outdated authorization information. After reconnection, the organizations must agree on which updates remain authorized and be able to check the basis for those decisions.
 
 We present EQuack, a design for reconciling authorization in this setting. It combines credentials from multiple issuers with signed histories of updates and permission changes. A shared configuration identifies who may grant access, revoke it or publish issuer evidence. Replicas exchange their histories and reconstruct the authorized state through deterministic replay. The revocation rule uses signed causal dependencies between events to prevent backdating from defeating permission withdrawal. Signed audit records tie decisions to the history and configuration used to produce them.
 
@@ -209,7 +209,7 @@ Tamper-Evident Auditing
 
 A \emph{multi-stakeholder system} is a system in which several independent organizations share resources while retaining distinct responsibilities and decision-making authority. Access to a shared resource may therefore depend on credentials and permissions supplied by different organizations. Such arrangements arise in industrial Internet of Things deployments~\cite{MISTRY2020106382,liu2020fabriciot}, healthcare data sharing~\cite{HASSELGREN2020104040}, and cross-organizational data spaces~\cite{10.1145/3511899,DU2024101878}.
 
-A service contractor sends an engineer to maintain equipment at a factory. The manufacturer issues a credential certifying that the engineer is qualified to service its equipment. The site operator uses that credential to grant the engineer temporary access to specific machines. The engineer changes equipment settings through factory devices that operate on a restricted network and may go for days without reliable connectivity~\cite{9551736,s23208535}.
+A service contractor sends an engineer to maintain equipment at a factory. The manufacturer issues a credential certifying that the engineer is qualified to service its equipment. The site operator uses that credential to grant the engineer temporary access to equipment settings within the credential's scope. The engineer changes equipment settings through factory devices that operate on a restricted network and may go for days without reliable connectivity~\cite{9551736,s23208535}.
 
 When the site operator revokes the engineer's access, Device~A receives the revocation while Device~B remains disconnected from the operator. The engineer then requests an update at each device. Device~A rejects the request, while Device~B applies the update provisionally under the earlier grant (Figure~\ref{fig:offline-enforcement-problem}). After reconnection, the organizations need to agree on which updates should affect the shared digital state and what evidence supports those decisions.
 
@@ -283,24 +283,37 @@ updates. We call an update a \emph{write}.
 
 In the factory example, the shared data includes device parameters.
 Each parameter is a data field. Fields have labels, called \emph{tags},
-that group them for access control. For example, a field may carry the
-tag \textit{mech}.
+that group them for access control. A field can carry several tags.
 
-The manufacturer can give an engineer a signed credential.
+The service contractor sends the engineer to the factory for a
+maintenance shift. For this shift, the manufacturer issues C1, a signed
+qualification credential for the engineer's public key.
 The manufacturer is the \emph{issuer}, and the engineer is the
-\emph{subject}. The credential describes the permissions available
-to that engineer. For example, the credential may assign the \textit{editor} role, which
-permits data updates. Its \emph{scope} may restrict those updates to
-fields tagged \textit{mech}. It also has a \emph{credential window},
-specified by a start date and an expiry date.
+\emph{subject}. C1 describes the permissions available to the engineer.
+It assigns the \textit{editor} role, which permits setting a field.
+Its \emph{scope} is the tag set $\{\textit{mech}\}$. A
+\emph{credential window} runs from a start time to an expiry time; C1's
+window covers the shift. A write falls inside this window only if the
+physical time recorded in the write's timestamp lies within the shift.
+The write's author chooses that timestamp, so the window
+limits the recorded time, not the actual time of the write
+(Section~\ref{subsec:policy}).
 
-The credential alone does not grant access. An authorized administrator,
-such as the site operator, must issue a grant using that credential.
-The engineer's writes must then satisfy the credential's restrictions
-and the grant-and-revocation rules.
+The credential alone does not grant access. An authorized administrator
+must issue a grant using that credential. In the example, the site
+operator issues the grant G1, which cites C1. The engineer's writes
+must then satisfy C1's restrictions and the grant-and-revocation rules.
 
-The prototype~\cite{equackcore2026} uses fixed tables to associate roles with actions and
-fields with tags. Every replica uses the same tables.
+A field is in scope if it shares at least one tag with the credential's
+scope. A device parameter tagged $\{\textit{mech},\textit{hv}\}$ is in
+scope, because one tag matches. A separate field tagged
+$\{\textit{hv},\textit{confidential}\}$ is outside the scope. If the
+other authorization checks pass (Section~\ref{subsec:policy}), the
+engineer's write to the parameter takes effect under G1, and a write to
+the other field does not.
+
+This example uses the prototype's fixed role and tag
+tables~\cite{equackcore2026}. Every replica uses the same tables.
 
 Issuing a credential and granting access are separate decisions.
 A credential becomes usable for access only through a grant issued by
@@ -508,7 +521,7 @@ the same events and use the same configuration compute the same result.
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\columnwidth,height=0.55\textheight,keepaspectratio]{diagrams/gossip-sync.drawio.pdf}
-\caption{Finding and fetching missing events. Top: the replicas on Devices A--C and the operator's replica hold different parts of the log (I1 trust evidence, C1 a credential, G1 a grant, R1 a revocation, W1 and W2 writes); arrows inside a replica point from an event to its parent, and dashed arrows are gossip messages that advertise the newest events (heads) or event identifiers (op IDs). Device~C's replica holds only I1 and C1; the box marked ``?'' stands for the later events it lacks, G1, W1, R1, and W2.} 
+\caption{Finding and fetching missing events. Top: the replicas on Devices A--C and the operator's replica hold different parts of the log (I1 trust evidence, C1 a credential, G1 a grant, R1 a revocation, W1 and W2 writes); arrows inside a replica point from an event to its parent, and dashed arrows are gossip messages that advertise the newest events (heads) or event identifiers (op IDs). Device~C's replica holds only I1 and C1; the box marked ``?'' stands for the later events it lacks, G1, W1, R1, and W2. The local histories show different points in delivery: Device~A's history is shown before it receives R1.} 
 %Bottom: anti-entropy compares inventories (the identifiers of the events each replica holds), requests the missing events with their parents, and verifies them; staging holds an event until its parents arrive, and activation admits it to replay. These steps decide when a replica can use an event, not the replay result.
 \label{fig:gossip-sync}
 \end{figure}
@@ -559,7 +572,11 @@ The prototype encodes a credential as a JSON Web Token in the style of the W3C V
 
 Replay denies every write by default. A write changes the shared data only if a grant \emph{covers} it, as defined below. A grant is a GRANT event that cites a credential. Replay accepts a GRANT only if its author holds the grant right for the issuer of the cited credential (Table~\ref{tab:stakeholders}). In the example, the site operator's grant G1 cites the engineer's credential from the manufacturer.
 
-The operator withdraws access with a REVOKE event, which names a subject, a role, and a set of tags. Replay accepts a REVOKE only if its author holds the revoke right; in the example, only the operator does. An accepted REVOKE \emph{overrides} every grant for that subject and role whose credential scope shares a tag with the REVOKE, unless the grant has seen the REVOKE. This holds for grants of every issuer and for the grant's whole scope, so a REVOKE can also end access to tags that it does not name. In the example, the operator's REVOKE R1 withdraws the engineer's access.
+The operator withdraws access with a REVOKE event, which names a subject, a role, and a set of tags. Replay accepts a REVOKE only if its author holds the revoke right; in the example, only the operator does. An accepted REVOKE \emph{overrides} every grant for that subject and role whose credential scope shares a tag with the REVOKE, unless the grant has seen the REVOKE. This holds for grants of every issuer and for the grant's whole scope, so a REVOKE can also end access to tags that it does not name.
+In the example, the operator's REVOKE R1 names the engineer, the
+\textit{editor} role, and the tag \textit{mech}. R1 overrides G1
+because the subject and role match, the scopes share the
+\textit{mech} tag, and G1 has not seen R1.
 
 To cover a write, one accepted grant must cite a valid credential whose subject is the write's author, and that same grant must satisfy all five conditions:
 \begin{enumerate}
@@ -575,7 +592,7 @@ The \emph{permission epoch} of a grant is the set of events that have seen the g
 
 Condition~1 relates the write to the grant by the has-seen relation, not by time. A write that its author made before the grant reached the author's device is denied, whatever timestamps the two carry. Condition~4 is the only condition that reads a timestamp, and the write's author chooses that timestamp. A subject can therefore backdate a write made after expiry into the credential window. The end of this subsection returns to this gap.
 
-Replay skips Device~B's update W2 (Figure~\ref{fig:offline-enforcement-problem}) because R1 overrides G1 without having seen W2 and no other grant covers the update. An earlier timestamp would not help W2 pass condition~5 under G1 because R1's signed parent links fix which events it has seen. W1 is a separate, earlier write that reached the operator before it revoked. R1 has seen W1, so W1 keeps its effect (Figure~\ref{fig:permission-epoch}).
+Replay skips Device~B's update W2 (Figure~\ref{fig:offline-enforcement-problem}) because R1 overrides G1 without having seen W2 and no other grant covers the update. An earlier timestamp would not help W2 pass condition~5 under G1 because R1's signed parent links fix which events it has seen. W1 is a separate, earlier write that reached the operator before it revoked. R1 has seen W1, so W1 keeps its effect (Figure~\ref{fig:permission-epoch}). Both writes set the in-scope device parameter of Section~\ref{subsec:system-model} and meet conditions 1--4 under G1, so only condition~5 tells them apart.
 
 The REVOKE thus removes every write under G1 that it has not seen, including honest writes that are concurrent with it. We call this \emph{strong removal}. It is deliberate: a write that the REVOKE has not seen may come from a compromised key. ECAC's prioritized revocations~\cite{jacob2024eventuallyac} and p2panda-auth's default resolver~\cite{p2panda_auth2025} make the same choice. An operator who synchronizes before revoking keeps the writes it has received, because the REVOKE then has seen them (Section~\ref{sec:discussion}).
 
