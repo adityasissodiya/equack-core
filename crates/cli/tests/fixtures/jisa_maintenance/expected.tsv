@@ -1,0 +1,37 @@
+# Handwritten expectation, frozen on 2026-12-08 before the first run of
+# crates/core/tests/jisa_maintenance.rs. Rules equack-replay-v4, Table 1 rights.
+# Not generated: the test reads this file and compares observed decisions to it.
+# Columns: history, write, decision, reason label. A write that is absent from a
+# history has no row.
+#
+# The first four histories are the brief's frozen table (W1, W2, W4, Wc).
+# "figure6" (G2 concurrent with R1, plus W3) is an addition that backs Figure 6.
+# "common+R1+G2+W3" (the concurrent re-grant without G3) was added on 2026-12-08
+# after the first run of the rows above and before its own first run.
+#
+# Reasons: a write whose only grants are overridden by a REVOKE that has not seen
+# it gets revoked_cred; a write whose credential the status list marks revoked has
+# no accepted grant at all and gets deny_wins.
+#history	write	decision	reason
+common	W1	APPLY	authorized
+common	W2	APPLY	authorized
+common	Wc	APPLY	authorized
+common+R1	W1	APPLY	authorized
+common+R1	W2	SKIP	revoked_cred
+common+R1	Wc	APPLY	authorized
+common+R1+G3+W4	W1	APPLY	authorized
+common+R1+G3+W4	W2	SKIP	revoked_cred
+common+R1+G3+W4	W4	APPLY	authorized
+common+R1+G3+W4	Wc	APPLY	authorized
+common+status	W1	SKIP	deny_wins
+common+status	W2	SKIP	deny_wins
+common+status	Wc	APPLY	authorized
+figure6	W1	APPLY	authorized
+figure6	W2	SKIP	revoked_cred
+figure6	W3	SKIP	revoked_cred
+figure6	W4	APPLY	authorized
+figure6	Wc	APPLY	authorized
+common+R1+G2+W3	W1	APPLY	authorized
+common+R1+G2+W3	W2	SKIP	revoked_cred
+common+R1+G2+W3	W3	SKIP	revoked_cred
+common+R1+G2+W3	Wc	APPLY	authorized

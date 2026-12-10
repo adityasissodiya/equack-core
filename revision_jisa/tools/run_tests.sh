@@ -15,6 +15,12 @@
 #             profile, including the ignored 500-history run, with output)
 #             and the regression traces (fgcs_regressions, with output)
 #   jisa      full + attacks (the final JISA run)
+#   maintenance  round-2 review: the existing tests the implementation brief
+#             names, then the two-issuer maintenance experiment
+#             (jisa_maintenance) and its CLI audit check
+#             (jisa_maintenance_audit), with output; their machine-readable
+#             lines go to maintenance_observed.tsv and
+#             maintenance_audit_observed.tsv
 #
 # Every cargo test command uses --no-fail-fast, so a failing test binary does
 # not hide the results of later binaries. (The Phase 0 baseline run in
@@ -26,7 +32,7 @@
 # the repository. Exit status: 0 only if every command exited 0.
 set -uo pipefail
 
-SUITE="${1:?usage: run_tests.sh <baseline|focused|full|attacks|jisa> <new-output-dir>}"
+SUITE="${1:?usage: run_tests.sh <baseline|focused|full|attacks|jisa|maintenance> <new-output-dir>}"
 OUT="${2:?usage: run_tests.sh <suite> <new-output-dir>}"
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -124,8 +130,26 @@ attacks_suite() {
   grep -h '^EVIDENCE' "$OUT/jisa_attacks.log" > "$OUT/attack_evidence.txt" || true
 }
 
+maintenance_suite() {
+  run attacks_regrant cargo test --no-fail-fast -p ecac-core --test jisa_attacks --locked --offline \
+    concurrent_future_dated_regrant_does_not_reopen -- --exact
+  run attacks_status cargo test --no-fail-fast -p ecac-core --test jisa_attacks --locked --offline \
+    status_revocation_removes_every_write_of_the_credential -- --exact
+  run round2_trust cargo test --no-fail-fast -p ecac-core --test round2_trust --locked --offline
+  run audit_runs_lifecycle cargo test --no-fail-fast -p ecac-store --features audit --test audit_runs \
+    --locked --offline record_verify_merge_stale_rerecord_verify -- --exact
+  run fgcs_cli cargo test --no-fail-fast -p ecac-cli --features audit --test fgcs_cli --locked --offline
+  run jisa_maintenance cargo test --no-fail-fast -p ecac-core --test jisa_maintenance --locked --offline \
+    -- --nocapture --test-threads=1
+  run jisa_maintenance_audit cargo test --no-fail-fast -p ecac-cli --features audit --test jisa_maintenance_audit \
+    --locked --offline -- --nocapture
+  grep -h $'^jisa\t' "$OUT/jisa_maintenance.log" > "$OUT/maintenance_observed.tsv" || true
+  grep -h $'^jisa-audit\t' "$OUT/jisa_maintenance_audit.log" > "$OUT/maintenance_audit_observed.tsv" || true
+}
+
 case "$SUITE" in
   baseline) baseline_suite ;;
+  maintenance) maintenance_suite ;;
   focused) focused_suite ;;
   full) full_suite ;;
   attacks) attacks_suite ;;

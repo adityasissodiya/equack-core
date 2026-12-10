@@ -1,0 +1,438 @@
+{
+  "actors": [
+    {
+      "name": "manufacturer",
+      "public_key": "fa4834147f6e690c3693eff61336046403cd8ae2a14f31b3c407358569239565",
+      "rights": {
+        "grant_for": [
+          "manufacturer"
+        ],
+        "publish_trust_for": [
+          "manufacturer"
+        ],
+        "revoke": false
+      }
+    },
+    {
+      "name": "contractor",
+      "public_key": "197f6b23e16c8532c6abc838facd5ea789be0c76b2920334039bfa8b3d368d61",
+      "rights": {
+        "grant_for": [],
+        "publish_trust_for": [
+          "contractor"
+        ],
+        "revoke": false
+      }
+    },
+    {
+      "name": "operator",
+      "public_key": "4508a07aa941707f3eb2db94c8897a80b2c1197476b6de213ac273df7d86c4ff",
+      "rights": {
+        "grant_for": [
+          "manufacturer",
+          "contractor"
+        ],
+        "publish_trust_for": [],
+        "revoke": true
+      }
+    },
+    {
+      "name": "engineer",
+      "public_key": "9475c6cf0eda34057528d8694781ecc92ad639d7e2bd27761ed3ef74924beb07",
+      "rights": {
+        "grant_for": [],
+        "publish_trust_for": [],
+        "revoke": false
+      }
+    },
+    {
+      "name": "engineer2",
+      "public_key": "a87b8a99bd88a69686c994a80b629d8154871aa295540834c01d79f4f916502f",
+      "rights": {
+        "grant_for": [],
+        "publish_trust_for": [],
+        "revoke": false
+      }
+    }
+  ],
+  "config_digest": "8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de",
+  "description": "Logical trace of the two-issuer maintenance experiment (Table 1 rights). Parents are direct causal predecessors; reachability is their transitive closure.",
+  "events": [
+    {
+      "actor": "manufacturer",
+      "detail": {
+        "issuer": "manufacturer",
+        "key_id": "manufacturer-k1"
+      },
+      "hlc_ms": 900,
+      "kind": "issuer_key",
+      "label": "IK-M",
+      "op_id": "c803d065dd4d3654f74ef9fc6122544850b58bdc85f1e07d12f6b39548601ffb",
+      "parents": [],
+      "part": "common"
+    },
+    {
+      "actor": "contractor",
+      "detail": {
+        "issuer": "contractor",
+        "key_id": "contractor-k1"
+      },
+      "hlc_ms": 910,
+      "kind": "issuer_key",
+      "label": "IK-C",
+      "op_id": "7f0e43b00dd3e166814df7390bec774645b50273da6fc2572d20137d2eecf78f",
+      "parents": [],
+      "part": "common"
+    },
+    {
+      "actor": "manufacturer",
+      "detail": {
+        "complete": true,
+        "issuer": "manufacturer",
+        "list": "manufacturer-status",
+        "revoked_indices": [],
+        "version": 1
+      },
+      "hlc_ms": 1100,
+      "kind": "status_list",
+      "label": "SL-M1",
+      "op_id": "bd5b8b5eeef51c0f50166fd362f0014c40b37f3cd91b6dce548805e36977308e",
+      "parents": [
+        "IK-M"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "contractor",
+      "detail": {
+        "complete": true,
+        "issuer": "contractor",
+        "list": "contractor-status",
+        "revoked_indices": [],
+        "version": 1
+      },
+      "hlc_ms": 1110,
+      "kind": "status_list",
+      "label": "SL-C1",
+      "op_id": "80702044cfd21ae2ff545dfd36991ed4779da854a18e6964ad296c15e7a31b79",
+      "parents": [
+        "IK-C"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "manufacturer",
+      "detail": {
+        "exp": 1000000,
+        "hash": "18b34ea670a0e77a14495875c6ca0a1ba55ceac57b23addb1733e0ed245ef50f",
+        "issuer": "manufacturer",
+        "nbf": 1000,
+        "role": "editor",
+        "scope": [
+          "mech"
+        ],
+        "status": {
+          "id": "manufacturer-status",
+          "index": 3
+        },
+        "subject": "engineer"
+      },
+      "hlc_ms": 1200,
+      "kind": "credential",
+      "label": "C1",
+      "op_id": "3594c5f13b48a7076fa9928b5f465cc3ae2745ef5f1d7a717330c0cf2c235038",
+      "parents": [
+        "SL-M1"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "contractor",
+      "detail": {
+        "exp": 1000000,
+        "hash": "247d54703bef5e1b7fb974b237917dc5ca33ba09393854b5ffb46a7b4c5648d6",
+        "issuer": "contractor",
+        "nbf": 1000,
+        "role": "editor",
+        "scope": [
+          "mech"
+        ],
+        "status": {
+          "id": "contractor-status",
+          "index": 3
+        },
+        "subject": "engineer2"
+      },
+      "hlc_ms": 1210,
+      "kind": "credential",
+      "label": "C2",
+      "op_id": "caad46d498417f75d59434cf08b0641428e69edbc22cbca1db37dbb24719dc46",
+      "parents": [
+        "SL-C1"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "operator",
+      "detail": {
+        "credential": "C1",
+        "subject": "engineer"
+      },
+      "hlc_ms": 2000,
+      "kind": "grant",
+      "label": "G1",
+      "op_id": "f354424463633f92efaf35af3b104c33dabccd867d1be20033e958dd0c8f1ff8",
+      "parents": [
+        "C1"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "operator",
+      "detail": {
+        "credential": "C2",
+        "subject": "engineer2"
+      },
+      "hlc_ms": 2010,
+      "kind": "grant",
+      "label": "Gc",
+      "op_id": "0f0864e96f9024eafcc03ccd188f77748fdee7a79fd8ee2ac1f3166cc35faff8",
+      "parents": [
+        "C2"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "engineer",
+      "detail": {
+        "key": "mv:c1:param1",
+        "value": "w1"
+      },
+      "hlc_ms": 3000,
+      "kind": "write",
+      "label": "W1",
+      "op_id": "ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1",
+      "parents": [
+        "G1"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "engineer",
+      "detail": {
+        "key": "mv:c1:param1",
+        "value": "w2"
+      },
+      "hlc_ms": 3100,
+      "kind": "write",
+      "label": "W2",
+      "op_id": "cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4",
+      "parents": [
+        "G1"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "engineer2",
+      "detail": {
+        "key": "mv:c1:param2",
+        "value": "wc"
+      },
+      "hlc_ms": 3200,
+      "kind": "write",
+      "label": "Wc",
+      "op_id": "c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7",
+      "parents": [
+        "Gc"
+      ],
+      "part": "common"
+    },
+    {
+      "actor": "operator",
+      "detail": {
+        "role": "editor",
+        "scope": [
+          "mech"
+        ],
+        "subject": "engineer"
+      },
+      "hlc_ms": 4000,
+      "kind": "revoke",
+      "label": "R1",
+      "op_id": "b739b616bc68f1b9cb2ede7e8d96b29590b9ebb44c9bcd9accb3e7cb904e4968",
+      "parents": [
+        "W1"
+      ],
+      "part": "withdrawal"
+    },
+    {
+      "actor": "manufacturer",
+      "detail": {
+        "credential": "C1",
+        "subject": "engineer"
+      },
+      "hlc_ms": 5000,
+      "kind": "grant",
+      "label": "G3",
+      "op_id": "39f0fd3777518f755e6bb488d6417111f47b44751ca56b64e0851f201f67fa94",
+      "parents": [
+        "R1"
+      ],
+      "part": "reopening"
+    },
+    {
+      "actor": "engineer",
+      "detail": {
+        "key": "mv:c1:param1",
+        "value": "w4"
+      },
+      "hlc_ms": 6000,
+      "kind": "write",
+      "label": "W4",
+      "op_id": "fa5477145b50e91226a6a98cb4f6699b62e26cdfded34f283eedd8cddcae1f9f",
+      "parents": [
+        "G3"
+      ],
+      "part": "reopening"
+    },
+    {
+      "actor": "manufacturer",
+      "detail": {
+        "complete": true,
+        "issuer": "manufacturer",
+        "list": "manufacturer-status",
+        "revoked_indices": [
+          3
+        ],
+        "version": 2
+      },
+      "hlc_ms": 4500,
+      "kind": "status_list",
+      "label": "SL-M2",
+      "op_id": "5d5aae1f4542a3716666607e62a20e3b0a0cc871ed09d239317aa37a40f6dca7",
+      "parents": [
+        "W1",
+        "Wc",
+        "W2"
+      ],
+      "part": "issuer_status"
+    },
+    {
+      "actor": "manufacturer",
+      "detail": {
+        "credential": "C1",
+        "subject": "engineer"
+      },
+      "hlc_ms": 4200,
+      "kind": "grant",
+      "label": "G2",
+      "op_id": "10abacdffd39e6465789116756da32aa7bcb57b2610fd12f47b3b0cab9e245ac",
+      "parents": [
+        "W1"
+      ],
+      "part": "concurrent_regrant"
+    },
+    {
+      "actor": "engineer",
+      "detail": {
+        "key": "mv:c1:param1",
+        "value": "w3"
+      },
+      "hlc_ms": 4300,
+      "kind": "write",
+      "label": "W3",
+      "op_id": "f645012e99734b7bec3a6c4c594432357be9d042ba8f3c9f1f6e8a8b4da1970e",
+      "parents": [
+        "G2"
+      ],
+      "part": "concurrent_regrant"
+    }
+  ],
+  "histories": [
+    {
+      "name": "common",
+      "parts": [
+        "common"
+      ],
+      "queries": [
+        "W1",
+        "W2",
+        "Wc"
+      ]
+    },
+    {
+      "name": "common+R1",
+      "parts": [
+        "common",
+        "withdrawal"
+      ],
+      "queries": [
+        "W1",
+        "W2",
+        "Wc"
+      ]
+    },
+    {
+      "name": "common+R1+G3+W4",
+      "parts": [
+        "common",
+        "withdrawal",
+        "reopening"
+      ],
+      "queries": [
+        "W1",
+        "W2",
+        "Wc",
+        "W4"
+      ]
+    },
+    {
+      "name": "common+status",
+      "parts": [
+        "common",
+        "issuer_status"
+      ],
+      "queries": [
+        "W1",
+        "W2",
+        "Wc"
+      ]
+    },
+    {
+      "name": "figure6",
+      "parts": [
+        "common",
+        "withdrawal",
+        "reopening",
+        "concurrent_regrant"
+      ],
+      "queries": [
+        "W1",
+        "W2",
+        "Wc",
+        "W3",
+        "W4"
+      ]
+    },
+    {
+      "name": "common+R1+G2+W3",
+      "parts": [
+        "common",
+        "withdrawal",
+        "concurrent_regrant"
+      ],
+      "queries": [
+        "W1",
+        "W2",
+        "Wc",
+        "W3"
+      ]
+    }
+  ],
+  "resources": {
+    "mv:c1:param1": "device c1, parameter written by the engineer",
+    "mv:c1:param2": "device c1, parameter written by engineer2"
+  },
+  "rules": "equack-replay-v4",
+  "trace": "jisa-maintenance-v1"
+}

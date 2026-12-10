@@ -1,0 +1,120 @@
+# command: bash revision_jisa/comparison/p2panda/run.sh
+# rustc: rustc 1.90.0 (1159e78c4 2025-09-14)
+# cargo: cargo 1.90.0 (840b83a10 2025-07-30)
+# p2panda-auth in Cargo.lock: version = "0.5.2"
+# Cargo.lock sha256: fda4bd300a7abc80793fd3395d79266c95e7d272b5d1f08bac74922e981bf1a3
+# harness src/main.rs sha256: d1276d66c5ec2ac066ce72df0a9f04237415cac977cda1f3f1596ab9d83714a3
+# trace.json sha256: 12161e252f43957013d3026c942e246fc660033559139c008851da59faf8cdb4
+p2panda-auth 0.5.2 (pinned), resolver: StrongRemove (the crate's default strong-removal resolver)
+trace: crates/cli/tests/fixtures/jisa_maintenance/trace.json
+
+label mapping (EQuack event -> p2panda-auth group operation)
+  CFG    operator      Create {operator: Manage, manufacturer: Manage}  deps []  (stands for the pinned configuration)
+  IK-M   manufacturer  issuer_key -> no counterpart in p2panda-auth
+  IK-C   contractor    issuer_key -> no counterpart in p2panda-auth
+  SL-M1  manufacturer  status_list -> no counterpart in p2panda-auth
+  SL-C1  contractor    status_list -> no counterpart in p2panda-auth
+  C1     manufacturer  credential -> no counterpart in p2panda-auth
+  C2     contractor    credential -> no counterpart in p2panda-auth
+  G1     operator      Add engineer Write                           deps ["CFG"]  cites C1 (annotation only)
+  Gc     operator      Add engineer2 Write                          deps ["CFG"]  cites C2 (annotation only)
+  W1     engineer      application write mv:c1:param1               checked at the accepted ones of ["G1"]
+  W2     engineer      application write mv:c1:param1               checked at the accepted ones of ["G1"]
+  Wc     engineer2     application write mv:c1:param2               checked at the accepted ones of ["Gc"]
+  R1     operator      Remove engineer                              deps ["G1"]
+  G3     manufacturer  Add engineer Write                           deps ["R1"]  cites C1 (annotation only)
+  W4     engineer      application write mv:c1:param1               checked at the accepted ones of ["G3"]
+  SL-M2  manufacturer  status_list -> no counterpart in p2panda-auth
+  G2     manufacturer  Add engineer Write                           deps ["G1"]  cites C1 (annotation only)
+  W3     engineer      application write mv:c1:param1               checked at the accepted ones of ["G2"]
+
+history common
+  group operations: CFG,G1,Gc (processed in all 2 dependency orders; identical results)
+  rejected by validation: {}
+  ignored by the resolver: {}
+  native membership at heads ["G1", "Gc"]: {engineer:Write, engineer2:Write, manufacturer:Manage, operator:Manage}
+  events with no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  write W1 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common	W1	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W2 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common	W2	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write Wc by engineer2: deps ["Gc"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common	Wc	native_access=Write	A1=APPLY	A1+A2=APPLY
+
+history common+R1
+  group operations: CFG,G1,Gc,R1 (processed in all 3 dependency orders; identical results)
+  rejected by validation: {}
+  ignored by the resolver: {}
+  native membership at heads ["Gc", "R1"]: {engineer2:Write, manufacturer:Manage, operator:Manage}
+  events with no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  write W1 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+R1	W1	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W2 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 remove (concurrent Remove ["R1"]); result SKIP
+p2panda	common+R1	W2	native_access=Write	A1=APPLY	A1+A2=SKIP
+  write Wc by engineer2: deps ["Gc"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+R1	Wc	native_access=Write	A1=APPLY	A1+A2=APPLY
+
+history common+R1+G3+W4
+  group operations: CFG,G1,Gc,R1,G3 (processed in all 4 dependency orders; identical results)
+  rejected by validation: {}
+  ignored by the resolver: {}
+  native membership at heads ["G3", "Gc"]: {engineer:Write, engineer2:Write, manufacturer:Manage, operator:Manage}
+  events with no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  write W1 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+R1+G3+W4	W1	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W2 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 remove (concurrent Remove ["R1"]); result SKIP
+p2panda	common+R1+G3+W4	W2	native_access=Write	A1=APPLY	A1+A2=SKIP
+  write Wc by engineer2: deps ["Gc"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+R1+G3+W4	Wc	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W4 by engineer: deps ["G3"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+R1+G3+W4	W4	native_access=Write	A1=APPLY	A1+A2=APPLY
+
+history common+status
+  group operations: CFG,G1,Gc (processed in all 2 dependency orders; identical results)
+  rejected by validation: {}
+  ignored by the resolver: {}
+  native membership at heads ["G1", "Gc"]: {engineer:Write, engineer2:Write, manufacturer:Manage, operator:Manage}
+  events with no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2,SL-M2
+  write W1 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+status	W1	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W2 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+status	W2	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write Wc by engineer2: deps ["Gc"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+status	Wc	native_access=Write	A1=APPLY	A1+A2=APPLY
+  issuer status: SL-M2 has no p2panda-auth input; native membership and A1/A2 results are unchanged by it; no application rule supplied (unspecified)
+p2panda	common+status	issuer-status	no_input	unspecified
+
+history figure6
+  group operations: CFG,G1,Gc,R1,G3,G2 (processed in all 15 dependency orders; identical results)
+  rejected by validation: {"G2": "StateChangeError(AlreadyAdded(Individual(engineer)))"}
+  ignored by the resolver: {}
+  native membership at heads ["G3", "Gc"]: {engineer:Write, engineer2:Write, manufacturer:Manage, operator:Manage}
+  events with no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  write W1 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	figure6	W1	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W2 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 remove (concurrent Remove ["R1"]); result SKIP
+p2panda	figure6	W2	native_access=Write	A1=APPLY	A1+A2=SKIP
+  write Wc by engineer2: deps ["Gc"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	figure6	Wc	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W3 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 remove (concurrent Remove ["R1"]); result SKIP
+p2panda	figure6	W3	native_access=Write	A1=APPLY	A1+A2=SKIP
+  write W4 by engineer: deps ["G3"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	figure6	W4	native_access=Write	A1=APPLY	A1+A2=APPLY
+
+history common+R1+G2+W3
+  group operations: CFG,G1,Gc,R1,G2 (processed in all 8 dependency orders; identical results)
+  rejected by validation: {"G2": "StateChangeError(AlreadyAdded(Individual(engineer)))"}
+  ignored by the resolver: {}
+  native membership at heads ["Gc", "R1"]: {engineer2:Write, manufacturer:Manage, operator:Manage}
+  events with no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  write W1 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+R1+G2+W3	W1	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W2 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 remove (concurrent Remove ["R1"]); result SKIP
+p2panda	common+R1+G2+W3	W2	native_access=Write	A1=APPLY	A1+A2=SKIP
+  write Wc by engineer2: deps ["Gc"] -> native access Write; A1 accept; A2 keep; result APPLY
+p2panda	common+R1+G2+W3	Wc	native_access=Write	A1=APPLY	A1+A2=APPLY
+  write W3 by engineer: deps ["G1"] -> native access Write; A1 accept; A2 remove (concurrent Remove ["R1"]); result SKIP
+p2panda	common+R1+G2+W3	W3	native_access=Write	A1=APPLY	A1+A2=SKIP
+
+audit: p2panda-auth keeps the operation graph and resolved states; it has no record of application decisions to verify (unspecified)
+p2panda	*	audit	no_facility	unspecified

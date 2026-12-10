@@ -1,0 +1,16 @@
+# Comparison harness for the JISA round-2 review: runs the logical trace of
+# the two-issuer maintenance experiment through p2panda-auth 0.5.2.
+# Outside the equack workspace and its dependency graph (own [workspace],
+# own Cargo.lock). Build and run with revision_jisa/comparison/p2panda/run.sh.
+[package]
+name = "equack-p2panda-comparison"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+p2panda-auth = "=0.5.2"
+serde_json = "1"

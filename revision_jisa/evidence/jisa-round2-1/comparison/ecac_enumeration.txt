@@ -1,0 +1,245 @@
+# command: python3 -I revision_jisa/comparison/ecac/enumerate_algorithm2.py crates/cli/tests/fixtures/jisa_maintenance/trace.json
+# python: Python 3.12.3
+# script sha256: cd58d1699d9057a050c88019825ef97ff2bdf98b89a3fe1ab956d449b9408ae4
+# trace.json sha256: 12161e252f43957013d3026c942e246fc660033559139c008851da59faf8cdb4
+Mechanical check of the ECAC walkthrough (transcription of Algorithm 2; not ECAC's implementation)
+projection (label: subject act object content; pre):
+  IK-M  issuer_key -> no counterpart
+  IK-C  issuer_key -> no counterpart
+  SL-M1 status_list -> no counterpart
+  SL-C1 status_list -> no counterpart
+  C1    credential -> no counterpart
+  C2    credential -> no counterpart
+  G1    operator      mbr    engineer   IN   pre=['CFG']
+  Gc    operator      mbr    engineer2  IN   pre=['CFG']
+  W1    engineer      write  None       None pre=['G1']
+  W2    engineer      write  None       None pre=['G1']
+  Wc    engineer2     write  None       None pre=['Gc']
+  R1    operator      mbr    engineer   OUT  pre=['W1']
+  G3    manufacturer  mbr    engineer   IN   pre=['R1']
+  W4    engineer      write  None       None pre=['G3']
+  SL-M2 status_list -> no counterpart
+  G2    manufacturer  mbr    engineer   IN   pre=['W1']
+  W3    engineer      write  None       None pre=['G2']
+
+history common: projected events G1,Gc,W1,W2,Wc
+  no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  [levels operator=100 manufacturer=100, level criterion higher first (prose)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common	100/100	higher	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=100 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common	100/100	lower	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=100 manufacturer=75, level criterion higher first (prose)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common	100/75	higher	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=100 manufacturer=75, level criterion lower first (pseudo-code)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common	100/75	lower	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=75 manufacturer=100, level criterion higher first (prose)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common	75/100	higher	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=75 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common	75/100	lower	W1=12/12	W2=12/12	Wc=12/12
+
+history common+R1: projected events G1,Gc,W1,W2,Wc,R1
+  no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  [levels operator=100 manufacturer=100, level criterion higher first (prose)] hash orders: 36; every event causally authorized (stored): True
+    W1: executed in 36/36
+    W2: executed in 18/36; executed iff W2 precedes W1 in hash order
+    Wc: executed in 36/36
+ecac	common+R1	100/100	higher	W1=36/36	W2=18/36	Wc=36/36
+  [levels operator=100 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 36; every event causally authorized (stored): True
+    W1: executed in 36/36
+    W2: executed in 18/36; executed iff W2 precedes W1 in hash order
+    Wc: executed in 36/36
+ecac	common+R1	100/100	lower	W1=36/36	W2=18/36	Wc=36/36
+  [levels operator=100 manufacturer=75, level criterion higher first (prose)] hash orders: 36; every event causally authorized (stored): True
+    W1: executed in 36/36
+    W2: executed in 18/36; executed iff W2 precedes W1 in hash order
+    Wc: executed in 36/36
+ecac	common+R1	100/75	higher	W1=36/36	W2=18/36	Wc=36/36
+  [levels operator=100 manufacturer=75, level criterion lower first (pseudo-code)] hash orders: 36; every event causally authorized (stored): True
+    W1: executed in 36/36
+    W2: executed in 18/36; executed iff W2 precedes W1 in hash order
+    Wc: executed in 36/36
+ecac	common+R1	100/75	lower	W1=36/36	W2=18/36	Wc=36/36
+  [levels operator=75 manufacturer=100, level criterion higher first (prose)] hash orders: 36; every event causally authorized (stored): True
+    W1: executed in 36/36
+    W2: executed in 18/36; executed iff W2 precedes W1 in hash order
+    Wc: executed in 36/36
+ecac	common+R1	75/100	higher	W1=36/36	W2=18/36	Wc=36/36
+  [levels operator=75 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 36; every event causally authorized (stored): True
+    W1: executed in 36/36
+    W2: executed in 18/36; executed iff W2 precedes W1 in hash order
+    Wc: executed in 36/36
+ecac	common+R1	75/100	lower	W1=36/36	W2=18/36	Wc=36/36
+
+history common+R1+G3+W4: projected events G1,Gc,W1,W2,Wc,R1,G3,W4
+  no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  [levels operator=100 manufacturer=100, level criterion higher first (prose)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W4: executed in 576/576
+ecac	common+R1+G3+W4	100/100	higher	W1=576/576	W2=576/576	Wc=576/576	W4=576/576
+  [levels operator=100 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W4: executed in 576/576
+ecac	common+R1+G3+W4	100/100	lower	W1=576/576	W2=576/576	Wc=576/576	W4=576/576
+  [levels operator=100 manufacturer=75, level criterion higher first (prose)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W4: executed in 576/576
+ecac	common+R1+G3+W4	100/75	higher	W1=576/576	W2=576/576	Wc=576/576	W4=576/576
+  [levels operator=100 manufacturer=75, level criterion lower first (pseudo-code)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W4: executed in 576/576
+ecac	common+R1+G3+W4	100/75	lower	W1=576/576	W2=576/576	Wc=576/576	W4=576/576
+  [levels operator=75 manufacturer=100, level criterion higher first (prose)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W4: executed in 576/576
+ecac	common+R1+G3+W4	75/100	higher	W1=576/576	W2=576/576	Wc=576/576	W4=576/576
+  [levels operator=75 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W4: executed in 576/576
+ecac	common+R1+G3+W4	75/100	lower	W1=576/576	W2=576/576	Wc=576/576	W4=576/576
+
+history common+status: projected events G1,Gc,W1,W2,Wc
+  no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2,SL-M2
+  [levels operator=100 manufacturer=100, level criterion higher first (prose)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common+status	100/100	higher	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=100 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common+status	100/100	lower	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=100 manufacturer=75, level criterion higher first (prose)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common+status	100/75	higher	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=100 manufacturer=75, level criterion lower first (pseudo-code)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common+status	100/75	lower	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=75 manufacturer=100, level criterion higher first (prose)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common+status	75/100	higher	W1=12/12	W2=12/12	Wc=12/12
+  [levels operator=75 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 12; every event causally authorized (stored): True
+    W1: executed in 12/12
+    W2: executed in 12/12
+    Wc: executed in 12/12
+ecac	common+status	75/100	lower	W1=12/12	W2=12/12	Wc=12/12
+
+history figure6: projected events G1,Gc,W1,W2,Wc,R1,G3,W4,G2,W3
+  no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  [levels operator=100 manufacturer=100, level criterion higher first (prose)] hash orders: 14400; every event causally authorized (stored): True
+    W1: executed in 14400/14400
+    W2: executed in 14400/14400
+    Wc: executed in 14400/14400
+    W3: executed in 14400/14400
+    W4: executed in 14400/14400
+ecac	figure6	100/100	higher	W1=14400/14400	W2=14400/14400	Wc=14400/14400	W3=14400/14400	W4=14400/14400
+  [levels operator=100 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 14400; every event causally authorized (stored): True
+    W1: executed in 14400/14400
+    W2: executed in 14400/14400
+    Wc: executed in 14400/14400
+    W3: executed in 14400/14400
+    W4: executed in 14400/14400
+ecac	figure6	100/100	lower	W1=14400/14400	W2=14400/14400	Wc=14400/14400	W3=14400/14400	W4=14400/14400
+  [levels operator=100 manufacturer=75, level criterion higher first (prose)] hash orders: 14400; every event causally authorized (stored): True
+    W1: executed in 14400/14400
+    W2: executed in 14400/14400
+    Wc: executed in 14400/14400
+    W3: executed in 14400/14400
+    W4: executed in 14400/14400
+ecac	figure6	100/75	higher	W1=14400/14400	W2=14400/14400	Wc=14400/14400	W3=14400/14400	W4=14400/14400
+  [levels operator=100 manufacturer=75, level criterion lower first (pseudo-code)] hash orders: 14400; every event causally authorized (stored): True
+    W1: executed in 14400/14400
+    W2: executed in 14400/14400
+    Wc: executed in 14400/14400
+    W3: executed in 14400/14400
+    W4: executed in 14400/14400
+ecac	figure6	100/75	lower	W1=14400/14400	W2=14400/14400	Wc=14400/14400	W3=14400/14400	W4=14400/14400
+  [levels operator=75 manufacturer=100, level criterion higher first (prose)] hash orders: 14400; every event causally authorized (stored): True
+    W1: executed in 14400/14400
+    W2: executed in 14400/14400
+    Wc: executed in 14400/14400
+    W3: executed in 14400/14400
+    W4: executed in 14400/14400
+ecac	figure6	75/100	higher	W1=14400/14400	W2=14400/14400	Wc=14400/14400	W3=14400/14400	W4=14400/14400
+  [levels operator=75 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 14400; every event causally authorized (stored): True
+    W1: executed in 14400/14400
+    W2: executed in 14400/14400
+    Wc: executed in 14400/14400
+    W3: executed in 14400/14400
+    W4: executed in 14400/14400
+ecac	figure6	75/100	lower	W1=14400/14400	W2=14400/14400	Wc=14400/14400	W3=14400/14400	W4=14400/14400
+
+history common+R1+G2+W3: projected events G1,Gc,W1,W2,Wc,R1,G2,W3
+  no counterpart: IK-M,IK-C,SL-M1,SL-C1,C1,C2
+  [levels operator=100 manufacturer=100, level criterion higher first (prose)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 432/576; executed iff W2 precedes W1 or R1 precedes G2 in hash order
+    Wc: executed in 576/576
+    W3: executed in 288/576; executed iff R1 precedes G2 in hash order
+ecac	common+R1+G2+W3	100/100	higher	W1=576/576	W2=432/576	Wc=576/576	W3=288/576
+  [levels operator=100 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 432/576; executed iff W2 precedes W1 or R1 precedes G2 in hash order
+    Wc: executed in 576/576
+    W3: executed in 288/576; executed iff R1 precedes G2 in hash order
+ecac	common+R1+G2+W3	100/100	lower	W1=576/576	W2=432/576	Wc=576/576	W3=288/576
+  [levels operator=100 manufacturer=75, level criterion higher first (prose)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W3: executed in 576/576
+ecac	common+R1+G2+W3	100/75	higher	W1=576/576	W2=576/576	Wc=576/576	W3=576/576
+  [levels operator=100 manufacturer=75, level criterion lower first (pseudo-code)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 288/576; executed iff W2 precedes W1 in hash order
+    Wc: executed in 576/576
+    W3: executed in 0/576
+ecac	common+R1+G2+W3	100/75	lower	W1=576/576	W2=288/576	Wc=576/576	W3=0/576
+  [levels operator=75 manufacturer=100, level criterion higher first (prose)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 288/576; executed iff W2 precedes W1 in hash order
+    Wc: executed in 576/576
+    W3: executed in 0/576
+ecac	common+R1+G2+W3	75/100	higher	W1=576/576	W2=288/576	Wc=576/576	W3=0/576
+  [levels operator=75 manufacturer=100, level criterion lower first (pseudo-code)] hash orders: 576; every event causally authorized (stored): True
+    W1: executed in 576/576
+    W2: executed in 576/576
+    Wc: executed in 576/576
+    W3: executed in 576/576
+ecac	common+R1+G2+W3	75/100	lower	W1=576/576	W2=576/576	Wc=576/576	W3=576/576

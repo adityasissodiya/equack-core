@@ -1,0 +1,66 @@
+   Compiling ecac-core v0.1.0 (/media/aditya/File System 21/equack-core/crates/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.78s
+     Running tests/jisa_maintenance.rs (/tmp/claude-1000/s/344488064548/scratchpad/target/debug/deps/jisa_maintenance-b971b79146958036)
+
+running 5 tests
+test common_events_are_valid_and_shaped_as_specified ... ok
+test stored_fixtures_match_builder ... ok
+test table1_configuration_grants_the_stated_rights ... ok
+test table1_maintenance_decisions_match_frozen_expectation ... jisa	rules	equack-replay-v4
+jisa	config_digest	8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de
+jisa	event	IK-M	c803d065dd4d3654f74ef9fc6122544850b58bdc85f1e07d12f6b39548601ffb	manufacturer
+jisa	event	IK-C	7f0e43b00dd3e166814df7390bec774645b50273da6fc2572d20137d2eecf78f	contractor
+jisa	event	SL-M1	bd5b8b5eeef51c0f50166fd362f0014c40b37f3cd91b6dce548805e36977308e	manufacturer
+jisa	event	SL-C1	80702044cfd21ae2ff545dfd36991ed4779da854a18e6964ad296c15e7a31b79	contractor
+jisa	event	C1	3594c5f13b48a7076fa9928b5f465cc3ae2745ef5f1d7a717330c0cf2c235038	manufacturer
+jisa	event	C2	caad46d498417f75d59434cf08b0641428e69edbc22cbca1db37dbb24719dc46	contractor
+jisa	event	G1	f354424463633f92efaf35af3b104c33dabccd867d1be20033e958dd0c8f1ff8	operator
+jisa	event	Gc	0f0864e96f9024eafcc03ccd188f77748fdee7a79fd8ee2ac1f3166cc35faff8	operator
+jisa	event	W1	ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1	engineer
+jisa	event	W2	cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4	engineer
+jisa	event	Wc	c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7	engineer2
+jisa	event	R1	b739b616bc68f1b9cb2ede7e8d96b29590b9ebb44c9bcd9accb3e7cb904e4968	operator
+jisa	event	G3	39f0fd3777518f755e6bb488d6417111f47b44751ca56b64e0851f201f67fa94	manufacturer
+jisa	event	W4	fa5477145b50e91226a6a98cb4f6699b62e26cdfded34f283eedd8cddcae1f9f	engineer
+jisa	event	SL-M2	5d5aae1f4542a3716666607e62a20e3b0a0cc871ed09d239317aa37a40f6dca7	manufacturer
+jisa	event	G2	10abacdffd39e6465789116756da32aa7bcb57b2610fd12f47b3b0cab9e245ac	manufacturer
+jisa	event	W3	f645012e99734b7bec3a6c4c594432357be9d042ba8f3c9f1f6e8a8b4da1970e	engineer
+jisa	history	common	events=11	orders=18	event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189	decisions=3:ddc1f9ded6c76279b7e234d7f8b97f32a21940f2fc6b94ffe634976baa402309	state=0eebdca29a21d3b66a6ed731cd14b0b123a66a23103c4bfc6582d14c4d952da6
+jisa	order	common	IK-M,IK-C,SL-M1,SL-C1,C1,C2,G1,Gc,W1,W2,Wc
+jisa	decision	common	W1	ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1	APPLY	authorized
+jisa	decision	common	W2	cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4	APPLY	authorized
+jisa	decision	common	Wc	c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7	APPLY	authorized
+jisa	history	common+R1	events=12	orders=18	event_set=69c47907440afb16ac0a52844306132670c489d2ea8fbf863fdd3ab36a966370	decisions=3:2f43081736cb1067ad2601e58bc3d2f492fc557ebb271866a7a94b868d8f89e4	state=4e4b8676aab0e63cdd228631fab8684d03e3d4c3067733714b092b79a26605d9
+jisa	order	common+R1	IK-M,IK-C,SL-M1,SL-C1,C1,C2,G1,Gc,W1,W2,Wc,R1
+jisa	decision	common+R1	W1	ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1	APPLY	authorized
+jisa	decision	common+R1	W2	cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4	SKIP	revoked_cred
+jisa	decision	common+R1	Wc	c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7	APPLY	authorized
+jisa	history	common+R1+G3+W4	events=14	orders=18	event_set=a3c43b0199b6c0777a2bdef364af92682e35258abaffa18e215d00932d91b8b1	decisions=4:4cd6fd11226e937707a249b4485e925a9f91966ad47ea5fc6d5ce8e7a9024507	state=521739288ed1ae1b731936113807d2492a79b839c9ea77aa55b0135c3d60e9bd
+jisa	order	common+R1+G3+W4	IK-M,IK-C,SL-M1,SL-C1,C1,C2,G1,Gc,W1,W2,Wc,R1,G3,W4
+jisa	decision	common+R1+G3+W4	W1	ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1	APPLY	authorized
+jisa	decision	common+R1+G3+W4	W2	cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4	SKIP	revoked_cred
+jisa	decision	common+R1+G3+W4	W4	fa5477145b50e91226a6a98cb4f6699b62e26cdfded34f283eedd8cddcae1f9f	APPLY	authorized
+jisa	decision	common+R1+G3+W4	Wc	c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7	APPLY	authorized
+jisa	history	common+status	events=12	orders=18	event_set=f8b2ca7e037e20f5247caf2f096bf75d800e1359ab923db0092fe5d54f787a5d	decisions=3:9873ce52449cb796cf5ce1e579f3b06d939ec3bea2320d2a8103a0464514d052	state=44aa904d1cbe7af3d751d2491c49497bd2e112d03e53e0aaf8fa9ffa5c5ecded
+jisa	order	common+status	IK-M,IK-C,SL-M1,SL-C1,C1,C2,G1,Gc,W1,W2,Wc,SL-M2
+jisa	decision	common+status	W1	ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1	SKIP	deny_wins
+jisa	decision	common+status	W2	cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4	SKIP	deny_wins
+jisa	decision	common+status	Wc	c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7	APPLY	authorized
+jisa	history	figure6	events=16	orders=18	event_set=3690fd08a57ee98d329e4c32e58ad5bf4b82d71ec843e9f68a2ddbfb932db295	decisions=5:9533c613325b1c0bad3e33e22185d789fe4e344af7cf33aefb4ad03eb998dc78	state=e8c0dad644099db21aa0f17d8c5698e5760807d43dada2d8f6f8bdf2e989f813
+jisa	order	figure6	IK-M,IK-C,SL-M1,SL-C1,C1,C2,G1,Gc,W1,W2,Wc,R1,G2,W3,G3,W4
+jisa	decision	figure6	W1	ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1	APPLY	authorized
+jisa	decision	figure6	W2	cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4	SKIP	revoked_cred
+jisa	decision	figure6	W3	f645012e99734b7bec3a6c4c594432357be9d042ba8f3c9f1f6e8a8b4da1970e	SKIP	revoked_cred
+jisa	decision	figure6	W4	fa5477145b50e91226a6a98cb4f6699b62e26cdfded34f283eedd8cddcae1f9f	APPLY	authorized
+jisa	decision	figure6	Wc	c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7	APPLY	authorized
+jisa	history	common+R1+G2+W3	events=14	orders=18	event_set=111a6ee7b8c49f43534364648be79e53543f779f8cca30dbcd5c9ec7a5891536	decisions=4:420ffaef8823dffe6327c6b852545742182b6024fc0815affdea2397232bd05d	state=50653fb8179a5299a1679749c78d3cbcfcb2c5aadbcf9c0dee5843aa8ddc756c
+jisa	order	common+R1+G2+W3	IK-M,IK-C,SL-M1,SL-C1,C1,C2,G1,Gc,W1,W2,Wc,R1,G2,W3
+jisa	decision	common+R1+G2+W3	W1	ab3e1fb29e29db459bdbc5658d68cff8dd059f390519fc44f0bacadfd436a0b1	APPLY	authorized
+jisa	decision	common+R1+G2+W3	W2	cc65618834418672da7c9ef7d3f69847cc6621051f975f29ed05bd70e44126c4	SKIP	revoked_cred
+jisa	decision	common+R1+G2+W3	W3	f645012e99734b7bec3a6c4c594432357be9d042ba8f3c9f1f6e8a8b4da1970e	SKIP	revoked_cred
+jisa	decision	common+R1+G2+W3	Wc	c1abe0d9f6d1b1540f2877e2056e725335de2e5272adc6326c17b112a54b3dc7	APPLY	authorized
+ok
+test write_jisa_maintenance_fixtures ... ignored
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 19.62s
+
