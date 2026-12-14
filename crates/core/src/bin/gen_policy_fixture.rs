@@ -13,7 +13,7 @@
 //! not from replay output. This program never runs replay.
 //!
 //! Usage:
-//!   gen_policy_fixture --kind <policy|data-only|hb-chain> --shape <chain|dag8> \
+//!   gen_policy_fixture --kind <policy|all-authorized|data-only|hb-chain> --shape <chain|dag8> \
 //!       --data <N> --seed <S> --out <new-dir>
 //! The output directory must not exist.
 
@@ -28,7 +28,7 @@ use r2fixture::*;
 
 fn usage() -> ! {
     eprintln!(
-        "usage: gen_policy_fixture --kind <policy|data-only|hb-chain> --shape <chain|dag8> \
+        "usage: gen_policy_fixture --kind <policy|all-authorized|data-only|hb-chain> --shape <chain|dag8> \
          --data <N> --seed <S> --out <new-dir>"
     );
     std::process::exit(2);

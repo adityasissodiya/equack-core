@@ -1,0 +1,50 @@
++ cargo build (before, 621f1b8) and cargo build (after, working tree) > build.log
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape chain --data 10000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape chain --data 10000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-chain-10000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-chain-10000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape dag8 --data 10000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape dag8 --data 10000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-dag8-10000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-dag8-10000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape chain --data 20000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape chain --data 20000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-chain-20000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-chain-20000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape dag8 --data 20000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape dag8 --data 20000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-dag8-20000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-dag8-20000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape chain --data 50000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape chain --data 50000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-chain-50000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-chain-50000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape dag8 --data 50000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape dag8 --data 50000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-dag8-50000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-dag8-50000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape chain --data 100000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape chain --data 100000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-chain-100000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-chain-100000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 gen_policy_fixture (before) --kind data-only --shape dag8 --data 100000 --seed 42
++ taskset -c 2 gen_policy_fixture (after) --kind data-only --shape dag8 --data 100000 --seed 42
++ taskset -c 2 bench_policy_replay (before) --case data-only-dag8-100000 --trials 5 --warmup 1
+  exit=0
++ taskset -c 2 bench_policy_replay (after) --case data-only-dag8-100000 --trials 5 --warmup 1
+  exit=0
+# finished 2026-12-11T14:35:05Z

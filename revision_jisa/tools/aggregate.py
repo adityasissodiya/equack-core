@@ -6,7 +6,11 @@ Usage: python3 -I aggregate.py <run-dir>
 Reads the raw outputs written by run_experiments.sh and writes a NEW
 directory <run-dir>/summary/ with:
   A_cases.csv    one row per replay case (medians over the timed trials)
-  A_ratios.csv   policy vs. matched DATA-only and vs. hb-chain, per size/shape
+  A_ratios.csv   policy and all-authorized vs. matched DATA-only and vs.
+                 hb-chain, per size/shape
+  A_growth.csv   per kind and shape: median time, growth factor against the
+                 smallest size, time and peak RSS per event, share of skipped
+                 writes (round 3)
   B_partition.csv  partition scenario, one row per delivery order
   C_audit.csv    audit-disabled vs. persistent audited replay
   summary.md     the same numbers with their measurement boundaries
@@ -111,13 +115,15 @@ def part_a(run, out, md):
         ])
     write_csv(out / "A_cases.csv", header, rows)
 
-    # Ratios: policy vs. matched DATA-only (same DATA events, no control
-    # events, legacy mode) and vs. the historical hb-chain (chain only).
+    # Ratios: policy and all-authorized vs. matched DATA-only (same DATA
+    # events, no control events, legacy mode) and vs. the historical hb-chain
+    # (chain only).
     rrows = []
     sizes = sorted({c["val"]["data_events"] for c in cases.values()})
     for n in sizes:
         for shape in ("chain", "dag8"):
             p = cases.get(f"policy-{shape}-{n}")
+            a = cases.get(f"all-authorized-{shape}-{n}")
             d = cases.get(f"data-only-{shape}-{n}")
             h = cases.get(f"hb-chain-chain-{n}") if shape == "chain" else None
             if not p:
@@ -127,12 +133,47 @@ def part_a(run, out, md):
                 fmt(p["median_ms"] / d["median_ms"], 3) if d else "",
                 fmt(h["median_ms"], 3) if h else "", fmt(p["median_ms"] / h["median_ms"], 3) if h else "",
                 p["val"]["control_events"],
+                fmt(a["median_ms"], 3) if a else "",
+                fmt(a["median_ms"] / d["median_ms"], 3) if a and d else "",
             ])
     write_csv(
         out / "A_ratios.csv",
         ["data_events", "shape", "policy_ms_median", "data_only_ms_median", "policy_over_data_only",
-         "hb_chain_ms_median", "policy_over_hb_chain", "policy_control_events"],
+         "hb_chain_ms_median", "policy_over_hb_chain", "policy_control_events",
+         "all_authorized_ms_median", "all_authorized_over_data_only"],
         rrows,
+    )
+
+    # Growth with size, per kind and shape (round 3).
+    grows = []
+    for kind in ("policy", "all-authorized", "data-only", "hb-chain"):
+        for shape in ("chain", "dag8"):
+            series = sorted(
+                (c for c in cases.values() if c["val"]["kind"] == kind and c["val"]["shape"] == shape),
+                key=lambda c: c["val"]["data_events"],
+            )
+            if not series:
+                continue
+            base = series[0]
+            for c in series:
+                v = c["val"]
+                total = v["total_events"]
+                grows.append([
+                    kind, shape, v["data_events"], total, len(c["ms"]),
+                    fmt(c["median_ms"], 3), fmt(min(c["ms"]), 3), fmt(max(c["ms"]), 3),
+                    fmt(c["median_ms"] / base["median_ms"], 2),
+                    fmt(v["data_events"] / base["val"]["data_events"], 2),
+                    fmt(1000.0 * c["median_ms"] / total, 2),
+                    c["peak_rss_kb"], fmt(1024.0 * c["peak_rss_kb"] / total, 0),
+                    c["applied"], c["skipped"],
+                    fmt(100.0 * c["skipped"] / (c["applied"] + c["skipped"]), 2) if c["applied"] + c["skipped"] else "",
+                ])
+    write_csv(
+        out / "A_growth.csv",
+        ["kind", "shape", "data_events", "total_events", "trials", "replay_ms_median", "replay_ms_min",
+         "replay_ms_max", "growth_vs_smallest", "size_factor_vs_smallest", "us_per_event_at_median",
+         "peak_rss_replay_kb_max", "peak_rss_bytes_per_event", "applied", "skipped", "skipped_percent"],
+        grows,
     )
 
     md.append("## A. Authorization-enabled replay cost\n")
@@ -158,10 +199,23 @@ def part_a(run, out, md):
         "verification, epochs, gate) together with the different CRDT work caused by denied events; "
         "they do not isolate the cost of the gate and say nothing about other systems.\n"
     )
-    md.append("| DATA | shape | policy ms | DATA-only ms | policy/DATA-only | hb-chain ms | policy/hb-chain |")
-    md.append("|---:|---|---:|---:|---:|---:|---:|")
+    md.append("| DATA | shape | policy ms | DATA-only ms | policy/DATA-only | hb-chain ms | policy/hb-chain | all-authorized ms | all-authorized/DATA-only |")
+    md.append("|---:|---|---:|---:|---:|---:|---:|---:|---:|")
     for r in rrows:
-        md.append(f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]} | {r[6]} |")
+        md.append(f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]} | {r[6]} | {r[8]} | {r[9]} |")
+    md.append("")
+    md.append(
+        "Growth with size: the factor divides each median by the median at the smallest size of the same "
+        "kind and shape; the size factor is the ratio of DATA events. Peak RSS per event divides the peak "
+        "RSS of the replay process (fixture and DAG included) by all events of the fixture.\n"
+    )
+    md.append("| kind | shape | DATA | median ms | min-max ms | growth | size factor | us/event | peak RSS kB | RSS bytes/event | skipped % |")
+    md.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for r in grows:
+        md.append(
+            f"| {r[0]} | {r[1]} | {r[2]} | {r[5]} | {r[6]}-{r[7]} | {r[8]} | {r[9]} | {r[10]} | {r[11]} | "
+            f"{r[12]} | {r[15]} |"
+        )
     md.append("")
     for cc in sorted(adir.glob("bench_replay_crosscheck_*.csv")):
         md.append(f"- `{cc.name}`: hb-chain fixture digest equals `bench_replay` (checked by run_experiments.sh).")
@@ -308,7 +362,7 @@ def main():
         md.append("**PILOT EVIDENCE: not a final measurement.**\n")
     sid = (run / "source_id.txt").read_text().strip() if (run / "source_id.txt").exists() else "?"
     head = (run / "git_head.txt").read_text().strip() if (run / "git_head.txt").exists() else "?"
-    md.append(f"Source identifier (manifest v2): `{sid}`; Git HEAD `{head}` plus the dirty worktree in `git_status.txt`.\n")
+    md.append(f"Source identifier (manifest v3): `{sid}`; Git HEAD `{head}` plus the dirty worktree in `git_status.txt`.\n")
     md.append("Environment: see `environment.txt`; binaries: `binaries.sha256`; commands: `commands.log`.\n")
     part_a(run, out, md)
     part_b(run, out, md)

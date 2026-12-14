@@ -1,0 +1,39 @@
+   Compiling ecac-core v0.1.0 (/media/aditya/File System 21/equack-core/crates/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.51s
+     Running tests/jisa_round3.rs (/tmp/equack-jisa-target-r3/debug/deps/jisa_round3-ffe2cf1642065598)
+
+running 11 tests
+test dependent_write_after_skipped_write_applies ... EVIDENCE	dependent	W1	authorized
+EVIDENCE	dependent	W2	revoked_cred
+EVIDENCE	dependent	W3	authorized
+EVIDENCE	dependent	c1.param0	"55+5"
+EVIDENCE	dependent	flagged	["W3"]
+ok
+test growth_data_and_grant_change_no_verdict ... ok
+test growth_late_credential_only_applies ... ok
+test growth_properties_are_exercised ... EVIDENCE	growth	cred	changed=13	unchanged=324
+EVIDENCE	growth	data+grant	changed=0	unchanged=250
+EVIDENCE	growth	revoke	changed=6	unchanged=216
+ok
+test growth_revoke_only_skips ... ok
+test regrant_after_partial_revoke_restores_every_tag ... EVIDENCE	regrant	W-after-R-hv	revoked_cred
+EVIDENCE	regrant	W-after-R-mech	revoked_cred
+EVIDENCE	regrant	W-before	authorized
+EVIDENCE	regrant	W-both	authorized
+EVIDENCE	regrant	W-hv	authorized
+EVIDENCE	regrant	W-mech	authorized
+EVIDENCE	regrant	W-not-after-G2	revoked_cred
+ok
+test revoked_subject_causes_nothing_outside_the_revoke_past ... ok
+test trust_evidence_changes_verdicts_either_way ... EVIDENCE	trust-growth	no key=SKIP	+key=APPLY	+status mark=SKIP
+ok
+test trustview_conflicts_depend_on_the_order ... EVIDENCE	trustview-conflict	competing registrations	differs=true
+EVIDENCE	trustview-conflict	retirement	differs=true
+EVIDENCE	trustview-conflict	conflicting chunks	differs=true
+ok
+test trustview_does_not_depend_on_the_order ... ok
+test trustview_order_changes_only_conflicting_entries ... EVIDENCE	trustview-bound	orders=192	conflict_entries_differed=138	other_entries_differed=0
+ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 151.57s
+

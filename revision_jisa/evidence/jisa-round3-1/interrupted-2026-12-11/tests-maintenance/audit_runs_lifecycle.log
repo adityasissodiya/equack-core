@@ -1,0 +1,30 @@
+warning: failed to save last-use data
+This may prevent cargo from accurately tracking what is being used in its global cache. This information is used for automatically removing unused data in the cache.
+
+database or disk is full
+
+Caused by:
+  Error code 13: Insertion failed because database is full
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running tests/audit_runs.rs (/tmp/equack-jisa-target/debug/deps/audit_runs-0773e50331bf1fa7)
+
+running 1 test
+test record_verify_merge_stale_rerecord_verify ... FAILED
+
+failures:
+
+---- record_verify_merge_stale_rerecord_verify stdout ----
+
+thread 'record_verify_merge_stale_rerecord_verify' panicked at crates/store/tests/audit_runs.rs:82:25:
+called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "/tmp/.tmpJVPL9K", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    record_verify_merge_stale_rerecord_verify
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ecac-store --test audit_runs`
+error: 1 target failed:
+    `-p ecac-store --test audit_runs`

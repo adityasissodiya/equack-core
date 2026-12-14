@@ -22,7 +22,10 @@
 //!      show both APPLY and SKIP, must expose the expected status-list
 //!      versions, must reject no TRUST event, and must ignore exactly the
 //!      expected unauthorized GRANT/REVOKE events (valid epochs exist for the
-//!      authorized subjects by construction of the oracle).
+//!      authorized subjects by construction of the oracle). All-authorized
+//!      fixtures pass the same checks, except that every DATA event must
+//!      apply, every write epoch must be open, and no control event may be
+//!      ignored.
 //!   4. `--warmup` untimed replays (default 1).
 //!   5. `--trials` timed replays. After each, outside the timer, the state
 //!      digest must equal the validated one, and a fresh `replay_decisions`
@@ -156,6 +159,9 @@ fn main() {
     if kind == "policy" {
         checks.add("policy fixture uses enforced mode", mode == "enforced", mode.clone());
     }
+    if kind == "all-authorized" {
+        checks.add("all-authorized fixture uses enforced mode", mode == "enforced", mode.clone());
+    }
 
     // ------------------------------------------------ 2. DAG (untimed)
     let mut dag = Dag::new();
@@ -221,8 +227,12 @@ fn main() {
     let skipped = decisions.len() as u64 - applied;
 
     let mut trust_summary = serde_json::json!(null);
-    if kind == "policy" {
-        checks.add("APPLY and SKIP both occur", applied > 0 && skipped > 0, format!("applied {applied}, skipped {skipped}"));
+    if kind == "policy" || kind == "all-authorized" {
+        if kind == "policy" {
+            checks.add("APPLY and SKIP both occur", applied > 0 && skipped > 0, format!("applied {applied}, skipped {skipped}"));
+        } else {
+            checks.add("every DATA event applies", applied > 0 && skipped == 0, format!("applied {applied}, skipped {skipped}"));
+        }
         let order = dag.topo_sort();
         let tv = TrustView::build_from_dag(&dag, &order, &cfg);
         let mut exposed = serde_json::Map::new();

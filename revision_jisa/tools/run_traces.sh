@@ -12,17 +12,24 @@
 # Round-1 and round-2 evidence is read, never written.
 # This script is not a measurement input and is outside the v3 source
 # manifest; the run records its SHA-256 and checks that the measured
-# source equals revision_jisa/evidence/FROZEN_SOURCE_ID before and after.
+# source equals the frozen source before and after. The frozen identifier
+# is read from FROZEN_ID_FILE in experiments.conf (round 3); the JISA
+# submission runs used revision_jisa/evidence/FROZEN_SOURCE_ID.
 #
-# Usage: CARGO_TARGET_DIR=<dir outside the repo> run_traces.sh <run-id>
+# Usage: CARGO_TARGET_DIR=<dir outside the repo> run_traces.sh <run-id> [<baseline-run>]
+# <baseline-run> is the earlier trace run to compare with, relative to the
+# repository root (default revision_round2/evidence/r2-traces-1; round 3
+# compares with revision_jisa/evidence/jisa-traces-1).
 set -euo pipefail
 
-RUN_ID="${1:?usage: run_traces.sh <run-id>}"
+RUN_ID="${1:?usage: run_traces.sh <run-id> [<baseline-run>]}"
+BASELINE="${2:-revision_round2/evidence/r2-traces-1}"
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 OUT="$ROOT/revision_jisa/evidence/$RUN_ID"
 R1="$ROOT/revision/evidence/phase3"
-R2="$ROOT/revision_round2/evidence/r2-traces-1"
+R2="$ROOT/$BASELINE"
+[ -d "$R2" ] || { echo "no baseline run $R2" >&2; exit 2; }
 : "${CARGO_TARGET_DIR:?set CARGO_TARGET_DIR to a directory outside the repository}"
 case "$(realpath -m "$CARGO_TARGET_DIR")/" in
   "$ROOT"/*) echo "CARGO_TARGET_DIR is inside the repository" >&2; exit 2 ;;
@@ -37,13 +44,16 @@ export TZ=UTC SOURCE_DATE_EPOCH=1 ECAC_TIME_MS=1000
 unset ECAC_AUTHORITY ECAC_AUDIT_DIR ECAC_NODE_SK_HEX
 
 fail() { echo "FAILED: $*" | tee -a "$OUT/STATUS"; exit 1; }
-FROZEN="$(cat revision_jisa/evidence/FROZEN_SOURCE_ID)"
+FROZEN_ID_FILE="$(. revision_jisa/tools/experiments.conf; echo "${FROZEN_ID_FILE:-revision_jisa/evidence/FROZEN_SOURCE_ID}")"
+FROZEN="$(cat "$FROZEN_ID_FILE")"
 check_source() {
   local id; id="$(bash revision_jisa/tools/source_manifest.sh --id)"
   echo "$1 source_id $id" >> "$OUT/source_check.txt"
   [ "$id" = "$FROZEN" ] || fail "source $id differs from the frozen source $FROZEN"
 }
 check_source start
+echo "frozen source file: $FROZEN_ID_FILE" >> "$OUT/source_check.txt"
+echo "$BASELINE" > "$OUT/baseline.txt"
 sha256sum "revision_jisa/tools/run_traces.sh" "$R1/audit_lifecycle.sh" > "$OUT/scripts.sha256"
 { date -u +%Y-%m-%dT%H:%M:%SZ; uname -a; rustc -V; cargo -V; git rev-parse HEAD; } > "$OUT/environment.txt"
 echo "TZ=$TZ SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH ECAC_TIME_MS=$ECAC_TIME_MS" >> "$OUT/environment.txt"
@@ -109,7 +119,7 @@ bash "$R1/audit_lifecycle.sh" "$REL/ecac-cli" > "$OUT/e7_audit_lifecycle.txt" 2>
 
 check_source end
 
-# Comparison with the round-2 outputs.
+# Comparison with the baseline run (baseline.txt).
 python3 -I - "$R2" "$OUT" > "$OUT/comparison.tsv" <<'PY' || fail "comparison"
 import re, sys, pathlib
 r1, r2 = (pathlib.Path(p) for p in sys.argv[1:3])
@@ -158,7 +168,7 @@ row("E6/E7", "CLI tests", results(text(r1, "e6_e7_cli_tests.txt")), results(text
 row("E7", "store tests", results(text(r1, "e7_audit_store_tests.txt")), results(text(r2, "e7_audit_store_tests.txt")))
 row("E7", "lifecycle exit codes", exits(text(r1, "e7_audit_lifecycle.txt")), exits(text(r2, "e7_audit_lifecycle.txt")))
 row("E2", "fixture test", results(text(r1, "e2_fixture_test.txt")), results(text(r2, "e2_fixture_test.txt")))
-print("trace\titem\tround2\tjisa\tcomparison")
+print("trace\titem\tbaseline\tthis_run\tcomparison")
 for r in rows: print("\t".join(r))
 PY
 echo OK > "$OUT/STATUS"

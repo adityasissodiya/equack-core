@@ -64,6 +64,13 @@
 //!
 //! Kinds:
 //!   policy     setup + mid controls (23 control events), enforced mode
+//!   all-authorized
+//!              the same DATA events and setup, enforced mode, with no
+//!              writer left unauthorized (20 control events): S7's scope is
+//!              [hv, mech] and the vendor grants S8's credential; no mid
+//!              controls (no REVOKE, no status mark). Every subject holds an
+//!              accepted GRANT whose credential scope shares a tag with every
+//!              field it writes, so every DATA event is authorized
 //!   data-only  the same DATA events without control events, explicit
 //!              legacy-compat mode (matched DATA-only ablation)
 //!   hb-chain   the historical DATA-only baseline of bench_replay (one
@@ -281,6 +288,7 @@ pub fn payload_type(op: &Op) -> &'static str {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Policy,
+    AllAuthorized,
     DataOnly,
     HbChain,
 }
@@ -288,6 +296,7 @@ impl Kind {
     pub fn parse(s: &str) -> Option<Kind> {
         match s {
             "policy" => Some(Kind::Policy),
+            "all-authorized" => Some(Kind::AllAuthorized),
             "data-only" => Some(Kind::DataOnly),
             "hb-chain" => Some(Kind::HbChain),
             _ => None,
@@ -296,6 +305,7 @@ impl Kind {
     pub fn label(&self) -> &'static str {
         match self {
             Kind::Policy => "policy",
+            Kind::AllAuthorized => "all-authorized",
             Kind::DataOnly => "data-only",
             Kind::HbChain => "hb-chain",
         }
@@ -394,6 +404,19 @@ fn spec(k: usize) -> SubjectSpec {
     }
 }
 
+/// Subject `k`'s credential and granter in `kind`. The all-authorized kind
+/// differs from the policy kind in two subjects only: S7's scope [hv, mech]
+/// shares hv with o.x, and the vendor, which may grant its own credentials,
+/// grants S8's.
+fn spec_for(kind: Kind, k: usize) -> SubjectSpec {
+    let s = spec(k);
+    match (kind, k) {
+        (Kind::AllAuthorized, 7) => SubjectSpec { scope: &["hv", "mech"], ..s },
+        (Kind::AllAuthorized, 8) => SubjectSpec { granter: 0, ..s },
+        _ => s,
+    }
+}
+
 /// Key written by subject `k` in its `j`-th write (0-based over both phases).
 pub fn data_key(kind: Kind, k: usize, j: usize) -> String {
     if kind == Kind::HbChain {
@@ -413,8 +436,9 @@ pub fn data_key(kind: Kind, k: usize, j: usize) -> String {
 }
 
 /// Expected decision of subject `k`'s write in `phase` (1 or 2) for the
-/// policy kind under enforced mode. Data-only and hb-chain kinds expect
-/// `Authorized` for every event under the explicit legacy mode.
+/// policy kind under enforced mode. The all-authorized kind (enforced mode)
+/// and the data-only and hb-chain kinds (explicit legacy mode) expect
+/// `Authorized` for every event.
 pub fn expect(kind: Kind, k: usize, phase: u8) -> Expect {
     if kind != Kind::Policy {
         return Expect::Authorized;
@@ -452,14 +476,16 @@ pub struct Fixture {
     /// Control events that replay must ignore (policy kind).
     pub expected_unauthorized_grants: u64,
     pub expected_unauthorized_revokes: u64,
-    /// Subject public keys, S1..S8 (policy and data-only kinds).
+    /// Subject public keys, S1..S8 (policy, all-authorized and data-only kinds).
     pub subject_pks: Vec<[u8; 32]>,
-    /// Expected write epochs per subject for role editor (policy kind):
+    /// Expected write epochs per subject for role editor (policy and
+    /// all-authorized kinds):
     /// "open", "closed" (by the REVOKE) or "none".
     pub expected_epochs: BTreeMap<String, &'static str>,
 }
 
-/// Expected write epoch of subject `k` in the policy kind (see module docs).
+/// Expected write epoch of subject `k` in the policy kind (see module docs);
+/// every epoch of the all-authorized kind is "open".
 pub fn expected_epoch(k: usize) -> &'static str {
     match k {
         2 => "closed",
@@ -469,7 +495,7 @@ pub fn expected_epoch(k: usize) -> &'static str {
 }
 
 /// Build one fixture. `data_events` must be a positive multiple of 16 for
-/// the policy and data-only kinds (8 subjects x 2 phases).
+/// the policy, all-authorized and data-only kinds (8 subjects x 2 phases).
 pub fn build(kind: Kind, shape: Shape, seed: u64, data_events: usize) -> Result<Fixture, String> {
     if kind == Kind::HbChain {
         if shape != Shape::Chain {
@@ -483,13 +509,15 @@ pub fn build(kind: Kind, shape: Shape, seed: u64, data_events: usize) -> Result<
     let m = data_events / (2 * SUBJECTS); // writes per subject per phase
     let p = parties(seed);
     let policy = kind == Kind::Policy;
+    // Setup chain and enforced mode: the policy and all-authorized kinds.
+    let enforced = matches!(kind, Kind::Policy | Kind::AllAuthorized);
     let mut ops: Vec<Op> = Vec::new();
     let mut expected: Vec<Expected> = Vec::new();
 
-    // ---- setup chain (policy kind only): event n has HLC (SETUP_MS + n, 0, 0)
-    // and the previous setup event as its only parent.
+    // ---- setup chain (policy and all-authorized kinds): event n has HLC
+    // (SETUP_MS + n, 0, 0) and the previous setup event as its only parent.
     let mut setup_tail: Option<OpId> = None;
-    if policy {
+    if enforced {
         let mut chain: Vec<Op> = Vec::new();
         let next_hlc = |chain: &Vec<Op>| hlc(SETUP_MS + chain.len() as u64, 0, 0);
         let parents = |chain: &Vec<Op>| chain.last().map(|o| vec![o.op_id]).unwrap_or_default();
@@ -504,7 +532,7 @@ pub fn build(kind: Kind, shape: Shape, seed: u64, data_events: usize) -> Result<
         chain.push(op);
         let mut creds: Vec<Vec<u8>> = Vec::new();
         for k in 1..=SUBJECTS {
-            let s = spec(k);
+            let s = spec_for(kind, k);
             let (issuer_sk, list) = if s.issuer == VENDOR {
                 (&p.vendor, VENDOR_LIST)
             } else {
@@ -526,7 +554,7 @@ pub fn build(kind: Kind, shape: Shape, seed: u64, data_events: usize) -> Result<
             creds.push(bytes);
         }
         for k in 1..=SUBJECTS {
-            let granter = match spec(k).granter {
+            let granter = match spec_for(kind, k).granter {
                 0 => &p.vendor,
                 1 => &p.contractor,
                 _ => &p.operator,
@@ -617,15 +645,15 @@ pub fn build(kind: Kind, shape: Shape, seed: u64, data_events: usize) -> Result<
 
     let subject_pks: Vec<[u8; 32]> = p.subjects.iter().map(pk).collect();
     let mut expected_epochs = BTreeMap::new();
-    if policy {
+    if enforced {
         for k in 1..=SUBJECTS {
-            expected_epochs.insert(format!("S{k}"), expected_epoch(k));
+            expected_epochs.insert(format!("S{k}"), if policy { expected_epoch(k) } else { "open" });
         }
     }
     let mut expected_status_versions = BTreeMap::new();
-    let authority = if policy {
+    let authority = if enforced {
         expected_status_versions.insert(format!("{VENDOR}/{VENDOR_LIST}"), 1);
-        expected_status_versions.insert(format!("{CONTRACTOR}/{CONTRACTOR_LIST}"), 2);
+        expected_status_versions.insert(format!("{CONTRACTOR}/{CONTRACTOR_LIST}"), if policy { 2 } else { 1 });
         policy_authority(&p)
     } else {
         AuthorityConfig::legacy_compat()
@@ -689,7 +717,7 @@ fn build_hb_chain(seed: u64, n: usize) -> Fixture {
 
 pub fn expected_mode(kind: Kind) -> AuthorizationMode {
     match kind {
-        Kind::Policy => AuthorizationMode::Enforced,
+        Kind::Policy | Kind::AllAuthorized => AuthorizationMode::Enforced,
         _ => AuthorizationMode::LegacyCompat,
     }
 }

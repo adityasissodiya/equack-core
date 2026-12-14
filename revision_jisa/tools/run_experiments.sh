@@ -25,6 +25,14 @@
 # outputs written so far are kept. Cases run serially; do not run builds or
 # other benchmarks at the same time.
 #
+# Round 3 (2026-12-11): every benchmark process of parts A-D runs under
+# `taskset -c <PIN_CPU>`, one hardware thread of a performance core
+# (experiments.conf); environment.txt records the affinity, the governor and
+# the frequency limits of that CPU. Final runs compare the source with the
+# frozen identifier in FROZEN_ID_FILE (experiments.conf). A run id may name a
+# folder inside an existing run folder (for example jisa-round3-1/experiments).
+# `run_experiments.sh --pin-cpu` prints the CPU that the runs use and exits.
+#
 # Usage (repository root):
 #   bash revision_jisa/tools/run_experiments.sh <run-id> [--parts A,B,C,D]
 #   bash revision_jisa/tools/run_experiments.sh <run-id> --pilot \
@@ -39,13 +47,53 @@ set -uo pipefail
 RUN_ID="${1:?usage: run_experiments.sh <run-id> [--pilot] [--parts A,B,C,D] ...}"
 shift
 case "$RUN_ID" in
-  */*|.*|"") echo "run-id must be a plain name" >&2; exit 2 ;;
+  /*|*..*|.*|*/|*//*|"") echo "run-id must be a relative name without '..'" >&2; exit 2 ;;
 esac
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 # shellcheck source=experiments.conf
 source revision_jisa/tools/experiments.conf
+
+# ------------------------------------------------------------ pinning
+# expand_cpus "0-3,8" prints "0 1 2 3 8".
+expand_cpus() {
+  local part out=()
+  local -a parts
+  IFS=',' read -ra parts <<< "$1"
+  for part in "${parts[@]}"; do
+    if [[ "$part" == *-* ]]; then
+      for ((c = ${part%-*}; c <= ${part#*-}; c++)); do out+=("$c"); done
+    elif [ -n "$part" ]; then
+      out+=("$part")
+    fi
+  done
+  echo "${out[@]}"
+}
+PCORE_FILE=/sys/devices/cpu_core/cpus
+PCORES="$(cat "$PCORE_FILE" 2>/dev/null || true)"
+if [ "$PIN_CPU" = "auto" ]; then
+  [ -n "$PCORES" ] || { echo "no $PCORE_FILE: set PIN_CPU in experiments.conf" >&2; exit 2; }
+  SIBLINGS0=" $(expand_cpus "$(cat /sys/devices/system/cpu/cpu0/topology/thread_siblings_list 2>/dev/null || echo 0)") "
+  PIN_CPU=""
+  for c in $(expand_cpus "$PCORES"); do
+    case "$SIBLINGS0" in *" $c "*) continue ;; esac
+    PIN_CPU="$c"
+    break
+  done
+  [ -n "$PIN_CPU" ] || PIN_CPU="$(expand_cpus "$PCORES" | cut -d' ' -f1)"
+fi
+if [ -n "$PCORES" ]; then
+  case " $(expand_cpus "$PCORES") " in
+    *" $PIN_CPU "*) ;;
+    *) echo "PIN_CPU=$PIN_CPU is not a performance core ($PCORE_FILE: $PCORES)" >&2; exit 2 ;;
+  esac
+fi
+PIN=(taskset -c "$PIN_CPU")
+if [ "$RUN_ID" = "--pin-cpu" ]; then
+  echo "$PIN_CPU"
+  exit 0
+fi
 
 PILOT=0
 PARTS="A,B,C,D"
@@ -115,15 +163,15 @@ if [ "$PILOT" -eq 1 ]; then
   } > "$RUN_DIR/PILOT.txt"
 fi
 log "# run $RUN_ID started $(date -u +%Y-%m-%dT%H:%M:%SZ) pilot=$PILOT parts=$PARTS"
-log "# config: SEED=$SEED SIZES='$SIZES' SHAPES='$SHAPES' KINDS='$KINDS' TRIALS=$TRIALS WARMUP=$WARMUP SYNC_SEED=$SYNC_SEED AUDIT_DATA=$AUDIT_DATA AUDIT_TRIALS=$AUDIT_TRIALS"
+log "# config: SEED=$SEED SIZES='$SIZES' SHAPES='$SHAPES' KINDS='$KINDS' TRIALS=$TRIALS WARMUP=$WARMUP SYNC_SEED=$SYNC_SEED AUDIT_DATA=$AUDIT_DATA AUDIT_TRIALS=$AUDIT_TRIALS PIN_CPU=$PIN_CPU FROZEN_ID_FILE=${FROZEN_ID_FILE:-}"
 cp revision_jisa/tools/experiments.conf "$RUN_DIR/experiments.conf"
 
 # ------------------------------------------------------------ 1. source identity
 bash revision_jisa/tools/source_manifest.sh --out "$RUN_DIR/source_manifest_v3.txt" > "$RUN_DIR/source_id.txt" \
   || fail "source manifest"
 SOURCE_ID="$(cat "$RUN_DIR/source_id.txt")"
-# Final runs must measure the frozen source (revision_jisa/evidence/FROZEN_SOURCE_ID).
-FROZEN_FILE="$ROOT/revision_jisa/evidence/FROZEN_SOURCE_ID"
+# Final runs must measure the frozen source (FROZEN_ID_FILE, experiments.conf).
+FROZEN_FILE="$ROOT/${FROZEN_ID_FILE:-revision_jisa/evidence/FROZEN_SOURCE_ID}"
 if [ "$PILOT" -ne 1 ]; then
   [ -f "$FROZEN_FILE" ] || fail "no frozen source identifier ($FROZEN_FILE); final runs need a frozen source"
   [ "$(cat "$FROZEN_FILE")" = "$SOURCE_ID" ] || fail "source $SOURCE_ID differs from the frozen source $(cat "$FROZEN_FILE")"
@@ -146,7 +194,22 @@ log "# source_id v3: $SOURCE_ID (HEAD $(cat "$RUN_DIR/git_head.txt"))"
   cat /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference 2>/dev/null | sort | uniq -c || echo "  n/a"
   echo "intel_pstate/no_turbo: $(cat /sys/devices/system/cpu/intel_pstate/no_turbo 2>/dev/null || echo n/a) (0 = turbo enabled)"
   echo "cpufreq/boost: $(cat /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || echo n/a)"
-  echo "note: frequency scaling was not pinned (no root); results include its variance"
+  echo "--- pinning"
+  echo "performance cores ($PCORE_FILE): ${PCORES:-n/a}"
+  echo "efficiency cores (/sys/devices/cpu_atom/cpus): $(cat /sys/devices/cpu_atom/cpus 2>/dev/null || echo n/a)"
+  echo "pinned CPU: $PIN_CPU (every benchmark process of parts A-D runs under: ${PIN[*]})"
+  echo "thread siblings of CPU $PIN_CPU: $(cat /sys/devices/system/cpu/cpu$PIN_CPU/topology/thread_siblings_list 2>/dev/null || echo n/a)"
+  echo "affinity seen by a pinned process: $("${PIN[@]}" grep Cpus_allowed_list /proc/self/status | awk '{print $2}')"
+  CF="/sys/devices/system/cpu/cpu$PIN_CPU/cpufreq"
+  echo "CPU $PIN_CPU governor: $(cat "$CF/scaling_governor" 2>/dev/null || echo n/a)"
+  echo "CPU $PIN_CPU energy_performance_preference: $(cat "$CF/energy_performance_preference" 2>/dev/null || echo n/a)"
+  echo "CPU $PIN_CPU scaling_min_freq/scaling_max_freq kHz: $(cat "$CF/scaling_min_freq" 2>/dev/null || echo n/a)/$(cat "$CF/scaling_max_freq" 2>/dev/null || echo n/a)"
+  echo "CPU $PIN_CPU cpuinfo_min_freq/cpuinfo_max_freq kHz: $(cat "$CF/cpuinfo_min_freq" 2>/dev/null || echo n/a)/$(cat "$CF/cpuinfo_max_freq" 2>/dev/null || echo n/a)"
+  echo "uid: $(id -u)"
+  if [ "$(id -u)" -ne 0 ]; then
+    echo "note: changing the governor or the frequency limits needs root; this run used them as found (governor and EPP above, turbo as above)."
+  fi
+  echo "note: the CPU frequency was not fixed; results include its variance. Other processes were not excluded from CPU $PIN_CPU or its sibling."
   echo "--- memory"
   free -b 2>/dev/null | head -2 || true
   echo "--- toolchain"
@@ -183,7 +246,7 @@ if has_part A; then
   mkdir -p "$RUN_DIR/A/fixtures"
   gen() { # gen <kind> <shape> <size>
     local name="$1-$2-$3"
-    run_to "$RUN_DIR/A/fixtures/$name.gen.txt" "generate $name" "$REL/gen_policy_fixture" --kind "$1" \
+    run_to "$RUN_DIR/A/fixtures/$name.gen.txt" "generate $name" "${PIN[@]}" "$REL/gen_policy_fixture" --kind "$1" \
       --shape "$2" --data "$3" --seed "$SEED" --out "$FIXTURE_ROOT/$name"
     cp "$FIXTURE_ROOT/$name/manifest.json" "$RUN_DIR/A/fixtures/$name.manifest.json"
     (cd "$FIXTURE_ROOT/$name" && sha256sum ops.cbor authority.toml expected.tsv manifest.json) \
@@ -191,7 +254,7 @@ if has_part A; then
   }
   measure() { # measure <kind> <shape> <size>
     local name="$1-$2-$3"
-    run_to "$RUN_DIR/A/$name.log" "replay $name" "$REL/bench_policy_replay" --fixture "$FIXTURE_ROOT/$name" \
+    run_to "$RUN_DIR/A/$name.log" "replay $name" "${PIN[@]}" "$REL/bench_policy_replay" --fixture "$FIXTURE_ROOT/$name" \
       --case "$name" --trials "$TRIALS" --warmup "$WARMUP" --out-dir "$RUN_DIR/A/$name"
   }
   for size in $SIZES; do
@@ -205,7 +268,7 @@ if has_part A; then
     measure hb-chain chain "$size"
     # The hb-chain fixture must be bench_replay's historical workload.
     run_to "$RUN_DIR/A/bench_replay_crosscheck_$size.log" "bench_replay cross-check $size" \
-      "$REL/bench_replay" --sizes "$size" --trials 1 --out "$RUN_DIR/A/bench_replay_crosscheck_$size.csv"
+      "${PIN[@]}" "$REL/bench_replay" --sizes "$size" --trials 1 --out "$RUN_DIR/A/bench_replay_crosscheck_$size.csv"
     want="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"]["state_digest"])' \
       "$RUN_DIR/A/hb-chain-chain-$size/validation.json")"
     got="$(tail -n 1 "$RUN_DIR/A/bench_replay_crosscheck_$size.csv" | cut -d, -f5)"
@@ -220,7 +283,7 @@ fi
 
 # ------------------------------------------------------------ 5. Part B
 if has_part B; then
-  run_to "$RUN_DIR/B.log" "bench_sync" "$REL/bench_sync" --out-dir "$RUN_DIR/B" --seed "$SYNC_SEED"
+  run_to "$RUN_DIR/B.log" "bench_sync" "${PIN[@]}" "$REL/bench_sync" --out-dir "$RUN_DIR/B" --seed "$SYNC_SEED"
 fi
 
 # ------------------------------------------------------------ 6. Part C
@@ -228,14 +291,14 @@ if has_part C; then
   mkdir -p "$RUN_DIR/C/fixtures"
   CF="$FIXTURE_ROOT/audit-policy-chain-$AUDIT_DATA"
   run_to "$RUN_DIR/C/fixtures/audit-policy-chain-$AUDIT_DATA.gen.txt" "generate audit fixture" \
-    "$REL/gen_policy_fixture" --kind policy --shape chain --data "$AUDIT_DATA" --seed "$SEED" --out "$CF"
+    "${PIN[@]}" "$REL/gen_policy_fixture" --kind policy --shape chain --data "$AUDIT_DATA" --seed "$SEED" --out "$CF"
   cp "$CF/manifest.json" "$RUN_DIR/C/fixtures/audit-policy-chain-$AUDIT_DATA.manifest.json"
   for t in $(seq 1 "$AUDIT_TRIALS"); do
     sync
-    run_to "$RUN_DIR/C/disabled-$t.log" "audit disabled trial $t" "$REL/bench_audit_cost" --fixture "$CF" \
+    run_to "$RUN_DIR/C/disabled-$t.log" "audit disabled trial $t" "${PIN[@]}" "$REL/bench_audit_cost" --fixture "$CF" \
       --variant disabled --trial "$t" --out "$RUN_DIR/C/disabled-$t.json"
     sync
-    run_to "$RUN_DIR/C/audited-$t.log" "audit persistent trial $t" "$REL/bench_audit_cost" --fixture "$CF" \
+    run_to "$RUN_DIR/C/audited-$t.log" "audit persistent trial $t" "${PIN[@]}" "$REL/bench_audit_cost" --fixture "$CF" \
       --variant audited --trial "$t" --audit-dir "$RUN_DIR/C/audit/trial-$t" --out "$RUN_DIR/C/audited-$t.json"
   done
   # CLI cross-check in a scratch directory outside the run directory: the
@@ -243,10 +306,10 @@ if has_part C; then
   # which must not enter the evidence.
   W="$FIXTURE_ROOT/cli-check"
   mkdir -p "$W"
-  run_to "$RUN_DIR/C/cli_op_append.log" "cli op-append" "$REL/ecac-cli" op-append --db "$W/db" "$CF/ops.cbor"
-  run_to "$RUN_DIR/C/cli_audit_record.log" "cli audit-record" env ECAC_AUTHORITY="$CF/authority.toml" \
+  run_to "$RUN_DIR/C/cli_op_append.log" "cli op-append" "${PIN[@]}" "$REL/ecac-cli" op-append --db "$W/db" "$CF/ops.cbor"
+  run_to "$RUN_DIR/C/cli_audit_record.log" "cli audit-record" "${PIN[@]}" env ECAC_AUTHORITY="$CF/authority.toml" \
     ECAC_AUDIT_DIR="$W/audit" "$REL/ecac-cli" audit-record --db "$W/db"
-  run_to "$RUN_DIR/C/cli_audit_verify.log" "cli audit-verify-full" env ECAC_AUTHORITY="$CF/authority.toml" \
+  run_to "$RUN_DIR/C/cli_audit_verify.log" "cli audit-verify-full" "${PIN[@]}" env ECAC_AUTHORITY="$CF/authority.toml" \
     ECAC_AUDIT_DIR="$W/audit" "$REL/ecac-cli" audit-verify-full --db "$W/db"
   # The CLI run must use enforced mode and reach the harness's state digest.
   cli_state="$(grep -o 'state=[0-9a-f]\{64\}' "$RUN_DIR/C/cli_audit_record.log" | tail -n 1 | cut -d= -f2)"
@@ -264,7 +327,7 @@ fi
 # ------------------------------------------------------------ 7. Part D
 if has_part D; then
   mkdir -p "$RUN_DIR/D"
-  run_to "$RUN_DIR/D/bench_adversarial.log" "bench_adversarial" "$REL/bench_adversarial" \
+  run_to "$RUN_DIR/D/bench_adversarial.log" "bench_adversarial" "${PIN[@]}" "$REL/bench_adversarial" \
     --out "$RUN_DIR/D/adversarial.csv"
 fi
 

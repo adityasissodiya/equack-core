@@ -1,0 +1,127 @@
+{
+  "authority_digest": "d1101429c19bd4322dc729b69e70faff438d03a80453ada01306326eee174208",
+  "case": "hb-chain-chain-50000",
+  "checks": [
+    {
+      "check": "manifest format",
+      "detail": "\"equack-r2-fixture-v1\"",
+      "ok": true
+    },
+    {
+      "check": "blake3 ops.cbor",
+      "detail": "file e52d75b12e6625ae70c2630f78920ab9356810e09b45e3e05dea55ab25a8b4f7, manifest e52d75b12e6625ae70c2630f78920ab9356810e09b45e3e05dea55ab25a8b4f7",
+      "ok": true
+    },
+    {
+      "check": "blake3 authority.toml",
+      "detail": "file f6c06359498a04f30fe3631591620e3989ee5cce6294b950de7d91b1fb732881, manifest f6c06359498a04f30fe3631591620e3989ee5cce6294b950de7d91b1fb732881",
+      "ok": true
+    },
+    {
+      "check": "blake3 expected.tsv",
+      "detail": "file 0a16a5d41f6345cab50da93fb15da490ff90d9bd47dd835503f9116ffcf582a6, manifest 0a16a5d41f6345cab50da93fb15da490ff90d9bd47dd835503f9116ffcf582a6",
+      "ok": true
+    },
+    {
+      "check": "event count",
+      "detail": "50000 events, manifest 50000",
+      "ok": true
+    },
+    {
+      "check": "oracle size",
+      "detail": "50000 expected decisions, manifest data_events 50000",
+      "ok": true
+    },
+    {
+      "check": "authorization mode",
+      "detail": "config legacy-compat, manifest legacy-compat",
+      "ok": true
+    },
+    {
+      "check": "configuration digest",
+      "detail": "d1101429c19bd4322dc729b69e70faff438d03a80453ada01306326eee174208",
+      "ok": true
+    },
+    {
+      "check": "rules version",
+      "detail": "binary equack-replay-v4, manifest \"equack-replay-v4\"",
+      "ok": true
+    },
+    {
+      "check": "all events activated",
+      "detail": "50000 activated of 50000",
+      "ok": true
+    },
+    {
+      "check": "every DATA decision equals the oracle",
+      "detail": "50000 decisions, 50000 expected, 50000 matched, 0 mismatches",
+      "ok": true
+    },
+    {
+      "check": "decision counts equal the manifest",
+      "detail": "got {\"authorized\": 50000}, expected {\"authorized\": 50000}",
+      "ok": true
+    },
+    {
+      "check": "legacy baseline applies every DATA event",
+      "detail": "skipped 0",
+      "ok": true
+    },
+    {
+      "check": "trial 1: state digest and decisions",
+      "detail": "state 9ad4d2281aa1bd16397009de7eb974fe549cb412e49da07d320b79121b9ae97f decisions d8f66b98eddaee2814e6cf083d91c0fc06e6457eb298261beda85d58ade9a899",
+      "ok": true
+    },
+    {
+      "check": "trial 2: state digest and decisions",
+      "detail": "state 9ad4d2281aa1bd16397009de7eb974fe549cb412e49da07d320b79121b9ae97f decisions d8f66b98eddaee2814e6cf083d91c0fc06e6457eb298261beda85d58ade9a899",
+      "ok": true
+    },
+    {
+      "check": "trial 3: state digest and decisions",
+      "detail": "state 9ad4d2281aa1bd16397009de7eb974fe549cb412e49da07d320b79121b9ae97f decisions d8f66b98eddaee2814e6cf083d91c0fc06e6457eb298261beda85d58ade9a899",
+      "ok": true
+    },
+    {
+      "check": "trial 4: state digest and decisions",
+      "detail": "state 9ad4d2281aa1bd16397009de7eb974fe549cb412e49da07d320b79121b9ae97f decisions d8f66b98eddaee2814e6cf083d91c0fc06e6457eb298261beda85d58ade9a899",
+      "ok": true
+    },
+    {
+      "check": "trial 5: state digest and decisions",
+      "detail": "state 9ad4d2281aa1bd16397009de7eb974fe549cb412e49da07d320b79121b9ae97f decisions d8f66b98eddaee2814e6cf083d91c0fc06e6457eb298261beda85d58ade9a899",
+      "ok": true
+    }
+  ],
+  "control_events": 0,
+  "data_events": 50000,
+  "events_by_type": {
+    "Data": 50000
+  },
+  "fixture": "/tmp/equack-jisa-fixtures/jisa-round3-1/experiments/hb-chain-chain-50000",
+  "kind": "hb-chain",
+  "manifest_blake3": "47459039cd5ef0690de450e98b7fede40e609a6c1711c12b9d49ff0b4f552b9f",
+  "mode": "legacy-compat",
+  "ok": true,
+  "result": {
+    "applied": 50000,
+    "counts": {
+      "authorized": 50000
+    },
+    "decisions": 50000,
+    "decisions_digest": "d8f66b98eddaee2814e6cf083d91c0fc06e6457eb298261beda85d58ade9a899",
+    "peak_rss_reset_supported": true,
+    "rss_after_setup_kb": 74812,
+    "skipped": 0,
+    "state_digest": "9ad4d2281aa1bd16397009de7eb974fe549cb412e49da07d320b79121b9ae97f"
+  },
+  "rules_version": "equack-replay-v4",
+  "seed": 42,
+  "shape": "chain",
+  "throughput_denominators": "data_events_per_s = data_events / replay time; total_events_per_s = all events (DATA + control) / replay time",
+  "timer_boundary": "one replay_full_with_config(&dag, &cfg) call on a built in-memory DAG; includes canonical order, TrustView, credential verification, epochs, gate, CRDT apply and state digest; excludes file I/O, CBOR decoding, DAG construction, configuration parsing, state drop and validation",
+  "total_events": 50000,
+  "trials": 5,
+  "trust": null,
+  "warmup": 1
+}

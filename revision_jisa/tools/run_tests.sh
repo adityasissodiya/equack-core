@@ -21,6 +21,10 @@
 #             (jisa_maintenance_audit), with output; their machine-readable
 #             lines go to maintenance_observed.tsv and
 #             maintenance_audit_observed.tsv
+#   round3    round-3 review: the propositions and examples of comments 8
+#             and 9 (jisa_round3, with output; EVIDENCE lines go to
+#             round3_evidence.txt) and the differential tests of the bounded
+#             ancestor check (replay::tests). Both also run in baseline.
 #
 # Every cargo test command uses --no-fail-fast, so a failing test binary does
 # not hide the results of later binaries. (The Phase 0 baseline run in
@@ -32,7 +36,7 @@
 # the repository. Exit status: 0 only if every command exited 0.
 set -uo pipefail
 
-SUITE="${1:?usage: run_tests.sh <baseline|focused|full|attacks|jisa|maintenance> <new-output-dir>}"
+SUITE="${1:?usage: run_tests.sh <baseline|focused|full|attacks|jisa|maintenance|round3> <new-output-dir>}"
 OUT="${2:?usage: run_tests.sh <suite> <new-output-dir>}"
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -59,8 +63,9 @@ fi
   echo "HEAD: $(git rev-parse HEAD) (branch $(git branch --show-current); dirty worktree)"
   echo "source digest v1 (historical definition): $(bash revision/tools/source_digest.sh)"
   echo "source manifest v3: $(bash revision_jisa/tools/source_manifest.sh --id 2>/dev/null || echo unavailable)"
-  if [ -f revision_jisa/evidence/FROZEN_SOURCE_ID ]; then
-    echo "frozen source v3: $(cat revision_jisa/evidence/FROZEN_SOURCE_ID)"
+  FROZEN_ID_FILE="$(. revision_jisa/tools/experiments.conf; echo "${FROZEN_ID_FILE:-revision_jisa/evidence/FROZEN_SOURCE_ID}")"
+  if [ -f "$FROZEN_ID_FILE" ]; then
+    echo "frozen source v3: $(cat "$FROZEN_ID_FILE") ($FROZEN_ID_FILE)"
   fi
   echo "rustc: $(rustc --version)"
   echo "cargo: $(cargo --version)"
@@ -147,9 +152,17 @@ maintenance_suite() {
   grep -h $'^jisa-audit\t' "$OUT/jisa_maintenance_audit.log" > "$OUT/maintenance_audit_observed.tsv" || true
 }
 
+round3_suite() {
+  run jisa_round3 cargo test --no-fail-fast -p ecac-core --test jisa_round3 --locked --offline \
+    -- --nocapture --test-threads=1
+  run replay_ancestor_unit cargo test --no-fail-fast -p ecac-core --lib replay::tests --locked --offline
+  grep -h '^EVIDENCE' "$OUT/jisa_round3.log" > "$OUT/round3_evidence.txt" || true
+}
+
 case "$SUITE" in
   baseline) baseline_suite ;;
   maintenance) maintenance_suite ;;
+  round3) round3_suite ;;
   focused) focused_suite ;;
   full) full_suite ;;
   attacks) attacks_suite ;;

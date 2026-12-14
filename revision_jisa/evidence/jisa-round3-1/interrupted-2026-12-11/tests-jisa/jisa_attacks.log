@@ -1,0 +1,33 @@
+   Compiling curve25519-dalek v4.1.3
+   Compiling getrandom v0.3.4
+   Compiling autocfg v1.5.0
+   Compiling wait-timeout v0.2.1
+   Compiling quick-error v1.2.3
+   Compiling fnv v1.0.7
+   Compiling bit-vec v0.8.0
+   Compiling regex-syntax v0.8.8
+   Compiling unarray v0.1.4
+   Compiling lazy_static v1.5.0
+   Compiling bit-set v0.8.0
+   Compiling num-traits v0.2.19
+   Compiling rand_core v0.9.3
+   Compiling tempfile v3.23.0
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.2
+   Compiling rand_chacha v0.9.0
+   Compiling rusty-fork v0.3.1
+   Compiling ed25519-dalek v2.2.0
+   Compiling ecac-core v0.1.0 (/media/aditya/File System 21/equack-core/crates/core)
+   Compiling proptest v1.8.0
+error: failed to write to `/tmp/equack-jisa-target/release/deps/rmetaAywvGC/lib.rmeta`: No space left on device (os error 28)
+
+error: could not compile `ecac-core` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+error: could not compile `regex-syntax` (lib)
+
+Caused by:
+  process didn't exit successfully: `/home/aditya/.rustup/toolchains/1.85.0-x86_64-unknown-linux-gnu/bin/rustc --crate-name regex_syntax --edition=2021 /home/aditya/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.8/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no --allow=unexpected_cfgs --check-cfg 'cfg(docsrs_regex)' --cfg 'feature="default"' --cfg 'feature="std"' --cfg 'feature="unicode"' --cfg 'feature="unicode-age"' --cfg 'feature="unicode-bool"' --cfg 'feature="unicode-case"' --cfg 'feature="unicode-gencat"' --cfg 'feature="unicode-perl"' --cfg 'feature="unicode-script"' --cfg 'feature="unicode-segment"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("arbitrary", "default", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"))' -C metadata=038a2f6fdac2a7ab -C extra-filename=-0a4a34637706afa3 --out-dir /tmp/equack-jisa-target/release/deps -C strip=debuginfo -L dependency=/tmp/equack-jisa-target/release/deps --cap-lints allow` (exit status: 101)
+error: couldn't create a temp dir: No space left on device (os error 28) at path "/tmp/equack-jisa-target/release/deps/rmetaZ52NK4"
+
+error: could not compile `proptest` (lib) due to 1 previous error

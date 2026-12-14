@@ -1,0 +1,48 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/jisa_maintenance_audit.rs (/tmp/equack-jisa-target-r3/debug/deps/jisa_maintenance_audit-bacf57cde0a0f6f8)
+
+running 1 test
+jisa-audit	cmd	1a	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli op-append --db db inputs/common.cbor	exit=0
+jisa-audit	cmd	1b	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli audit-record --db db	exit=0
+jisa-audit	stdout	1b	OK: wrote one audit run (event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189 authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de mode=enforced rules=equack-replay-v4 ops=11 state=0eebdca29a21d3b66a6ed731cd14b0b123a66a23103c4bfc6582d14c4d952da6)
+jisa-audit	cmd	1c	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli audit-verify-full --db db	exit=0
+jisa-audit	stdout	1c	current: event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189 authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de mode=enforced rules=equack-replay-v4 ops=11
+jisa-audit	stdout	1c	run @seq 1: event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189 ops=11 decisions=3 -> VERIFIED
+jisa-audit	stdout	1c	OK: latest run @seq 1 matches replay of the current history
+jisa-audit	cmd	2a	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli op-append --db db inputs/issuer_status.cbor	exit=0
+jisa-audit	cmd	2b	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli audit-verify-full --db db	exit=2
+jisa-audit	stdout	2b	current: event_set=f8b2ca7e037e20f5247caf2f096bf75d800e1359ab923db0092fe5d54f787a5d authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de mode=enforced rules=equack-replay-v4 ops=12
+jisa-audit	stdout	2b	run @seq 1: event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189 ops=11 decisions=3 -> STALE (recorded for a different history, configuration or rules)
+jisa-audit	stderr	2b	STALE: latest complete run @seq 1 does not cover the current history; run audit-record
+jisa-audit	cmd	2c	ECAC_AUTHORITY=retained/authority.toml ECAC_AUDIT_DIR=rebuild-audit ecac-cli op-append --db retained-db retained/common.cbor	exit=0
+jisa-audit	cmd	2d	ECAC_AUTHORITY=retained/authority.toml ECAC_AUDIT_DIR=retained/audit ecac-cli audit-verify-full --db retained-db	exit=0
+jisa-audit	stdout	2d	current: event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189 authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de mode=enforced rules=equack-replay-v4 ops=11
+jisa-audit	stdout	2d	run @seq 1: event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189 ops=11 decisions=3 -> VERIFIED
+jisa-audit	stdout	2d	OK: latest run @seq 1 matches replay of the current history
+jisa-audit	cmd	3a	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli audit-record --db db	exit=0
+jisa-audit	stdout	3a	OK: wrote one audit run (event_set=f8b2ca7e037e20f5247caf2f096bf75d800e1359ab923db0092fe5d54f787a5d authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de mode=enforced rules=equack-replay-v4 ops=12 state=44aa904d1cbe7af3d751d2491c49497bd2e112d03e53e0aaf8fa9ffa5c5ecded)
+jisa-audit	cmd	3b	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli audit-verify-full --db db	exit=0
+jisa-audit	stdout	3b	current: event_set=f8b2ca7e037e20f5247caf2f096bf75d800e1359ab923db0092fe5d54f787a5d authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de mode=enforced rules=equack-replay-v4 ops=12
+jisa-audit	stdout	3b	run @seq 1: event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189 ops=11 decisions=3 -> STALE (recorded for a different history, configuration or rules)
+jisa-audit	stdout	3b	run @seq 7: event_set=f8b2ca7e037e20f5247caf2f096bf75d800e1359ab923db0092fe5d54f787a5d ops=12 decisions=3 -> VERIFIED
+jisa-audit	stdout	3b	OK: latest run @seq 7 matches replay of the current history
+jisa-audit	cmd	3c	ECAC_AUTHORITY=inputs/authority.toml ECAC_AUDIT_DIR=audit ecac-cli audit-export --dir audit --out audit.jsonl	exit=0
+jisa-audit	stdout	3c	wrote deterministic JSONL to audit.jsonl
+jisa-audit	run	old	seq=1	event_set=b8ba19f67827873b343d97e4e12836b30296b35c0015fa13172eccc012285189	authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de	rules=equack-replay-v4	ops=11	decisions=3:ddc1f9ded6c76279b7e234d7f8b97f32a21940f2fc6b94ffe634976baa402309	state=0eebdca29a21d3b66a6ed731cd14b0b123a66a23103c4bfc6582d14c4d952da6
+jisa-audit	decision	old	W1	APPLY:authorized
+jisa-audit	decision	old	W2	APPLY:authorized
+jisa-audit	decision	old	Wc	APPLY:authorized
+jisa-audit	run	new	seq=7	event_set=f8b2ca7e037e20f5247caf2f096bf75d800e1359ab923db0092fe5d54f787a5d	authority=8d0cbe83a0c440e9d5731068c4978929200bb8de6fd624a4d93a6cb0efaaf0de	rules=equack-replay-v4	ops=12	decisions=3:9873ce52449cb796cf5ce1e579f3b06d939ec3bea2320d2a8103a0464514d052	state=44aa904d1cbe7af3d751d2491c49497bd2e112d03e53e0aaf8fa9ffa5c5ecded
+jisa-audit	decision	new	W1	SKIP:deny_wins
+jisa-audit	decision	new	W2	SKIP:deny_wins
+jisa-audit	decision	new	Wc	APPLY:authorized
+jisa-audit	cmd	3d	ECAC_AUTHORITY=retained/authority.toml ECAC_AUDIT_DIR=retained/audit ecac-cli audit-export --dir retained/audit --out retained.jsonl	exit=0
+jisa-audit	stdout	3d	wrote deterministic JSONL to retained.jsonl
+jisa-audit	verdict	W1	APPLY:authorized	SKIP:deny_wins	changed
+jisa-audit	verdict	W2	APPLY:authorized	SKIP:deny_wins	changed
+jisa-audit	verdict	Wc	APPLY:authorized	APPLY:authorized	unchanged
+jisa-audit	status	after-status-change	old@1=STALE	retained@1=VERIFIED	new@7=VERIFIED
+test issuer_status_change_makes_the_old_run_stale_and_the_new_run_verifiable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.33s
+

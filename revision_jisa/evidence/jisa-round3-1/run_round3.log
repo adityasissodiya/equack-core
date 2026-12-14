@@ -1,0 +1,33 @@
+   source decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c (frozen decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c)
+== 2026-12-11T13:52:14Z bash revision_jisa/tools/run_experiments.sh jisa-round3-1/experiments
+   exit=0 2026-12-11T14:13:52Z
+== 2026-12-11T14:13:52Z bash revision_jisa/tools/run_before_after.sh revision_jisa/evidence/jisa-round3-1/before-after 621f1b8 27d886aa89439649db2f83cec181adb95b1fd51e2400ca84fe34356245434850 --sizes 10000 20000 50000 100000
+   exit=0 2026-12-11T14:35:05Z
+== 2026-12-11T14:35:05Z bash revision_jisa/tools/run_tests.sh jisa revision_jisa/evidence/jisa-round3-1/tests-jisa
+   exit=1 2026-12-11T15:01:57Z
+== 2026-12-11T15:01:57Z bash revision_jisa/tools/run_tests.sh maintenance revision_jisa/evidence/jisa-round3-1/tests-maintenance
+== 2026-12-14T07:23:39Z note: the run above was stopped at about 2026-12-11T15:02Z. The disk that
+   holds /tmp filled up while the jisa suite compiled its tests: rustc and the linker reported
+   "No space left on device" (os error 28) for cli_audit, prop_topo and jisa_attacks. Every test
+   of the jisa step that ran passed. In the maintenance step, three suites could not be built,
+   and record_verify_merge_stale_rerecord_verify failed at its first line, tempdir().unwrap(),
+   with "No space left on device" (os error 28) for a new folder in /tmp. trustview.rs was
+   never changed (sha256 d3b9ba3e...). The partial outputs of the two stopped steps are kept
+   in interrupted-2026-12-11/.
+   Steps 3-8 run again below, with the same commands on the same frozen source
+   (run_round3_resume.sh). Their CARGO_TARGET_DIR, /tmp/equack-jisa-target-r3, and the trace
+   script's /tmp/equack-jisa-target-r3-exp are symlinks to a build folder on another disk.
+   source decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c (frozen decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c)
+== 2026-12-14T07:29:06Z bash revision_jisa/tools/run_tests.sh jisa revision_jisa/evidence/jisa-round3-1/tests-jisa
+   exit=0 2026-12-14T07:54:45Z
+== 2026-12-14T07:54:45Z bash revision_jisa/tools/run_tests.sh maintenance revision_jisa/evidence/jisa-round3-1/tests-maintenance
+   exit=0 2026-12-14T07:55:26Z
+== 2026-12-14T07:55:26Z bash revision_jisa/tools/run_tests.sh round3 revision_jisa/evidence/jisa-round3-1/tests-round3
+   exit=0 2026-12-14T07:58:24Z
+== 2026-12-14T07:58:24Z bash revision_jisa/tools/run_traces.sh jisa-round3-1/traces revision_jisa/evidence/jisa-traces-1
+   exit=0 2026-12-14T08:03:27Z
+== 2026-12-14T08:03:27Z bash revision_round2/tools/mutation_check_trust.sh revision_jisa/evidence/jisa-round3-1/mutation
+   exit=0 2026-12-14T08:04:43Z
+   source decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c (frozen decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c)
+   trustview.rs d3b9ba3e21a84c00adb5ad11aada40c65ac420d5c9604b5566083a3cb38922c4
+== done 2026-12-14T08:04:43Z

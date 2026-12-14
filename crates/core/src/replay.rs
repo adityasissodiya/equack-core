@@ -22,7 +22,9 @@
 //!   checkpoint boundary. The former `apply_incremental*` functions now
 //!   perform a full replay and replace the caller's state.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+#[cfg(test)]
+use std::collections::HashSet;
 use std::time::Instant;
 
 use crate::authority::{AuthorityConfig, AuthorizationMode};
@@ -228,6 +230,43 @@ fn replay_order(
     authority: &AuthorityConfig,
     on_decision: &mut dyn FnMut(&OpDecision),
 ) -> State {
+    let pos_index = position_index(order);
+    let mut ancestors = AncestorIndex::new(dag, order, &pos_index);
+    replay_order_with_hb(dag, order, &pos_index, authority, on_decision, &mut |a, b| {
+        ancestors.is_ancestor(&pos_index, a, b)
+    })
+}
+
+/// Replay with the unbounded reference search as the CRDT's ancestor check
+/// (tests only; see `AncestorIndex`).
+#[cfg(test)]
+fn replay_order_reference(
+    dag: &Dag,
+    order: &[OpId],
+    authority: &AuthorityConfig,
+    on_decision: &mut dyn FnMut(&OpDecision),
+) -> State {
+    let pos_index = position_index(order);
+    replay_order_with_hb(dag, order, &pos_index, authority, on_decision, &mut |a, b| {
+        dag_is_ancestor(dag, a, b)
+    })
+}
+
+/// Position of each event in the replay order.
+fn position_index(order: &[OpId]) -> HashMap<OpId, usize> {
+    order.iter().cloned().enumerate().map(|(i, id)| (id, i)).collect()
+}
+
+/// The replay loop. `hb(a, b)` must hold exactly when `a` is a strict causal
+/// ancestor of `b`; it decides which earlier CRDT values a write replaces.
+fn replay_order_with_hb(
+    dag: &Dag,
+    order: &[OpId],
+    pos_index: &HashMap<OpId, usize>,
+    authority: &AuthorityConfig,
+    on_decision: &mut dyn FnMut(&OpDecision),
+    hb: &mut dyn FnMut(&OpId, &OpId) -> bool,
+) -> State {
     // Enforced mode always evaluates the credential gate. The explicit
     // legacy mode keeps the automatic rule: no raw GRANT/REVOKE payload in
     // the history => every validly signed DATA event applies.
@@ -249,14 +288,7 @@ fn replay_order(
     let mut data_applied: u64 = 0;
     let mut data_skipped_policy: u64 = 0;
 
-    // Parent sanity: map each op id to its topo index.
-    let pos_index: HashMap<OpId, usize> = order
-        .iter()
-        .cloned()
-        .enumerate()
-        .map(|(i, id)| (id, i))
-        .collect();
-
+    // Parent sanity uses `pos_index`: each op id's topo index.
     for (pos, id) in order.iter().enumerate() {
         let Some(op) = dag.get(id) else {
             continue;
@@ -318,7 +350,7 @@ fn replay_order(
         match action {
             Action::SetField => {
                 let mv = state.mv_field_mut(&obj, &field);
-                mv.apply_put(*id, value.clone(), |a, b| dag_is_ancestor(dag, a, b));
+                mv.apply_put(*id, value.clone(), |a, b| hb(a, b));
                 // Units aren't time; logged via observe_ms() per the M7 API.
                 METRICS.observe_ms("mvreg_concurrent_winners", mv.values().len() as u64);
                 data_applied += 1;
@@ -335,9 +367,7 @@ fn replay_order(
             Action::SetRem => {
                 if let Some(elem) = elem_opt {
                     let set = state.set_field_mut(&obj, &field);
-                    set.remove_with_hb(&elem, id, |add_tag, rem| {
-                        dag_is_ancestor(dag, add_tag, rem)
-                    });
+                    set.remove_with_hb(&elem, id, |add_tag, rem| hb(add_tag, rem));
                     data_applied += 1;
                     emit(DecisionKind::Applied);
                 }
@@ -634,6 +664,92 @@ where
     }
 }
 
+/// Strict causal-ancestor check of the CRDT step.
+///
+/// `a` is a strict ancestor of `b` when a chain of parent links leads from
+/// `b` to `a`. Every caller of `replay_order` passes `Dag::topo_sort`, which
+/// places each parent before its children, so positions fall strictly along
+/// parent links. Every event on a path from `b` to `a` therefore lies between
+/// their positions: the search from `b` skips events placed before `a`, and
+/// it answers false at once when `a` is not placed before `b`. The relation
+/// is the one the unbounded search `dag_is_ancestor` gives (tests only);
+/// `tests::ancestor_index_matches_reference` checks this on random DAGs.
+///
+/// Cost: one check visits at most the events of `b`'s causal past that are
+/// placed after `a`, with their parent links. In the worst case this is
+/// linear in the history: a value that stays concurrent while many events
+/// follow it, such as the last write of a branch that has stopped writing,
+/// or a flood of concurrent writes to one field.
+struct AncestorIndex {
+    /// Parent positions of the event at position `i`:
+    /// `parents[starts[i]..starts[i + 1]]`.
+    starts: Vec<usize>,
+    parents: Vec<usize>,
+    /// `seen[i] == round`: position `i` was visited by the current check.
+    seen: Vec<u32>,
+    round: u32,
+    stack: Vec<usize>,
+}
+
+impl AncestorIndex {
+    fn new(dag: &Dag, order: &[OpId], pos_index: &HashMap<OpId, usize>) -> Self {
+        let mut starts = Vec::with_capacity(order.len() + 1);
+        let mut parents = Vec::with_capacity(order.len());
+        starts.push(0);
+        for (pos, id) in order.iter().enumerate() {
+            if let Some(op) = dag.get(id) {
+                for p in &op.header.parents {
+                    if let Some(&pp) = pos_index.get(p) {
+                        debug_assert!(pp < pos, "the replay order places parents first");
+                        parents.push(pp);
+                    }
+                }
+            }
+            starts.push(parents.len());
+        }
+        Self {
+            starts,
+            parents,
+            seen: vec![0; order.len()],
+            round: 0,
+            stack: Vec::new(),
+        }
+    }
+
+    /// True when `a` is a strict causal ancestor of `b`.
+    fn is_ancestor(&mut self, pos_index: &HashMap<OpId, usize>, a: &OpId, b: &OpId) -> bool {
+        let (Some(&pa), Some(&pb)) = (pos_index.get(a), pos_index.get(b)) else {
+            return false;
+        };
+        if pa >= pb {
+            return false;
+        }
+        if self.round == u32::MAX {
+            self.seen.iter_mut().for_each(|s| *s = 0);
+            self.round = 0;
+        }
+        self.round += 1;
+        self.stack.clear();
+        self.stack.push(pb);
+        while let Some(cur) = self.stack.pop() {
+            for i in self.starts[cur]..self.starts[cur + 1] {
+                let pp = self.parents[i];
+                if pp == pa {
+                    return true;
+                }
+                if pp > pa && self.seen[pp] != self.round {
+                    self.seen[pp] = self.round;
+                    self.stack.push(pp);
+                }
+            }
+        }
+        false
+    }
+}
+
+/// Reference ancestor check (tests only): the unbounded depth-first search
+/// over parent links that replay used up to source 27d886aa.
+#[cfg(test)]
 fn dag_is_ancestor(dag: &Dag, a: &OpId, b: &OpId) -> bool {
     if a == b {
         return false;
@@ -654,4 +770,162 @@ fn dag_is_ancestor(dag: &Dag, a: &OpId, b: &OpId) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    //! Differential tests of the bounded ancestor check against the
+    //! reference search. The random histories follow the generator of
+    //! `tests/replay_prop.rs` (`make_random_ops`: random earlier parents,
+    //! keys `mv:o:x`, `set+:o:s:e`, `set-:o:s:e`), widened to make concurrency
+    //! likely: several authors, up to three parents, events with a bad
+    //! signature, and events whose parent never arrives.
+    use super::*;
+    use crate::crypto::{generate_keypair, vk_to_bytes};
+    use crate::hlc::Hlc;
+    use crate::op::Op;
+    use ed25519_dalek::SigningKey;
+    use proptest::prelude::*;
+    use rand::{rngs::StdRng, Rng, SeedableRng};
+
+    fn random_history(seed: u64, n: usize, max_parents: usize) -> Vec<Op> {
+        let keys: Vec<(SigningKey, [u8; 32])> = (0..3)
+            .map(|_| {
+                let (sk, vk) = generate_keypair();
+                (sk, vk_to_bytes(&vk))
+            })
+            .collect();
+        let mut rng = StdRng::seed_from_u64(seed);
+        let mut ops: Vec<Op> = Vec::with_capacity(n);
+        for i in 0..n {
+            let (key, value) = match rng.gen_range(0..3u8) {
+                0 => ("mv:o:x".to_string(), vec![rng.gen::<u8>()]),
+                1 => ("set+:o:s:e".to_string(), vec![rng.gen::<u8>()]),
+                _ => ("set-:o:s:e".to_string(), vec![]),
+            };
+            let mut parents = Vec::new();
+            if i > 0 {
+                for _ in 0..rng.gen_range(0..=max_parents) {
+                    let p = ops[rng.gen_range(0..i)].op_id;
+                    if !parents.contains(&p) {
+                        parents.push(p);
+                    }
+                }
+            }
+            // About one event in twenty waits for a parent that never
+            // arrives; it and its descendants stay pending.
+            if rng.gen_range(0..20u8) == 0 {
+                parents.push([0xEE; 32]);
+            }
+            let (sk, pk) = &keys[rng.gen_range(0..keys.len())];
+            // HLCs are random, so the tie-break order differs from the
+            // generation order.
+            let hlc = Hlc {
+                physical_ms: 100 + rng.gen_range(0..n as u64),
+                logical: rng.gen_range(0..3),
+                node_id: 1,
+            };
+            let mut op = Op::new(parents, hlc, *pk, Payload::Data { key, value }, sk);
+            // About one event in fifteen carries a bad signature. Replay
+            // skips it, but it still links its children to its parents.
+            if rng.gen_range(0..15u8) == 0 {
+                op.sig[0] ^= 1;
+            }
+            ops.push(op);
+        }
+        ops
+    }
+
+    fn dag_of(ops: &[Op]) -> Dag {
+        let mut dag = Dag::new();
+        for op in ops {
+            dag.insert(op.clone());
+        }
+        dag
+    }
+
+    /// No regression files: a failing seed is printed, never written into
+    /// the source tree.
+    fn config(cases: u32) -> ProptestConfig {
+        ProptestConfig { failure_persistence: None, ..ProptestConfig::with_cases(cases) }
+    }
+
+    proptest! {
+        #![proptest_config(config(192))]
+
+        /// The bounded check and the reference search agree on every ordered
+        /// pair of activated events, including each event with itself.
+        #[test]
+        fn ancestor_index_matches_reference(seed in any::<u64>(), n in 1usize..72, max_parents in 1usize..4) {
+            let ops = random_history(seed, n, max_parents);
+            let dag = dag_of(&ops);
+            let order = dag.topo_sort();
+            let pos_index = position_index(&order);
+            let mut index = AncestorIndex::new(&dag, &order, &pos_index);
+            for a in &order {
+                for b in &order {
+                    prop_assert_eq!(
+                        index.is_ancestor(&pos_index, a, b),
+                        dag_is_ancestor(&dag, a, b)
+                    );
+                }
+            }
+        }
+    }
+
+    proptest! {
+        // Each case verifies every signature twice in a debug build.
+        #![proptest_config(config(24))]
+
+        /// Full replay gives the same decisions and state digest with either
+        /// check. The legacy mode lets every valid write reach the CRDTs; in
+        /// the enforced mode a history without grants never calls the check.
+        #[test]
+        fn replay_matches_reference(seed in any::<u64>(), n in 1usize..120, max_parents in 1usize..4) {
+            let ops = random_history(seed, n, max_parents);
+            let dag = dag_of(&ops);
+            let order = dag.topo_sort();
+            let authority = AuthorityConfig::legacy_compat();
+            let mut bounded = Vec::new();
+            let s1 = replay_order(&dag, &order, &authority, &mut |d: &OpDecision| bounded.push(*d));
+            let mut reference = Vec::new();
+            let s2 = replay_order_reference(&dag, &order, &authority, &mut |d: &OpDecision| reference.push(*d));
+            prop_assert_eq!(&bounded, &reference);
+            prop_assert_eq!(s1.digest(), s2.digest());
+        }
+    }
+
+    /// A value that stays concurrent: one branch writes once, then a long
+    /// second branch keeps writing the same field. The early value must stay
+    /// a winner, and the bounded check must still find a far ancestor.
+    #[test]
+    fn long_lived_concurrent_value() {
+        let (sk, vk) = generate_keypair();
+        let pk = vk_to_bytes(&vk);
+        let data = |v: u8| Payload::Data { key: "mv:o:x".into(), value: vec![v] };
+        let root = Op::new(vec![], Hlc::new(1, 1), pk, data(0), &sk);
+        let early = Op::new(vec![root.op_id], Hlc::new(2, 1), pk, data(1), &sk);
+        let mut ops = vec![root.clone(), early.clone()];
+        let mut tail = root.op_id;
+        for i in 0..200u64 {
+            let op = Op::new(vec![tail], Hlc::new(3 + i, 2), pk, data(2), &sk);
+            tail = op.op_id;
+            ops.push(op);
+        }
+        let dag = dag_of(&ops);
+        let order = dag.topo_sort();
+        let pos_index = position_index(&order);
+        let mut index = AncestorIndex::new(&dag, &order, &pos_index);
+        assert!(index.is_ancestor(&pos_index, &root.op_id, &tail));
+        assert!(!index.is_ancestor(&pos_index, &early.op_id, &tail));
+        assert!(!index.is_ancestor(&pos_index, &tail, &root.op_id));
+        let auth = AuthorityConfig::legacy_compat();
+        let s1 = replay_order(&dag, &order, &auth, &mut |_d: &OpDecision| {});
+        let s2 = replay_order_reference(&dag, &order, &auth, &mut |_d: &OpDecision| {});
+        assert_eq!(s1.digest(), s2.digest());
+        let FieldValue::MV(mv) = &s1.objects["o"]["x"] else {
+            panic!("o.x is a multi-value register");
+        };
+        assert_eq!(mv.winner_tags().len(), 2, "the early value stays concurrent");
+    }
 }
