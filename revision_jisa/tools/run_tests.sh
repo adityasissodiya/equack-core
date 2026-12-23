@@ -27,9 +27,7 @@
 #             ancestor check (replay::tests). Both also run in baseline.
 #
 # Every cargo test command uses --no-fail-fast, so a failing test binary does
-# not hide the results of later binaries. (The Phase 0 baseline run in
-# revision_round2/baseline/tests used cargo's default fail-fast mode; it
-# passed completely, so its counts are comparable.)
+# not hide the results of later binaries.
 #
 # The output directory must not exist (no overwrite). Cargo build output goes
 # to $CARGO_TARGET_DIR (default: ${TMPDIR:-/tmp}/equack-jisa-target), never to
@@ -61,7 +59,6 @@ fi
   echo "suite: $SUITE"
   echo "date: $(date -Iseconds)"
   echo "HEAD: $(git rev-parse HEAD) (branch $(git branch --show-current); dirty worktree)"
-  echo "source digest v1 (historical definition): $(bash revision/tools/source_digest.sh)"
   echo "source manifest v3: $(bash revision_jisa/tools/source_manifest.sh --id 2>/dev/null || echo unavailable)"
   FROZEN_ID_FILE="$(. revision_jisa/tools/experiments.conf; echo "${FROZEN_ID_FILE:-revision_jisa/evidence/FROZEN_SOURCE_ID}")"
   if [ -f "$FROZEN_ID_FILE" ]; then

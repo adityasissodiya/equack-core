@@ -68,10 +68,11 @@ enum AuditEvent {
         duplicates: u32,
     },
 }
+```
+
 The deny-wins gate is reflected via SkipReason:
 
-rust
-Copy code
+```rust
 enum SkipReason {
     DenyWins,      // generic policy deny (legacy or no VC context)
     InvalidSig,    // op.signature failed verification
@@ -80,6 +81,8 @@ enum SkipReason {
     ExpiredCred,   // VC has expired (HLC after not_after guard)
     OutOfScope,    // VC valid, but its scope does not cover the resource tags
 }
+```
+
 The mapping policy → audit is:
 
 Replay consults VC-backed epochs to derive a DenyDetail:
@@ -99,11 +102,11 @@ OutOfScope → OutOfScope
 So for every data op that hits the policy gate, you can ask:
 “Was it applied? If not, was it revoked, expired, out of scope, or just never enabled?”
 
-On-disk chain format
+## On-disk chain format
+
 Each on-disk entry is:
 
-rust
-Copy code
+```rust
 struct AuditEntryWire {
     seq: u64,
     ts_monotonic: u64,
@@ -112,6 +115,8 @@ struct AuditEntryWire {
     node_id: [u8; 32],
     signature: Vec<u8>,  // ed25519 over the preimage hash
 }
+```
+
 seq is a monotonically increasing sequence number (no gaps in a valid log).
 
 ts_monotonic is a monotonic counter / timestamp used for debugging; it is not part of the trust base.
@@ -124,11 +129,11 @@ For the first entry in a log: all zeroes.
 
 For each subsequent entry: prev_hash = hash(entry_{seq-1}).
 
-Hash and signature
+### Hash and signature
+
 For each entry, we compute:
 
-text
-Copy code
+```text
 preimage = canonical_cbor({
     seq,
     ts_monotonic,
@@ -140,6 +145,8 @@ preimage = canonical_cbor({
 
 entry_hash = BLAKE3("ECAC_AUDIT_V1" || preimage)
 signature = ed25519(node_sk, entry_hash)
+```
+
 Verification checks:
 
 seq is strictly increasing and contiguous.
@@ -154,8 +161,9 @@ recompute prev_hash chain and require it to match.
 
 Any deviation (gap in seq, hash mismatch, bad signature) makes verification fail with a precise location.
 
-Log layout and rotation
-Audit logs live in a directory (by default <db>/audit or .audit). The layout:
+### Log layout and rotation
+
+Audit logs live in a directory (by default `<db>/audit` or `.audit`). The layout:
 
 index.json: JSON index with an ordered list of segments and summary metadata;
 
@@ -163,10 +171,11 @@ segment-00000001.log, segment-00000002.log, …: append-only binary segments.
 
 Each segment is a sequence of length-prefixed CBOR blobs:
 
-text
-Copy code
+```text
 <u32 length (big-endian)> <length bytes of CBOR-encoded AuditEntryWire>
 ...
+```
+
 Rotation is size-based:
 
 Once a segment reaches a size threshold, a new segment-XXXX.log is created.
@@ -179,21 +188,24 @@ first/last seq,
 
 first/last hashes, etc.
 
-Tail repair
+### Tail repair
+
 Crash-safety is handled by tail repair:
 
 On audit-verify-chain, if the last segment ends with a partial entry
 (truncated length or CBOR decode failure),
 the verifier truncates the file back to the last valid offset and reports:
 
-truncated tail repaired at <segment> (offset N)
+`truncated tail repaired at <segment> (offset N)`
 
 All fully written entries before that point are still valid and verifiable.
 
 We never silently accept half-written entries.
 
-Emitters and integration points
-Replay (ecac-core::replay)
+## Emitters and integration points
+
+### Replay (`ecac-core::replay`)
+
 In audit builds (--features audit), the replay path:
 
 uses the same topological order as state replay,
@@ -222,7 +234,8 @@ RunEnd { decision_count, decisions_digest, state_digest }.
 
 A run without RunEnd is incomplete. Records outside any run (ingress records or the older format) are never certified.
 
-Ingest (ecac-cli op-append-audited)
+### Ingest (`ecac-cli op-append-audited`)
+
 The audited append path (op-append-audited) uses the same tolerant CBOR reader as replay and:
 
 attempts to append each op into the store,
@@ -231,7 +244,8 @@ on signature failure, emits SkippedOp { reason: InvalidSig } into the audit log.
 
 This gives you ingest-time coverage for invalid signatures, even before replay.
 
-Network (SyncEvent)
+### Network (`SyncEvent`)
+
 The SyncEvent variant is reserved for the net layer (M6/M8 integration):
 
 after each successful fetch batch, the net code can emit:
@@ -240,7 +254,8 @@ SyncEvent { peer_id, fetched, duplicates }.
 
 At the time of writing, SyncEvent is defined but not yet emitted; it is a clean extension point for future work.
 
-View events (ViewEvent)
+### View events (`ViewEvent`)
+
 ViewEvent is reserved for “who read what and when” tracking:
 
 gated by a feature flag / CLI option,
@@ -249,18 +264,21 @@ intended to record projections (obj, field, hash of value) rather than raw paylo
 
 It is not wired up in the current M8 code path and is documented here as future work.
 
-CLI commands
+## CLI commands
+
 The CLI exposes several subcommands (behind the audit feature) to work with audit logs.
 
-audit-record
+### `audit-record`
+
 Replay the store and write decision events to the on-disk audit log:
 
-bash
-Copy code
+```bash
 ECAC_NODE_SK_HEX=<64-hex-ed25519-secret> \
 cargo run -p ecac-cli --features audit -- \
   audit-record --db <db_dir>
-Opens the RocksDB store at <db_dir>.
+```
+
+Opens the RocksDB store at `<db_dir>`.
 
 Builds a DAG from all ops in parent-first topo order.
 
@@ -268,32 +286,36 @@ Runs replay_full_with_audit_config with the pinned authority configuration (ECAC
 
 Writes one framed run (RunStart, AppliedOp / SkippedOp, Checkpoint, RunEnd) into the default audit dir:
 
-ECAC_AUDIT_DIR if set, otherwise <db_dir>/audit, otherwise .audit.
+`ECAC_AUDIT_DIR` if set, otherwise `<db_dir>/audit`, otherwise `.audit`.
 
-audit-verify-chain
+### `audit-verify-chain`
+
 Verify chain integrity (hashes + signatures + seq monotonicity):
 
-bash
-Copy code
+```bash
 cargo run -p ecac-cli --features audit -- \
   audit-verify-chain --dir <audit_dir>
+```
+
 Checks the hash-link and signatures across all segments referenced in index.json.
 
-On success, prints OK: audit chain verified at <dir>.
+On success, prints `OK: audit chain verified at <dir>.`
 
 On corruption or tampering, fails with an error pointing at the offending segment / seq.
 
-audit-verify-full
+### `audit-verify-full`
+
 Verify chain integrity, then check the framed runs against the current history:
 
-bash
-Copy code
+```bash
 ECAC_AUDIT_DIR=<audit_dir> ECAC_AUTHORITY=<authority.toml> \
 cargo run -p ecac-cli --features audit -- \
   audit-verify-full --db <db_dir>
+```
+
 Algorithm (revision 2026-11; ecac_store::audit_runs):
 
-Select the audit directory (ECAC_AUDIT_DIR, <db>/audit, or .audit).
+Select the audit directory (`ECAC_AUDIT_DIR`, `<db>/audit`, or `.audit`).
 
 Verify hash links, sequence numbers and node signatures (as audit-verify-chain).
 
@@ -305,27 +327,31 @@ Exit status: 0 = the latest run is complete and verified; 1 = chain failure or a
 
 Limits: earlier runs are reported, but their history is not stored, so they are not re-verified semantically. A STALE run is not evidence of tampering. The former check (sorted decision multisets of all runs against one replay) reported a merged history as tampered and is removed.
 
-audit-cat
+### `audit-cat`
+
 Decode and print audit entries from one or more segments:
 
-bash
-Copy code
+```bash
 # Entire log
 cargo run -p ecac-cli --features audit -- audit-cat --dir <audit_dir>
 
 # Single segment
 cargo run -p ecac-cli --features audit -- \
   audit-cat --dir <audit_dir> --segment segment-00000001.log
-Each entry is printed as a single JSON object with hex-encoded hashes, node_id, and signature.
-Useful for debugging and for producing small examples in the paper.
+```
 
-audit-export
+Each entry is printed as a single JSON object with hex-encoded hashes, node_id, and signature.
+Useful for debugging.
+
+### `audit-export`
+
 Produce a deterministic JSONL export:
 
-bash
-Copy code
+```bash
 cargo run -p ecac-cli --features audit -- \
   audit-export --dir <audit_dir> --out audit.jsonl
+```
+
 Verifies the chain first.
 
 Streams all segments in index order.
@@ -334,29 +360,8 @@ Writes one JSON object per line with a stable field order and hex-encoded byte a
 
 Two exports of the same log must be byte-identical.
 
-This is the artifact you’ll point to in the evaluation to show reproducible audit runs.
+## Limitations and non-goals
 
-Repro: M8 dev check script
-For convenience, the repo includes tools/scripts/m8-dev-check.sh, which runs a bundled set of checks:
-
-Record decisions into an audit log using a temporary DB.
-
-Verify the chain (audit-verify-chain).
-
-Verify replay vs audit consistency (audit-verify-full).
-
-Simulate a truncated tail and confirm that audit-verify-chain repairs it and still accepts.
-
-Smoke-test the CLI op generators (op-make-min, op-make-orphan) and ensure audit verification still passes.
-
-When all is well, it terminates with:
-
-text
-Copy code
-All checks passed.
-This script is what you should reference in docs/evaluation-plan.md as the “one-shot M8 audit integrity check”.
-
-Limitations and non-goals
 Audit logs are not encrypted; they may contain identifiers (op IDs, keys, object IDs, field names).
 
 There is no multi-party notarisation; a single node controls its own audit key.
@@ -366,96 +371,3 @@ Key rotation and long-term log retention policies are out of scope.
 ViewEvent and SyncEvent are defined but not wired into the UI / net layer yet.
 
 These are all deliberate non-goals for M8 and can be called out as future work.
-
-yaml
-Copy code
-
----
-
-## 2) Update `docs/evaluation-plan.md`
-
-I do not have your current `docs/evaluation-plan.md`, so I cannot give a literal diff, but here is a drop-in section you can append to that file.
-
-Add this near the end as a new top-level section:
-
-```markdown
-## M8: Audit integrity and tamper evidence
-
-This section describes how we evaluate the M8 audit trail.
-
-### Goals
-
-- Every decision (`AppliedOp` / `SkippedOp`) made by replay is reflected in the audit log.
-- The hash-linked, signed audit chain detects tampering (bit flips, deletions, truncation).
-- JSONL exports of the audit log are deterministic and reproducible.
-
-### One-shot check (`m8-dev-check.sh`)
-
-We provide a helper script:
-
-```bash
-tools/scripts/m8-dev-check.sh
-The script:
-
-Creates a temporary DB and audit directory.
-
-Sets ECAC_NODE_SK_HEX to a deterministic 32-byte ed25519 secret key.
-
-Runs audit-record to replay the store and emit AppliedOp / SkippedOp / Checkpoint events.
-
-Verifies the audit chain with audit-verify-chain.
-
-Verifies replay vs audit consistency with audit-verify-full.
-
-Forces a truncated tail on the last segment and checks that audit-verify-chain repairs it and still accepts.
-
-Runs a small “CLI ops smoke” scenario using op-make-min, op-make-orphan, and op-append-audited, then validates the resulting audit log again.
-
-A successful run ends with:
-
-text
-Copy code
-All checks passed.
-This is the command we use in the paper to claim “audit integrity holds” for a given build.
-
-Manual reproduction
-For completeness, the core commands are:
-
-bash
-Copy code
-# 1) Record decisions into audit log
-ECAC_NODE_SK_HEX=<64-hex-ed25519-secret> \
-  cargo run -p ecac-cli --features audit -- \
-    audit-record --db <db_dir>
-
-# 2) Verify chain integrity
-cargo run -p ecac-cli --features audit -- \
-  audit-verify-chain --dir <db_dir>/audit
-
-# 3) Verify replay vs audit decisions
-ECAC_AUDIT_DIR=<db_dir>/audit \
-  cargo run -p ecac-cli --features audit -- \
-    audit-verify-full --db <db_dir>
-
-# 4) Export JSONL for archival / analysis
-cargo run -p ecac-cli --features audit -- \
-  audit-export --dir <db_dir>/audit --out audit.jsonl
-These steps are sufficient to independently verify that:
-
-the audit trail is hash-linked and signed,
-
-replay decisions are consistent with the audit log, and
-
-audit exports are deterministic.
-
-yaml
-Copy code
-
----
-
-## 3) What’s still “optional” for M8
-
-- **Net integration:** emit `SyncEvent` from the network layer after each successful fetch batch.
-- **View events:** add an opt-in `ViewEvent` hook in the CLI / API wherever a projection is materialised.
-
-Both require touching other crates (`ecac-net` and any UI code). They are not required for the core M8 acceptance criteria you listed (chain integrity, replay cross-check, tamper detection, deterministic export, crash-safety, reason coverage), which you’ve now effectively satisfied.

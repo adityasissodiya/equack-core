@@ -1,8 +1,4 @@
-Got it. Here are the two docs. Drop them in your repo at the exact paths below.
-
----
-
-# docs/architecture.md
+# Architecture: storage and recovery
 
 ## M5 — Persistence & Recovery (RocksDB; no networking)
 
@@ -208,8 +204,6 @@ Any error aborts with a precise message (op id hex).
 
 ---
 
-# docs/protocol.md
-
 ## On-disk Encodings (v1)
 
 This file specifies the exact key/value formats stored in RocksDB (`schema_version = "ecac:v1"`). All numeric multibyte fields in composite **keys** are big-endian to preserve lexicographic order.
@@ -389,7 +383,3 @@ On failure, `verify-store` reports a precise reason and `op_id` hex.
 * Never use wall time during replay or checkpoint restore; only use fields contained in ops/VCs.
 * Always commit via a single synced `WriteBatch`; do not split writes to `ops`, `edges`, and indexes.
 * The canonical CBOR encoder for `State` and `OpHeader` must be stable across versions and platforms.
-
----
-
-That’s it. These two files lock the contract for M5.

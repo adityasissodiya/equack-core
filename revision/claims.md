@@ -74,7 +74,7 @@ Edits by hand after filling (both manuscript stages and `fill_manuscript.py`):
 | E9 memory | E11 | rerun; RSS reproduced (31/131/421 → 31/131/422 MiB); the reviewed replay times in this table (34,622 ms at 250K) contradicted the reviewed E6 (13,689 ms at 250K) |
 | E10 checkpoint speedup (already merged into E6 in the reviewed manuscript) | — | removed with the incremental column of E6 (full replay only) |
 | E11 revocation under partition | E5 | rerun under a pinned configuration; text states the timestamp dependence |
-| E12 multi-node sync | E8 | rerun on x86_64; the reviewed x86 timings (13/7 ms, 411/368 ms) had no raw source; the aarch64 file (`deploy/results/e15_sync_aarch64.csv`, pre-revision code, 67/38 ms, 3,266/3,216 ms) has the same bytes, messages, and digest prefixes; the enforcement claim was removed because the partition logs contain no GRANT |
+| E12 multi-node sync | E8 | rerun on x86_64; the reviewed x86 timings (13/7 ms, 411/368 ms) had no raw source; the aarch64 file (`deploy/results/e15_sync_aarch64.csv`, pre-revision code, removed from the repository on 2026-12-23, 67/38 ms, 3,266/3,216 ms) has the same bytes, messages, and digest prefixes; the enforcement claim was removed because the partition logs contain no GRANT |
 | E13/E14 encryption overhead | — | removed with the confidentiality claims |
 | — | E6 | new: regression traces (Phase 1 fixtures) |
 | E15–E19 (code only) | — | not added |

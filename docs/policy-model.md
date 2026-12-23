@@ -1,16 +1,3 @@
-**Usage:**
-
-```
-cargo run -p ecac-cli -- simulate
-cargo run -p ecac-cli -- simulate offline_edit
-cargo run -p ecac-cli -- simulate grant_after_edit
-```
-
----
-
-# `docs/policy-model.md` (new file)
-
-````markdown
 # ECAC Policy Model (M3)
 
 This document specifies the **write authorization model** used in M3 and how it integrates with the deterministic replay engine from M1/M2.
@@ -145,13 +132,8 @@ For each **data** op at `(pos, hlc)` with author `pk`, action `A`, and `resource
 * `replay.rs` — deny-wins gate before CRDT apply
 * `crdt/` — MVReg and OR-Set remain unchanged
 
-````
-
 ---
 
-# `docs/architecture.md` (replace with an updated file that includes the new M3 section)
-
-```markdown
 # ECAC Architecture (M1–M3)
 
 This document describes the end-to-end pipeline and the main invariants.
@@ -211,7 +193,7 @@ For each data op at `(pos, hlc)` by `author`:
 
 ### Reference path
 
-````
+```text
 
 Signed Events (data + policy)
 ↓ verify(sig)
@@ -230,7 +212,6 @@ Materialized State + Digest
 - **Core**: `cargo run -p ecac-core --example simulate_policy`
 - **CLI**: `cargo run -p ecac-cli -- simulate [offline_edit|grant_after_edit|both]`
 - **Property tests**: `cargo test -p ecac-core --tests`
-```
 
 ---
 
@@ -255,15 +236,8 @@ Materialized State + Digest
   cargo run -p ecac-cli -- project ops.cbor o x
   ```
 
-If anything doesn’t compile on your end, paste the exact error block and I’ll adjust immediately.
-
-Here are drop-in docs you can add under `docs/`. They match what you’ve implemented (JWT-VCs, pinned issuers, local status lists, VC-backed `Grant`), and mention the helper + file layout.
-
 ---
 
-### `docs/policy-model.md`
-
-````markdown
 # Policy model — VC-backed grants (M4)
 
 > **TL;DR** Grants only count if they are backed by a *valid* Verifiable Credential (VC).
@@ -345,13 +319,8 @@ Determinism:
 * Only `alg="EdDSA" (Ed25519)` JWTs are accepted.
 * Status checking is local & deterministic; no network fetches in M4.
 
-````
-
 ---
 
-### `docs/protocol.md`
-
-```markdown
 # Protocol — Operations added in M4 (VC-backed policy)
 
 This doc describes the on-log encodings for **Credential** and **Grant** in Milestone 4.
@@ -447,19 +416,14 @@ Helpful CLI:
   — emit `cred.op.cbor` + `grant.op.cbor`.
 * `ecac-cli vc-status-set <list_id> <index> <0|1>` — flip a specific revocation bit.
 
-````
-
 ---
 
-### `docs/architecture.md`
-
-```markdown
 # Architecture — M4 pipeline
 
 The M4 replay pipeline adds **VC verification** and builds **auth epochs** from verified credentials.
 Data ops are filtered via **deny-wins** using those epochs.
 
-````
+```text
 
 +-----------------+       +--------------------+       +---------------------+       +-------------------------+
 |    Op log /     |  -->  |  Credential index  |  -->  |  Auth epoch builder |  -->  |  Deny-wins gate on ops  |
@@ -512,15 +476,8 @@ Revoke ops (optional)  -> win over concurrent and earlier epochs (rules v4)
   → write `cred.op.cbor` + `grant.op.cbor`.
 - `ecac-cli replay <ops.cbor>` → deterministic state + digest (policy enforced if present).
 
-```
-
 ---
 
-If you want, I can also add a tiny “Examples” section with copy/pasteable commands showing `vc-status-set` flipping a bit from `0→1` and how it changes `vc-verify`/replay behavior.
-
-Here’s a drop-in **Examples** section you can append to `docs/architecture.md` (or keep as `docs/examples.md`). It shows end-to-end: make a JWT-VC, verify, attach (emit ops), replay (allowed), flip a status bit to revoke (denied), and flip it back.
-
-````markdown
 ## Examples — end-to-end with vc-verify / vc-attach / vc-status-set
 
 > Prereqs:
@@ -658,6 +615,3 @@ cargo run -p ecac-cli --example vc_replay -- \
 > * `vc-status-set` uses **little-endian bits**: byte = `index / 8`, bit = `index % 8`.
 > * Replay is deterministic and consults only the **physical HLC ms** in ops + local `trust/` files.
 > * Hash mismatch, unknown issuer, expired/not-yet-valid VCs all behave similarly: no epoch → **DENIED**.
-
-```
-```

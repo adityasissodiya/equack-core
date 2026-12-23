@@ -1,3 +1,5 @@
+# Protocol: events, data keys and replay
+
 - Hash preimage = CBOR(OpHeader) without sig/op_id
 - Domain: "ECAC_OP_V1"
 - op_id = blake3(domain || cbor_bytes)
@@ -5,6 +7,7 @@
 - HLC ordering tie-break: (physical_ms, logical, node_id), then op_id
 - DAG rule: child staged until all parents present
 
+```bash
 # Build (release)
 cargo build -p ecac-core --release
 
@@ -34,6 +37,7 @@ cargo run -p ecac-core --example m1_smoke
 
 # (Optional) extra signal while debugging
 RUST_BACKTRACE=1 cargo test -p ecac-core -- --nocapture
+```
 
 ## M2: Data Payload Semantics & Replay
 
@@ -45,22 +49,23 @@ RUST_BACKTRACE=1 cargo test -p ecac-core -- --nocapture
 
 ### Data payload shape (unchanged)
 We continue to use:
-```cbor
+```rust
 Payload::Data { key: String, value: Vec<u8> }
+```
 
 No schema change in M2. Semantics come from key prefixes:
 
-Key scheme (M2)
+### Key scheme (M2)
 
 MV-Register write (set field):
 
-key = "mv:<obj_id>:<field_name>"
+`key = "mv:<obj_id>:<field_name>"`
 
 value = field bytes
 
 OR-Set add:
 
-key = "set+:<obj_id>:<field_name>:<elem_key>"
+`key = "set+:<obj_id>:<field_name>:<elem_key>"`
 
 value = element bytes
 
@@ -68,7 +73,7 @@ Add is tagged by op_id (the op’s id)
 
 OR-Set remove:
 
-key = "set-:<obj_id>:<field_name>:<elem_key>"
+`key = "set-:<obj_id>:<field_name>:<elem_key>"`
 
 value ignored
 
@@ -80,7 +85,7 @@ obj_id, field_name, elem_key are opaque ASCII. No escaping for : is provided in 
 
 Unknown prefixes are ignored (forward-compatible).
 
-Happens-before (HB)
+### Happens-before (HB)
 
 HB is derived solely from the DAG:
 
@@ -88,8 +93,9 @@ a → b iff a is a strict ancestor of b by following parent links.
 
 HLC is not used for causality. It’s only part of the deterministic tie-breaker when two activated nodes have no ancestor relation.
 
-CRDT semantics
-MV-Register (MVReg)
+### CRDT semantics
+
+#### MV-Register (MVReg)
 
 Each write is identified by its op_id and carries value.
 
@@ -103,7 +109,7 @@ Projection (for UI/tests): choose the value with min blake3(value); tie by raw b
 
 State stores the full winner set (not just the projection).
 
-OR-Set (Observed-Remove Set)
+#### OR-Set (Observed-Remove Set)
 
 Each add for (obj, field, elem) is tagged by the add’s op_id and stores a value.
 
@@ -113,7 +119,7 @@ Element is present iff it has at least one active tag (add minus tombstones).
 
 Projection per element: choose the value with min blake3(value); tie by raw bytes.
 
-Deterministic replay & export
+### Deterministic replay & export
 
 Replay order: topological (parents before children), tie by (HLC, op_id).
 
@@ -121,9 +127,10 @@ Only verified ops apply (op.verify()); invalid ones are skipped.
 
 Materialized state:
 
+```text
 objects: BTreeMap<obj_id, BTreeMap<field_name, FieldValue>>
 FieldValue = MVReg | ORSet
-
+```
 
 Tree maps ensure stable iteration.
 
@@ -137,7 +144,7 @@ OR-Set elements sorted by elem_key.
 
 Digest: blake3("ECAC_STATE_V1" || deterministic_json_bytes).
 
-Properties (M2 acceptance)
+### Properties (M2 acceptance)
 
 Deterministic: same op set ⇒ same JSON bytes/digest.
 
@@ -154,9 +161,6 @@ Delivery-order independence: full replay of the same event set gives the same st
 
 ---
 
-## Append to `docs/architecture.md`
-
-```markdown
 ## State & Replay (M2)
 
 ### Modules

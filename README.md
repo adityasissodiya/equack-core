@@ -60,12 +60,12 @@ The configuration also selects the authorization mode. `enforced`, the default, 
 | `crates/cli` | The `ecac-cli` command-line tool and its end-to-end tests |
 | `experiments/` | Stand-alone tools for the correctness traces: `make_policy_logs`, `replay_permute`, `partition_sim` |
 | `revision_jisa/` | Evidence for the JISA version: [evidence map](revision_jisa/EVIDENCE_MAP.md), run scripts, recorded runs, frozen source snapshots |
-| `revision_round2/`, `revision/` | Evidence of the two earlier review rounds, kept for comparison |
+| `revision_round2/`, `revision/` | The parts of the two earlier rounds that the evidence map, the run scripts and the tests still use |
 | `paper/` | Manuscript: LaTeX source, built PDF, figure PDFs and their draw.io sources |
 | `archive/` | Retired figures |
-| `docs/` | Design notes (architecture, protocol, policy, audit) and the earlier evaluation |
-| `scripts/`, `tools/`, `results/`, `deploy/` | Earlier evaluation pipelines, their results, and Docker network experiments |
-| `fixtures/`, `fixtures_m5/`, `trust/`, `schemas/` | Test inputs, sample trust files, protocol and credential schemas |
+| `docs/` | Design notes (architecture, protocol, policy, audit) |
+| `fixtures/` | Sample event logs and credentials for trying the CLI |
+| `results/fixtures/` | The event log that the test `cross_platform_determinism` replays |
 
 Crate and command names keep the project's earlier name, ECAC: `ecac-core`, `ecac-store`, `ecac-net`, `ecac-cli`.
 
@@ -75,7 +75,7 @@ Crate and command names keep the project's earlier name, ECAC: `ecac-core`, `eca
 
 - **Rust 1.85.0**, pinned in `rust-toolchain.toml`; `rustup` installs it. `flake.nix` provides the same toolchain in a Nix shell (`nix develop`).
 - **A C/C++ compiler and libclang** to build RocksDB.
-- **Python 3** (standard library) for `revision_jisa/tools/aggregate.py`; matplotlib only for the older plot scripts.
+- **Python 3** (standard library) for `revision_jisa/tools/aggregate.py`.
 
 ### Build and test
 
@@ -162,8 +162,6 @@ bash revision_jisa/tools/run_experiments.sh <new-run-id>                    # me
 | `jisa-mutation-1/` | `revision_round2/tools/mutation_check_trust.sh` | Each of seven mutations of the trust-conflict rules makes a test fail |
 
 Timings depend on the machine. The recorded ones come from one laptop (Intel Core i7-1355U) without a fixed CPU frequency.
-
-**Older pipelines.** `scripts/reproduce.sh`, the `Makefile` targets and `tools/scripts/` belong to earlier rounds of the evaluation and did not produce the JISA evidence. The numbers in `docs/eval/` are historical; some depend on checkpoint continuation, which the current code no longer has.
 
 ## 📊 Results (JISA version)
 
