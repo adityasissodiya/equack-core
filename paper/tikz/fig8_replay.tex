@@ -1,0 +1,41 @@
+% Figure 8 (fig:replay): two-stage replay of the merged history.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-135.4) rectangle (522,4);
+  \tikzset{one/.style={text height=5.1pt,text depth=0pt},
+    flow/.style={draw=eqSteel,line width=1.4pt,-{Stealth[length=6pt,width=5.6pt]}}} % heavier than the parent links
+  % ---- merged history (the lower part of Figure 4)
+  \node[ttl,anchor=west] at (0,0) {Merged history};
+  \foreach \k/\n/\x in {trust/I1/10.4,cred/C1/45.4,grant/G1/80.4,data/W1/115.4,revoke/R1/150.4} \node[\k] (\n) at (\x,-20) {\n};
+  \node[data] (W2) at (115.4,-44) {W2};
+  \foreach \c/\p in {C1/I1,G1/C1,W1/G1,R1/W1} \draw[parent] (\c) -- (\p);
+  \draw[parent] (W2.west) to[out=180,in=-80] (G1.south);
+  % ---- first stage: evidence
+  \draw[flow] (174,-20) -- (210,-20);
+  \node[ttl,anchor=west] at (220,0) {First: evidence from the whole history};
+  \path[fill=eqPanel,rounded corners=3pt] (220,-32) rectangle (522,-8.5);
+  \node[cred,small]   at (240,-20.2) {C1}; \node[lab,one,anchor=west] at (251,-20.2) {valid};
+  \node[grant,small]  at (306,-20.2) {G1}; \node[lab,one,anchor=west] at (317,-20.2) {accepted};
+  \node[revoke,small] at (386,-20.2) {R1}; \node[lab,one,anchor=west] at (397,-20.2) {accepted, overrides G1};
+  % ---- second stage: replay order, decisions, state
+  \def\y{-74}
+  \node[ttl,anchor=west] at (0,\y) {Then: replay order};
+  \foreach \k/\n/\x in {trust/I1/106,cred/C1/152,grant/G1/198,data/W1/272,{data,skipped}/W2/392,revoke/R1/511.6}
+    \node[style/.expanded=\k] (s\n) at (\x,\y) {\n};
+  \foreach \a/\b in {I1/C1,C1/G1,G1/W1,W1/W2,W2/R1} \draw[flow] (s\a) -- (s\b);
+  \draw[flow] (272,-32) -- ([yshift=1.5pt]sW1.north);
+  \draw[flow] (392,-32) -- ([yshift=1.5pt]sW2.north);
+  \node[ttl,anchor=west] at (0,-94) {Decision};
+  \pic at (255,-94) {ok}; \node[lab,one,text=iddata,font=\eqS\bfseries,anchor=west] at (261,-94) {applied};
+  \node[note,one] at (272,-104.5) {R1 has seen W1};
+  \pic at (374,-94) {no}; \node[lab,one,text=idrevoke,font=\eqS\bfseries,anchor=west] at (380,-94) {skipped};
+  \node[note,one] at (392,-104.5) {R1 has not seen W2; no other grant};
+  \node[ttl,anchor=west] at (0,-125) {State};
+  \path[fill=eqPanel,draw=eqRule,line width=0.6pt] (96,-132) rectangle (272,-118);
+  \path[fill=iddata!11,draw=eqRule,line width=0.6pt] (272,-132) rectangle (521.7,-118);
+  \node[note,one] at (184,-125) {initial state};
+  \node[lab,one] at (392,-125) {param = 5 on both replicas};
+\end{tikzpicture}
+\end{document}

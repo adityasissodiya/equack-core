@@ -1,0 +1,31 @@
+% Figure 6 (fig:vc-validation): checking credential C2 against the TrustView.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\newcommand{\KV}{\textit{K}\kern-0.7pt\raisebox{-1.6pt}{\fontsize{6}{6}\selectfont\textit{V}}}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-72) rectangle (522,17);
+  \tikzset{one/.style={text height=5.1pt,text depth=0pt},
+    chk/.style={draw=eqSlate,fill=white,line width=0.75pt,rounded corners=3pt,minimum height=25pt,align=center,font=\eqS}}
+  % ---- the credential passes through both checks
+  \node[cred] (C2) at (32,0) {C2};
+  \node[chk,minimum width=130pt] (sig) at (165,0) {{\eqL\bfseries Signature verifies}\\under the key active at nbf};
+  \node[chk,minimum width=186pt] (sta) at (351,0) {{\eqL\bfseries Status not revoked}\\in the highest complete version};
+  \pic at (sig.north east) {ok};
+  \pic at (sta.north east) {no};
+  \node[cred,skipped] (X) at (475,0) {C2};
+  \node[lab,one,text=idrevoke,font=\eqS\bfseries,anchor=west] at (489,0) {not valid};
+  \draw[flow] (C2) -- (sig); \draw[flow] (sig) -- (sta); \draw[flow] (sta) -- (X);
+  % ---- TrustView: the evidence that each check reads stands below it
+  \path[fill=eqPanel,rounded corners=3pt] (100,-69) rectangle (444,-40);
+  \node[ttl] at (32,-49.5) {TrustView};
+  \node[note,one] at (32,-60) {from TRUST events};
+  \def\y{-55}
+  \node[trust,small] (I1) at (126,\y) {I1}; \node[lab,one,anchor=west] at (138,\y) {manufacturer's key \KV};
+  \node[trust,small,skipped] (I2) at (256,\y) {I2}; \node[note,one,anchor=west] at (268,\y) {C2 good};
+  \node[trust,small] (I3) at (337,\y) {I3}; \node[lab,one,anchor=west] at (349,\y) {higher version: C2 revoked};
+  \draw[parent] (327,\y) -- node[note,one,above=2.5pt] {replaces} (298,\y);
+  \draw[flow] (165,-40) -- (sig.south);
+  \draw[flow] (351,-40) -- (sta.south);
+\end{tikzpicture}
+\end{document}

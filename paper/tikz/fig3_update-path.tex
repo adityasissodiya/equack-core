@@ -1,0 +1,77 @@
+% Figure 3 (fig:equack-user-journey): the path of an update, steps 1-8.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-71) rectangle (522,69);
+  \tikzset{one/.style={text height=5.1pt,text depth=0pt}}
+  \def\w{65.7}
+  \foreach \i in {1,...,8} \coordinate (x\i) at ({31+(\i-1)*\w},0);
+  \newcommand{\stp}[3]{% number, title, text in two lines
+    \node[ttl] at ([yshift=-26pt]x#1) {\eqnum{#1}\ #2};
+    \node[note,anchor=north] at ([yshift=-33.5pt]x#1) {#3};}
+  \stp{1}{Request}{engineer sets\\a parameter}
+  \stp{2}{Sign}{DATA event names\\its parents}
+  \stp{3}{Log}{rights checked\\in replay}
+  \stp{4}{Sync}{set union\\of logs}
+  \stp{5}{Replay}{TrustView, accepted\\control events}
+  \stp{6}{Covered?}{explicit grant\\required}
+  \stp{7}{Apply}{update\\via CRDTs}
+  \stp{8}{State}{same events,\\same state}
+  % ---- glyphs
+  \node at (x1) {\scalebox{0.62}{\eqEngineer}};
+  \begin{scope}[shift={(x2)}]
+    \node[data] (w2) at (11,0) {W}; \node[grant,small] (g2) at (-15,0) {G1}; \draw[parent] (w2) -- (g2);
+    \draw[eqSlate,line width=0.7pt] (3,-12.5) .. controls (5,-8) and (6.5,-10) .. (6,-13) .. controls (8,-9.5) and (9.5,-9.5) .. (9.5,-12.5)
+      .. controls (11,-10) and (12.5,-10.5) .. (13,-12) .. controls (14.5,-11) .. (19,-12);
+  \end{scope}
+  \begin{scope}[shift={(x3)}]
+    \path[fill=white,draw=eqSlate,line width=0.75pt,rounded corners=3pt] (-19,-14.5) rectangle (19,14.5);
+    \node[trust,small] at (-8.4,6.3) {I1}; \node[cred,small] at (8.4,6.3) {C1};
+    \node[grant,small] at (-8.4,-6.3) {G1}; \node[data,small] at (8.4,-6.3) {W};
+  \end{scope}
+  \begin{scope}[shift={(x4)}]
+    \pic[scale=0.9,transform shape] at (-18,2.5) {device=A}; \pic[scale=0.9,transform shape] at (18,2.5) {device=B};
+    \draw[eqSteel,line width=0.8pt,-{Stealth[length=3.4pt,width=3.4pt]}] (-5.5,4) -- (5.5,4);
+    \draw[eqSteel,line width=0.8pt,-{Stealth[length=3.4pt,width=3.4pt]}] (5.5,-0.5) -- (-5.5,-0.5);
+  \end{scope}
+  \begin{scope}[shift={(x5)}]
+    \draw[eqSteel,line width=1.7pt] (40:11.5) arc (40:-228:11.5);
+    \fill[eqSteel] (132:7.2) -- (132:15.8) -- ($(132:11.5)+(42:6.8)$) -- cycle;
+    \fill[eqSteel] (-3,-4.6) -- (-3,4.6) -- (5,0) -- cycle;
+  \end{scope}
+  \begin{scope}[shift={(x6)}]
+    \path[fill=eqBadge,rounded corners=1.5pt] (0,15.5) -- (18,0) -- (0,-15.5) -- (-18,0) -- cycle;
+    \node[text=white,font=\fontsize{11}{11}\selectfont\bfseries] at (0,0) {?};
+  \end{scope}
+  \begin{scope}[shift={(x7)}] \node[data] (w7) at (0,0) {W}; \pic at (w7.north east) {ok}; \end{scope}
+  \begin{scope}[shift={(x8)}]
+    \pic[scale=0.9,transform shape] at (-16.5,2.5) {device=A}; \pic[scale=0.9,transform shape] at (16.5,2.5) {device=B};
+    \draw[eqInk,line width=1.1pt] (-3,3.4) -- (3,3.4) (-3,0.2) -- (3,0.2);
+  \end{scope}
+  % ---- order
+  \foreach \a/\l/\b/\r in {1/18/2/25,2/23/3/21,3/21/4/30,4/30/5/16,5/16/6/20,6/20/7/12,7/16/8/29}
+    \draw[flow] ([xshift=\l pt]x\a) -- ([xshift=-\r pt]x\b);
+  \node[lab,one,anchor=south] at ([xshift=31pt,yshift=2.5pt]x6) {yes};
+  % ---- control events enter the same log
+  \node at (22,52) {\scalebox{0.72}{\eqFactory}};
+  \node[ttl,anchor=west] at (38,64) {Manufacturer};
+  \node[trust,small] at (45.5,52) {I1}; \node[note,one,anchor=west] at (56,52) {trust evidence};
+  \node[cred,small]  at (45.5,39) {C1}; \node[note,one,anchor=west] at (56,39) {credential};
+  \node at (232,52) {\scalebox{0.72}{\eqOperatorOk}};
+  \node[ttl,anchor=west] at (249,64) {Site operator};
+  \node[grant,small]  at (256.5,52) {G1}; \node[note,one,anchor=west] at (267,52) {grant};
+  \node[revoke,small] at (256.5,39) {R1}; \node[note,one,anchor=west] at (267,39) {revocation};
+  \draw[flow,rounded corners=4pt] (109,52) -| ([xshift=-6pt,yshift=16pt]x3);
+  \draw[flow,rounded corners=4pt] (216,52) -| ([xshift=6pt,yshift=16pt]x3);
+  % ---- a write without a covering grant
+  \node[data,skipped] (w9) at ([yshift=52pt]x6) {W}; \pic at (w9.north east) {no};
+  \node[ttl,anchor=west] at ([xshift=20pt,yshift=57pt]x6) {Skipped};
+  \node[note,one,anchor=west] at ([xshift=20pt,yshift=47pt]x6) {stays in the log};
+  \draw[flow] ([yshift=17pt]x6) -- node[lab,one,left=3pt] {no} ([yshift=-1.5pt]w9.south);
+  % ---- where each step runs
+  \foreach \a/\b/\t in {2/192/works offline,198/258/when connected,264/520/on every replica}{
+    \draw[eqMute,line width=0.8pt] (\a,-56) -- (\b,-56);
+    \node[note,one] at ({(\a+\b)/2},-64) {\t};}
+\end{tikzpicture}
+\end{document}

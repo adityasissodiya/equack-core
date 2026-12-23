@@ -1,0 +1,41 @@
+% Figure 5 (fig:gossip-sync): gossip and anti-entropy, seen from a device that lacks events.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-142) rectangle (252,4);
+  \def\L{40.5}\def\C{126}\def\R{211.5}\def\p{16.4}
+  \tikzset{stp/.style={fill=white,inner xsep=3pt,inner ysep=1.5pt,font=\eqS\bfseries},
+           ids/.style={note,text height=5.1pt,text depth=0pt}}
+  % lifelines
+  \foreach \x in {\L,\R} \draw[hair] (\x,-21.5) -- (\x,-94);
+  \draw[hair] (\C,-21.5) -- (\C,-127);
+  % who holds what
+  \node[ttl] at (\L,0) {Operator's replica};
+  \node[ttl] at (\C,0) {Device C};
+  \node[ttl] at (\R,0) {Device B};
+  \foreach \i/\k/\t in {-2/trust/I1,-1/cred/C1,0/grant/G1,1/data/W1,2/revoke/R1}
+    \node[\k,small] at (\L+\i*\p,-15) {\t};
+  \foreach \i/\k/\t in {-0.5/trust/I1,0.5/cred/C1} \node[\k,small] at (\C+\i*\p,-15) {\t};
+  \foreach \i/\k/\t in {-1.5/trust/I1,-0.5/cred/C1,0.5/grant/G1,1.5/data/W2}
+    \node[\k,small] at (\R+\i*\p,-15) {\t};
+  % 1 gossip advertises heads
+  \node[stp] (a) at (\C,-38) {\eqnum{1}\ announce};
+  \draw[gossip] (\L,-38) -- node[ids,above=3.5pt] {head \textcolor{idrevoke}{R1}} (a.west);
+  \draw[gossip] (\R,-38) -- node[ids,above=3.5pt] {head \textcolor{iddata}{W2}} (a.east);
+  % 2 the missing head and its missing parents
+  \node[stp] (b) at (\C,-60) {\eqnum{2}\ request};
+  \draw[flow] (b.west) -- node[ids,above=3.5pt] {\textcolor{idrevoke}{R1}, \textcolor{iddata}{W1}, \textcolor{idgrant}{G1}} (\L,-60);
+  \draw[flow] (b.east) -- node[ids,above=3.5pt] {\textcolor{iddata}{W2}} (\R,-60);
+  % 3 signed events
+  \node[stp] (c) at (\C,-86) {\eqnum{3}\ send};
+  \draw[flow] (\L,-86) -- node[midway] (m) {} (c.west);
+  \draw[flow] (\R,-86) -- node[midway] (n) {} (c.east);
+  \foreach \i/\k/\t in {-1/grant/G1,0/data/W1,1/revoke/R1} \node[\k,small] at ([xshift=\i*\p pt,yshift=9.5pt]m) {\t};
+  \node[data,small] at ([yshift=9.5pt]n) {W2};
+  % 4 admission
+  \node[stp] at (\C,-109) {\eqnum{4}\ verify\mdseries, and hold events until their parents arrive};
+  \foreach \i/\k/\t in {-2.5/trust/I1,-1.5/cred/C1,-0.5/grant/G1,0.5/data/W1,1.5/revoke/R1,2.5/data/W2}
+    \node[\k,small] at (\C+\i*\p,-133) {\t};
+\end{tikzpicture}
+\end{document}

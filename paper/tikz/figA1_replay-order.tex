@@ -1,0 +1,31 @@
+% Figure A.1 (fig:dag-linearization): Algorithm 1 on a small history.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-96.3) rectangle (440,4);
+  \tikzset{one/.style={text height=5.1pt,text depth=0pt},
+    plain/.style={ev,draw=eqSlate,fill=white,text=eqInk,minimum width=15pt},
+    pick/.style={plain,fill=eqBadge,draw=eqBadge,text=white}}
+  % ---- the history, with each event's timestamp
+  \node[plain] (P) at (24,-46) {P};
+  \node[plain] (A) at (74,-22) {A};
+  \node[plain] (B) at (74,-70) {B};
+  \node[plain] (C) at (124,-46) {C};
+  \draw[parent] (A) -- (P); \draw[parent] (B) -- (P); \draw[parent] (C) -- (A); \draw[parent] (C) -- (B);
+  \node[note,one] at (24,-60) {(100, 0, 1)};
+  \node[note,one] at (74,-9) {(101, 0, 2)};
+  \node[note,one] at (74,-84) {(101, 0, 3)};
+  \node[note,one] at (124,-60) {(102, 0, 1)};
+  % ---- four steps: the ready event with the smallest key goes to the output
+  \draw[flow] (150,-46) -- node[lab,one,above=3pt] {Algorithm 1} (194,-46);
+  \node[ttl,anchor=west] at (203,0) {Ready events, smallest key first};
+  \node[ttl,anchor=west] at (372,0) {Output};
+  \foreach \y in {-8.5,-31,-53,-75} \draw[hair] (203,\y) -- (440,\y);
+  \foreach \y/\s/\e/\k in {-19.7/pick/P/{(100, 0, 1)},-42/pick/A/{(101, 0, 2)},-64/pick/B/{(101, 0, 3)},-86/pick/C/{(102, 0, 1)}}{
+    \node[\s] at (211,\y) {\e}; \node[note,one,anchor=west] at (222,\y) {\k};}
+  \node[plain] at (281,-42) {B}; \node[note,one,anchor=west] at (292,-42) {(101, 0, 3)};
+  \foreach \y/\l in {-19.7/{pick/P},-42/{plain/P,pick/A},-64/{plain/P,plain/A,pick/B},-86/{plain/P,plain/A,plain/B,pick/C}}
+    \foreach \s/\e [count=\n from 0] in \l \node[\s] at (380+17.4*\n,\y) {\e};
+\end{tikzpicture}
+\end{document}

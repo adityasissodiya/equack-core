@@ -1,0 +1,82 @@
+% eqfig.sty -- one look for all figures of the EQuack paper.
+% Every figure is drawn at its printed size: 252pt (one column) or 522pt (two columns)
+% wide, so the font sizes below are the sizes on paper. Include the PDFs unscaled.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{eqfig}[2026/12/23 EQuack figures]
+\RequirePackage[T1]{fontenc}
+\RequirePackage{helvet}
+\RequirePackage{amsmath}
+\RequirePackage{graphicx}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds,calc,positioning,shapes.geometric}
+\renewcommand{\familydefault}{\sfdefault}
+% same source, same bytes: no dates or IDs in the PDF
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1 \pdftrailerid{}\pdfsuppressptexinfo=-1 \fi
+
+% ---------- colours ----------
+% Events: the same values as \textcolor{id...} in equack.tex, so I1, C1, G1, R1 and W1
+% have one colour in the text and in every figure.
+\definecolor{idtrust}{HTML}{01636A}
+\definecolor{idcred}{HTML}{3A5A88}
+\definecolor{idgrant}{HTML}{6E4C7D}
+\definecolor{idrevoke}{HTML}{993837}
+\definecolor{iddata}{HTML}{376416}
+% Neutrals: from the author's design of Figure 1.
+\definecolor{eqInk}{HTML}{203B46}     % names and main labels
+\definecolor{eqSlate}{HTML}{435F69}   % secondary labels
+\definecolor{eqSteel}{HTML}{345D73}   % process arrows
+\definecolor{eqBadge}{HTML}{345563}   % step numbers
+\definecolor{eqLink}{HTML}{617A83}    % parent links
+\definecolor{eqMute}{HTML}{A9B6BB}    % empty slots
+\definecolor{eqRule}{HTML}{CBD6D9}    % hairlines
+\definecolor{eqPanel}{HTML}{F1F6F5}   % light panels
+
+% ---------- type: two sizes ----------
+\newcommand{\eqL}{\fontsize{8}{9.6}\selectfont}   % names, events
+\newcommand{\eqS}{\fontsize{7}{8.4}\selectfont}   % everything else
+
+\tikzset{
+  every picture/.style={x=1pt,y=1pt,line cap=round,line join=round},
+  every node/.style={inner sep=0pt,outer sep=0pt,text=eqInk,font=\eqS},
+  ttl/.style={font=\eqL\bfseries,text=eqInk,text height=5.8pt,text depth=0pt},   % one line, centred on cap height
+  ttlm/.style={font=\eqL\bfseries,text=eqInk,align=center},                          % several lines
+  lab/.style={font=\eqS,text=eqInk,align=center},
+  note/.style={font=\eqS,text=eqSlate,align=center},
+  % events
+  ev/.style={rounded corners=2.2pt,line width=0.75pt,minimum width=20pt,minimum height=13.5pt,
+             font=\eqL\bfseries,text height=5.8pt,text depth=0pt},
+  trust/.style={ev,draw=idtrust,fill=idtrust!11,text=idtrust},
+  cred/.style={ev,draw=idcred,fill=idcred!11,text=idcred},
+  grant/.style={ev,draw=idgrant,fill=idgrant!11,text=idgrant},
+  revoke/.style={ev,draw=idrevoke,fill=idrevoke,text=white},   % solid: the pivotal event, also without colour
+  data/.style={ev,draw=iddata,fill=iddata!11,text=iddata},
+  small/.style={minimum width=15pt,minimum height=11pt,rounded corners=1.8pt,line width=0.6pt,
+                font=\eqS\bfseries,text height=5.1pt},
+  void/.style={ev,draw=eqMute,fill=white,densely dashed,line width=0.6pt},      % event not held
+  skipped/.style={densely dashed,fill=white},                                   % write without effect
+  % lines
+  parent/.style={draw=eqLink,line width=0.65pt,-{Stealth[length=3.6pt,width=3.2pt]}},
+  flow/.style={draw=eqSteel,line width=0.9pt,-{Stealth[length=5pt,width=4.6pt]}},
+  gossip/.style={flow,dashed,dash pattern=on 3pt off 2pt},
+  hair/.style={draw=eqRule,line width=0.6pt},
+  % verdict badges
+  ok/.pic={\fill[white] (0,0) circle (4.3pt);\fill[iddata] (0,0) circle (3.6pt);
+    \draw[white,line width=1pt] (-1.65pt,-0.1pt) -- (-0.45pt,-1.35pt) -- (1.7pt,1.35pt);},
+  no/.pic={\fill[white] (0,0) circle (4.3pt);\fill[idrevoke] (0,0) circle (3.6pt);
+    \draw[white,line width=1pt] (-1.25pt,-1.25pt) -- (1.25pt,1.25pt) (-1.25pt,1.25pt) -- (1.25pt,-1.25pt);},
+  % a device: \pic {device=A}
+  device/.pic={
+    \path[fill=eqMute,draw=eqInk,line width=0.6pt] (-2,-12.2) rectangle (2,-8);
+    \path[fill=eqRule,draw=eqInk,line width=0.6pt,rounded corners=0.6pt] (-5.6,-13.2) rectangle (5.6,-11.8);
+    \path[fill=eqRule,draw=eqInk,line width=0.9pt,rounded corners=1.8pt] (-12,-8.2) rectangle (12,6.2);
+    \path[fill=white,draw=eqSlate,line width=0.5pt,rounded corners=0.8pt] (-10,-6.3) rectangle (10,4.3);
+    \node[ttl] at (0,-1) {#1};},
+}
+% step numbers
+\newcommand{\eqnum}[1]{\tikz[baseline=(n.base)]{\node[circle,fill=eqBadge,text=white,
+  minimum size=9.6pt,font=\eqS\bfseries,text height=5.05pt,text depth=0pt] (n) {#1};}}
+\newcommand{\eqpill}[1]{\tikz[baseline=(n.base)]{\node[rounded corners=4.8pt,fill=eqBadge,text=white,
+  minimum height=9.6pt,minimum width=14pt,font=\eqS\bfseries,text height=5.05pt,text depth=0pt] (n) {#1};}}
+\input{eqicons}
+\endinput

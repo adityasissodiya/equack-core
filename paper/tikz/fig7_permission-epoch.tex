@@ -1,0 +1,36 @@
+% Figure 7 (fig:permission-epoch): revocation, re-grants and the permission epoch of G1.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\newcommand{\applied}[1]{\pic at ([xshift=-17pt,yshift=-9.5pt]#1.south) {ok};
+  \node[lab,text=iddata,font=\eqS\bfseries,text height=5.1pt,text depth=0pt,anchor=west] at ([xshift=-11.5pt,yshift=-9.5pt]#1.south) {applied};}
+\newcommand{\skipd}[1]{\pic at ([xshift=-18pt,yshift=-9.5pt]#1.south) {no};
+  \node[lab,text=idrevoke,font=\eqS\bfseries,text height=5.1pt,text depth=0pt,anchor=west] at ([xshift=-12.5pt,yshift=-9.5pt]#1.south) {skipped};}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-64) rectangle (252,57);
+  % G1's permission epoch: after G1, and seen by R1
+  \path[fill=idgrant!8,draw=idgrant!55,line width=0.6pt,rounded corners=4pt] (42,-22) rectangle (109,11.5);
+  \node[note,text=idgrant,anchor=south west] at (5,15) {permission epoch of G1};
+  % events
+  \node[grant]  (G1) at (24,0)   {G1};
+  \node[data]   (W1) at (75.5,0) {W1};
+  \node[revoke] (R1) at (127,0)  {R1};
+  \node[grant]  (G3) at (178,0)  {G3};
+  \node[data]   (W4) at (229,0)  {W4};
+  \node[grant]  (G2) at (127,38) {G2};
+  \node[data,skipped] (W3) at (178,38)  {W3};
+  \node[data,skipped] (W2) at (75.5,-41) {W2};
+  % parent links
+  \foreach \c/\p in {W1/G1,R1/W1,G3/R1,W4/G3,W3/G2} \draw[parent] (\c) -- (\p);
+  \draw[parent] (G2.west) to[out=180,in=75] ([xshift=6pt]W1.north);
+  \draw[parent] (W2.west) to[out=180,in=-85] ([xshift=6pt]G1.south);
+  % verdicts
+  \applied{W1}\applied{W4}\skipd{W2}\skipd{W3}
+  % who signed, and what the event has seen
+  \node[note] at (127,-14) {operator};
+  \node[note,anchor=west] at (0,-14) {operator};
+  \node[note,anchor=north] at (178,-10) {manufacturer,\\has seen R1};
+  \node[note,anchor=south] at (127,48) {manufacturer, has not seen R1};
+  \node[note,anchor=west,align=left] at (91,-41) {not seen by R1;\\timestamp earlier than R1};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,51 @@
+% Figure 2 (fig:parties): the parties of the running example and their control rights.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+% service van, in the style of the other icons
+\newcommand{\eqVan}{\begin{tikzpicture}[line join=round]
+  \path[fill=eqPale,draw=eqSteel,line width=1.1pt,rounded corners=1.5pt] (0,3) -- (0,16) -- (18,16) -- (18,3) -- cycle;
+  \path[fill=eqPale,draw=eqSteel,line width=1.1pt,rounded corners=1.5pt] (18,3) -- (18,13) -- (24,13) -- (28,8.5) -- (28,3) -- cycle;
+  \path[fill=white,draw=eqSteel,line width=0.7pt] (20.5,8) -- (20.5,11) -- (23.3,11) -- (25.7,8) -- cycle;
+  \path[fill=eqSteel] (3.2,9.2) rectangle (14.8,11);
+  \foreach \x in {6.5,21.5} {\path[fill=eqSteel] (\x,3) circle (3.2); \path[fill=white] (\x,3) circle (1.2);}
+\end{tikzpicture}}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-110) rectangle (252,1);
+  \tikzset{one/.style={text height=5.1pt,text depth=0pt},
+    has/.pic={\fill[eqBadge] (0,0) circle (3pt); \draw[white,line width=0.85pt] (-1.35pt,0) -- (-0.4pt,-1.05pt) -- (1.4pt,1.1pt);},
+    lacks/.pic={\draw[eqMute,line width=0.7pt] (0,0) circle (2.6pt);}}
+  \newcommand{\has}[3]{\pic at (#1,#2) {has}; \node[lab,one,anchor=west] at (#1+6,#2) {#3};}
+  \newcommand{\lacks}[3]{\pic at (#1,#2) {lacks}; \node[note,one,anchor=west,text=eqSlate] at (#1+6,#2) {#3};}
+  % organizations
+  \foreach \xa/\ya/\xb/\yb in {0/-49/80/0,0/-107/80/-58,172/-107/252/0} \path[fill=eqPanel,rounded corners=4pt] (\xa,\ya) rectangle (\xb,\yb);
+  \node at (13,-10.5) {\scalebox{0.56}{\eqFactory}}; \node[ttl,anchor=west] at (25,-10.5) {Manufacturer};
+  \has{7.5}{-23}{publish \textcolor{idtrust}{I1}, status list}
+  \has{7.5}{-32.5}{grant: its credentials}
+  \lacks{7.5}{-42}{revoke}
+  \node at (13,-68.5) {\scalebox{0.6}{\eqVan}}; \node[ttl,anchor=west] at (25,-68.5) {Contractor};
+  \has{7.5}{-81}{publish its evidence}
+  \lacks{7.5}{-90.5}{grant}
+  \lacks{7.5}{-100}{revoke}
+  \node at (212,-23) {\scalebox{0.9}{\eqOperatorOk}}; \node[ttl] at (212,-45.5) {Site operator};
+  \lacks{178.5}{-61}{publish evidence}
+  \has{178.5}{-70.5}{grant: either issuer's}
+  \node[lab,one,anchor=west] at (184.5,-79) {credentials}; 
+  \has{178.5}{-88.5}{revoke, only party}
+  % engineers
+  \node at (126,-14.5) {\scalebox{0.58}{\eqEngineer}}; \node[ttl] at (126,-35) {Engineer};
+  \node[note,one] at (126,-44.5) {no control rights};
+  \begin{scope}
+  \colorlet{eqHelmet}{white}\colorlet{eqHelmetLight}{eqPale}\colorlet{eqVest}{eqShirt}
+  \node at (126,-72.5) {\scalebox{0.58}{\eqEngineer}};
+  \end{scope}
+  \node[ttl] at (126,-93) {Second engineer};
+  \node[note,one] at (126,-102.5) {no control rights};
+  % what each party issued
+  \draw[flow,draw=idcred] (83,-16) -- node[note,one,text=idcred,above=3pt] {C1} (111,-16);
+  \draw[flow,draw=idgrant] (169,-13) -- node[note,one,text=idgrant,above=3pt] {G1} (141,-13);
+  \draw[flow,draw=idrevoke] (169,-19) -- node[note,one,text=idrevoke,below=3pt] {later R1} (141,-19);
+  \draw[flow,draw=idcred] (83,-74) -- node[note,one,text=idcred,above=3pt] {credential} (111,-74);
+  \draw[flow,draw=idgrant] (169,-74) -- node[note,one,text=idgrant,above=3pt] {grant} (141,-74);
+\end{tikzpicture}
+\end{document}

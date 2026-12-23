@@ -1,0 +1,58 @@
+% Figure 1 (fig:offline-enforcement-problem): the running example, steps 1-6.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-237) rectangle (252,1.5);
+  \tikzset{one/.style={text height=5.1pt,text depth=0pt}, em/.style={lab,one,font=\eqS\bfseries}}
+  % ================= before: two organizations, one engineer
+  \node at (27,-17)  {\scalebox{0.98}{\eqFactory}};
+  \node at (126,-17) {\scalebox{0.92}{\eqEngineerCard}};
+  \node at (226,-17) {\scalebox{0.92}{\eqOperatorOk}};
+  \node[ttl] at (27,-41)  {Manufacturer};
+  \node[ttl] at (126,-41) {Contractor's engineer};
+  \node[ttl] at (225,-41) {Site operator};
+  \draw[flow,draw=idcred]  (47,-19) -- (106,-19);
+  \draw[flow,draw=idgrant] (206,-19) -- (145,-19);
+  \node[em] at (75,-11)  {\eqnum{1}\ certifies};
+  \node[em] at (175,-11) {\eqnum{2}\ grants access};
+  \node[note,one,text=idcred]  at (75,-26)  {credential};
+  \node[note,one,text=idgrant] at (175,-26) {editing grant};
+  \draw[hair] (0,-51) -- (252,-51);
+  % ================= the withdrawal reaches one device only
+  \node at (126,-69) {\scalebox{0.85}{\eqOperatorNo}};
+  \node[em,anchor=west] at (147,-66) {\eqnum{3}\ withdraws access};
+  \draw[flow,draw=idrevoke,rounded corners=3pt] (126,-82) |- (40,-88) -- (40,-108.5);
+  \draw[draw=idrevoke,line width=0.9pt,rounded corners=3pt] (126,-82) |- (212,-88) -- (212,-93.5);
+  \draw[draw=idrevoke,line width=1.3pt] (207.5,-97) -- (216.5,-92.5) (207.5,-101) -- (216.5,-96.5);
+  \draw[draw=eqMute,line width=0.9pt,densely dashed] (212,-101) -- (212,-109);
+  \node[em,anchor=west] at (47,-98) {delivered};
+  \node[em,text=idrevoke,anchor=east] at (203,-97) {link down};
+  % devices
+  \foreach \x/\p/\n in {40/5a/A,212/5b/B}{
+    \path[fill=eqMute,draw=eqInk,line width=0.8pt] (\x-7,-166) rectangle (\x+7,-159);
+    \path[fill=eqRule,draw=eqInk,line width=0.8pt,rounded corners=1pt] (\x-16,-168.5) rectangle (\x+16,-165.5);
+    \path[fill=eqRule,draw=eqInk,line width=1.1pt,rounded corners=4pt] (\x-39.4,-160) rectangle (\x+39.4,-110);
+    \path[fill=white,draw=eqSlate,line width=0.6pt,rounded corners=2pt] (\x-36,-156.5) rectangle (\x+36,-113.5);
+    \node[ttl,anchor=west] at (\x-32,-121) {\eqpill{\p}\ Device \n};}
+  \node[note,one,anchor=west] at (8,-133) {withdrawal on file};
+  \pic at (12,-145) {no}; \node[em,text=idrevoke,anchor=west] at (18.5,-145) {edit rejected};
+  \node[note,one,anchor=west] at (180,-133) {earlier grant on file};
+  \fill[iddata] (184,-145) circle (3.6pt); \draw[white,line width=0.9pt] (184,-142.8) -- (184,-145) -- (185.8,-145.8);
+  \node[em,text=iddata,anchor=west] at (190.5,-142) {edit applied};
+  \node[em,text=iddata,anchor=west] at (190.5,-150.4) {provisionally};
+  % the engineer at both devices
+  \node at (126,-119) {\scalebox{0.62}{\eqEngineer}};
+  \draw[flow,draw=iddata] (109,-124) -- (81.5,-124);
+  \draw[flow,draw=iddata] (143,-124) -- (170.5,-124);
+  \node[em] at (126,-145) {\eqnum{4}\ requests the};
+  \node[em] at (126,-154) {same edit at each};
+  \draw[hair] (0,-177) -- (252,-177);
+  % ================= after: one shared answer is needed
+  \node[em] at (126,-187) {\eqnum{6}\ Devices reconnect and exchange missing records};
+  \pic at (40,-206) {device=A}; \pic at (212,-206) {device=B};
+  \draw[flow,draw=idrevoke] (57,-204) -- node[note,one,text=idrevoke,above=2.5pt] {withdrawal} (195,-204);
+  \draw[flow,draw=iddata]   (195,-210) -- node[note,one,text=iddata,below=2.5pt] {offline edit} (57,-210);
+  \node[ttl] at (126,-230) {Should B's edit count, and on what evidence?};
+\end{tikzpicture}
+\end{document}

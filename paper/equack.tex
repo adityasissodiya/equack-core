@@ -218,9 +218,9 @@ When the operator revokes the engineer's access, Device~A receives the revocatio
 % A one-column figure, placed at the top of a column.
 \begin{figure}[!t]
   \centering
-  % Source: drawio/fig1_exp_equack_revised.drawio
-  \includegraphics[width=0.7\linewidth]{diagrams/fig1_exp_equack.drawio.pdf}
-  \caption{The running example. The site operator withdraws access granted under the manufacturer's credential. Device~A receives the withdrawal and rejects the engineer's edit, while the disconnected Device~B applies it provisionally. Section~\ref{subsec:policy} answers step~6.}
+  % Source: tikz/fig1_running-example.tex, drawn at its printed size (as are all figures)
+  \includegraphics{diagrams/fig1_running-example.pdf}%
+  \caption{The running example. The site operator withdraws access granted under the manufacturer's credential. Device~A receives the withdrawal and rejects the engineer's edit, while the disconnected Device~B applies it provisionally. Section~\ref{subsec:policy} answers step~6. Redrawn with Claude Opus~5.6 (Anthropic).}
   \label{fig:offline-enforcement-problem}
 \end{figure}
 
@@ -344,25 +344,9 @@ credential from the contractor.
 
 \begin{figure}[!t]
 \centering
-\begin{tikzpicture}[
-    party/.style={draw=black!60, fill=black!4, rounded corners=2pt, line width=0.6pt,
-                  font=\sffamily\scriptsize, align=center, inner sep=2pt, anchor=north},
-    link/.style={-{Stealth[length=1.6mm]}, line width=0.6pt},
-    tag/.style={font=\sffamily\scriptsize, fill=white, inner sep=1pt}]
-  \node[party, text width=26mm] (M) at (0,0)
-    {\textbf{Manufacturer}\\[1pt]publishes \textcolor{idtrust}{I1} and its status list; may grant with its credentials};
-  \node[party, text width=26mm] (O) at (30mm,0)
-    {\textbf{Site operator}\\[1pt]may grant with either issuer's credentials; only party that may revoke};
-  \node[party, text width=26mm] (K) at (60mm,0)
-    {\textbf{Contractor}\\[1pt]publishes its\\issuer evidence};
-  \node[party] (E) at (12mm,-23mm) {\textbf{Engineer}\\[1pt]no control rights};
-  \node[party] (S) at (48mm,-23mm) {\textbf{Second engineer}\\[1pt]no control rights};
-  \draw[link, draw=diagcred] (M.south) -- node[tag, text=diagcred] {C1} (E.north);
-  \draw[link, draw=diaggrant] (O.south) -- node[tag, pos=0.6] {\textcolor{diaggrant}{G1}, later \textcolor{diagrevoke}{R1}} (E.north);
-  \draw[link, draw=diaggrant] (O.south) -- node[tag, text=diaggrant, pos=0.6] {grant} (S.north);
-  \draw[link, draw=diagcred] (K.south) -- node[tag, text=diagcred] {credential} (S.north);
-\end{tikzpicture}
-\caption{Parties of the running example. Arrows show credentials and grants; labels give control rights. Drawn with Claude Code (Anthropic).}
+% Source: tikz/fig2_parties.tex
+\includegraphics{diagrams/fig2_parties.pdf}%
+\caption{Parties of the running example. Arrows show what each party issued; filled marks show its control rights. Drawn with Claude Opus~5.6 (Anthropic).}
 \label{fig:parties}
 \end{figure}
 
@@ -456,9 +440,9 @@ availability, as under flooding, is outside it
 % Figure 3 belongs to Section 3. A two-column figure appears at the top of the page after its source, so it stands here to land on page 4.
 \begin{figure*}[!htbp]
   \centering
-  % Source: drawio/update-path.drawio
-  \includegraphics[width=0.85\textwidth]{diagrams/update-path.drawio.pdf}
-  \caption{The path of an update. Numbered boxes are steps and arrows show their order; the top box lists the control events that enter the same log.}
+  % Source: tikz/fig3_update-path.tex
+  \includegraphics{diagrams/fig3_update-path.pdf}%
+  \caption{The path of an update, from left to right. The control events above enter the same log. Redrawn with Claude Opus~5.6 (Anthropic).}
   \label{fig:equack-user-journey}
 \end{figure*}
 
@@ -525,15 +509,17 @@ between histories is called \emph{anti-entropy}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.72\columnwidth]{diagrams/dag-set-union.drawio.pdf}
-\caption{Merging by set union. Arrows point from an event to its parents. The merge adds the events that each replica lacks and rewrites none.}
+% Source: tikz/fig4_set-union.tex
+\includegraphics{diagrams/fig4_set-union.pdf}%
+\caption{Merging by set union. Arrows point from an event to its parents. The merge adds the events that each replica lacks and rewrites none. Redrawn with Claude Opus~5.6 (Anthropic).}
 \label{fig:dag-setunion}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=\columnwidth,height=0.55\textheight,keepaspectratio]{diagrams/gossip-sync.drawio.pdf}
-\caption{Finding and fetching missing events. Histories are shown at different points in delivery (Device~A before it receives \textcolor{idrevoke}{R1}). Arrows inside a replica point to parents; dashed arrows are gossip messages advertising heads or event identifiers (op IDs); ``?'' marks the events that Device~C lacks.}
+% Source: tikz/fig5_sync.tex
+\includegraphics{diagrams/fig5_sync.pdf}%
+\caption{Finding and fetching missing events. Device~C learns its peers' heads by gossip (dashed), requests the events it lacks, and admits each to replay once its parents are present. Plain labels are identifiers; boxes are signed events. Redrawn with Claude Opus~5.6 (Anthropic).}
 %Bottom: anti-entropy compares inventories (the identifiers of the events each replica holds), requests the missing events with their parents, and verifies them; staging holds an event until its parents arrive, and activation admits it to replay. These steps decide when a replica can use an event, not the replay result.
 \label{fig:gossip-sync}
 \end{figure}
@@ -609,9 +595,9 @@ missing part leaves the older one in effect
 
 \begin{figure*}[!htbp]
 \centering
-% Source: drawio/TrustView.drawio
-\includegraphics[width=0.91\textwidth]{diagrams/TrustView.drawio.pdf}
-\caption{Checking credential \textcolor{idcred}{C2}, which is not the engineer's, against the TrustView (left): the manufacturer's key $K_V$ (\textcolor{idtrust}{I1}) and the higher complete status-list version \textcolor{idtrust}{I3}, which replaces \textcolor{idtrust}{I2}. \textcolor{idcred}{C2} is valid only if its signature verifies under the key active at nbf and its status entry is not revoked; here, \textcolor{idtrust}{I3} revokes it.}
+% Source: tikz/fig6_trustview.tex
+\includegraphics{diagrams/fig6_trustview.pdf}%
+\caption{Checking credential \textcolor{idcred}{C2}, which is not the engineer's, against the TrustView (bottom): the manufacturer's key $K_V$ (\textcolor{idtrust}{I1}) and the higher complete status-list version \textcolor{idtrust}{I3}, which replaces \textcolor{idtrust}{I2}. \textcolor{idcred}{C2} is valid only if it passes both checks; here, \textcolor{idtrust}{I3} revokes it. Redrawn with Claude Opus~5.6 (Anthropic).}
 \label{fig:vc-validation}
 \end{figure*}
 
@@ -712,33 +698,9 @@ operator's consent before access reopens.
 
 \begin{figure}[!htbp]
 \centering
-\begin{tikzpicture}[x=14mm, y=10mm]
-  \node[evG] (G1) at (0,0) {G1};
-  \node[evW] (W1) at (1,0) {W1};
-  \node[evR] (R1) at (2,0) {R1};
-  \node[evG] (G3) at (3,0) {G3};
-  \node[evW] (W4) at (4,0) {W4};
-  \node[evW] (W2) at (1,-1.2) {W2};
-  \node[evG] (G2) at (2,1.2) {G2};
-  \node[evW] (W3) at (3,1.2) {W3};
-  \foreach \c/\p in {W1/G1, R1/W1, G3/R1, W4/G3, W2/G1, G2/W1, W3/G2}
-    \draw[parent] (\c) -- (\p);
-  \begin{scope}[on background layer]
-    \node[fit=(W1), fill=diaggrant!7, draw=diaggrant!50, dashed, rounded corners=3pt,
-          inner sep=2mm] (ep) {};
-  \end{scope}
-  \node[evnote, text=diaggrant, anchor=south] at ([xshift=-2mm]ep.north) {permission\\epoch of G1};
-  \node[okv, below=0.4mm of W1] {apply};
-  \node[nov, below=0.4mm of W2] {skip};
-  \node[nov, above=0.4mm of W3] {skip};
-  \node[okv, below=0.4mm of W4] {apply};
-  \node[evnote, right=1mm of W2] {timestamp\\earlier than R1};
-  \node[evnote, below=0.6mm of G1] {operator};
-  \node[evnote, below=0.6mm of R1] {operator};
-  \node[evnote, above=0.6mm of G2] {manufacturer;\\has not seen R1};
-  \node[evnote, below=1.2mm of G3] {manufacturer;\\has seen R1};
-\end{tikzpicture}
-\caption{Revocation and re-grants for the engineer's role. Arrows point to parents, and the role, scope, and window checks pass. The dashed region is \textcolor{idgrant}{G1}'s permission epoch. Drawn with Claude Code (Anthropic).}
+% Source: tikz/fig7_permission-epoch.tex
+\includegraphics{diagrams/fig7_permission-epoch.pdf}%
+\caption{Revocation and re-grants for the engineer's role. Arrows point to parents, and the role, scope, and window checks pass. The shaded region is \textcolor{idgrant}{G1}'s permission epoch. Drawn with Claude Opus~5.6 (Anthropic).}
 \label{fig:permission-epoch}
 \end{figure}
 
@@ -756,8 +718,9 @@ write by the five conditions.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{diagrams/graphical-abstract.drawio.pdf}
-\caption{Replay rebuilds the state from evidence that includes the revocation. Arrows within a history point to parents; the table lists the replay order.}
+% Source: tikz/fig8_replay.tex
+\includegraphics{diagrams/fig8_replay.pdf}%
+\caption{Replay rebuilds the state from evidence that includes the revocation. Thin arrows point to parents. Redrawn with Claude Opus~5.6 (Anthropic).}
 \label{fig:replay}
 \end{figure*}
 
@@ -1044,14 +1007,40 @@ An event $e$ has a header with its author key $\mathrm{pk}(e)$, payload, author-
 
 \begin{figure*}[!htbp]
 \centering
-% Source: drawio/topo-linearization.drawio (recovered from the PDF's metadata)
-\includegraphics[width=0.62\textwidth]{diagrams/topo-linearization.drawio.pdf}
-\caption{Replay order of a causal DAG. Arrows point from an event to its parents, and timestamps are (physical time, logical counter, replica identifier).}
+% Source: tikz/figA1_replay-order.tex
+\includegraphics{diagrams/figA1_replay-order.pdf}%
+\caption{Replay order of a causal DAG (Algorithm~\ref{alg:linearize}). Arrows point from an event to its parents, and timestamps are (physical time, logical counter, replica identifier). Each row moves the dark event to the output. Redrawn with Claude Opus~5.6 (Anthropic).}
 \label{fig:dag-linearization}
 \end{figure*}
 
 \paragraph*{\textbf{\textit{Replay sequence}}}
-Replay orders the events of $G$ as in Section~\ref{subsec:events}, by Kahn's topological sort~\cite{kahn1962topological} with the smallest key $k(e)=(\mathrm{hlc}(e),\mathsf{op\_id}(e))$ first (Figure~\ref{fig:dag-linearization}), and reads no clock. The output $[e_0,\dots,e_{n-1}]$ is the \emph{replay sequence}.
+Algorithm~\ref{alg:linearize} orders the events of $G$ as in Section~\ref{subsec:events}, by Kahn's topological sort~\cite{kahn1962topological} with the smallest key $k(e)=(\mathrm{hlc}(e),\mathsf{op\_id}(e))$ first (Figure~\ref{fig:dag-linearization}), and reads no clock. Its output $L=[e_0,\dots,e_{n-1}]$ is the \emph{replay sequence}.
+
+\begin{algorithm}[!htbp]
+\caption{Deterministic ordering of a causal DAG}
+\label{alg:linearize}
+\begin{algorithmic}[1]
+\Require DAG $G=(\mathsf{Ev},E)$, sort key $k(e)=(\mathrm{hlc}(e),\mathsf{op\_id}(e))$
+\Ensure A deterministic linear extension $L$ of $\prec$
+\State $\mathrm{indeg}[e] \gets |\{(e',e)\in E\}|$ for all $e\in \mathsf{Ev}$
+\State $Q \gets$ min-priority queue ordered by $k(\cdot)$
+\ForAll{$e\in \mathsf{Ev}$ with $\mathrm{indeg}[e]=0$}
+  \State $Q.\mathrm{push}(e)$
+\EndFor
+\State $L \gets [\ ]$
+\While{$Q$ not empty}
+  \State $e \gets Q.\mathrm{pop\_min}()$
+  \State append $e$ to $L$
+  \ForAll{$(e,e')\in E$}
+    \State $\mathrm{indeg}[e'] \gets \mathrm{indeg}[e']-1$
+    \If{$\mathrm{indeg}[e']=0$}
+      \State $Q.\mathrm{push}(e')$
+    \EndIf
+  \EndFor
+\EndWhile
+\State \Return $L$
+\end{algorithmic}
+\end{algorithm}
 
 \paragraph*{\textbf{\textit{Credentials}}}
 A credential $c = \langle s, \rho, T_c, V, \mathrm{nbf}, \mathrm{exp}, \kappa, \mathit{st}, \sigma\rangle$ names a subject $s\in\mathsf{Subj}$, role $\rho\in\mathsf{Role}$, scope $T_c\subseteq\mathsf{Tag}$, issuer $V$, window bounds $\mathrm{nbf},\mathrm{exp}\in T_{\mathrm{ms}}$, optional key identifier $\kappa$ and status reference $\mathit{st}=(\ell,i)$ to entry $i$ of list $\ell$, and the issuer's signature $\sigma$. Replay builds the TrustView $\mathsf{TV}$ from the accepted TRUST events (\ref{app:trustview-construction}). $\mathrm{valid}(c)$ requires two checks: the \emph{signature check}, that $\mathsf{TV}$ selects an issuer key of $V$ at time $\mathrm{nbf}$, the one named by $\kappa$ if present, under which $\sigma$ verifies, and the \emph{status check}, which fails exactly when $\mathit{st}$ is present and the highest complete, verified version of $V$'s list $\ell$ in $\mathsf{TV}$ marks entry $i$ revoked. Validity does not depend on the replay position of an event using $c$.
@@ -1125,7 +1114,7 @@ Verification checks the sequence numbers and hash links up to the pin, so two di
 Theorems~\ref{thm:determinism}--\ref{thm:revocation} and~\ref{thm:audit} follow directly from the definitions; the results below bound what new events, the replay sequence, and a revoked subject can change, and randomized tests in the artifact~\cite{equackcore2026} check each. Fix $\mathcal{A}$, the tables, and $q_0$, and let $\overline{G}$ be the events of a set $G$ of signed events whose ancestors are all in $G$. A DATA event $e\in\overline{G}$ has a \emph{stable} verdict if every set $G'\supseteq G$ of signed events, including later issuer evidence, gives $e$ the same verdict.
 
 \begin{lemma}\label{lem:prefix}
-If $D\subseteq D'$ are sets of events that contain the parents of their members, Kahn's algorithm with key $k$ on $D'$ orders $D$ as it does on $D$ alone.
+If $D\subseteq D'$ are sets of events that contain the parents of their members, Algorithm~\ref{alg:linearize} on $D'$ orders $D$ as it does on $D$ alone.
 \end{lemma}
 An event of $D$ becomes ready only when its parents, all in $D$, have been emitted. If the events of $D$ emitted so far on $D'$ are the first $m$ of the output on $D$, the next one is the smallest ready event of $D$, the $(m{+}1)$-th. Induction on $m$ gives the claim.
 
@@ -1170,7 +1159,7 @@ The authors declare that they have no known competing financial interests or per
 The source code, test fixtures, measurement scripts and raw results are available at \fillin{repository URL, tag and commit} under the MIT License. An evidence map in the repository links each result in the paper to its test and output file.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
-During the preparation of this work the authors used Claude Code (Anthropic; Claude Opus 4.5, 4.6, 4.7, 4.8 and 5.5), Codex CLI (OpenAI; GPT-5.1-Codex-Max, GPT-5.2-Codex, GPT-5.4 and GPT-5.5) and ChatGPT (OpenAI; 6.2 Astra) in order to draft, restructure and shorten parts of the text, improve its readability, review drafts, check claims, select and check references, format the manuscript, draft figure layouts, draw Figures~\ref{fig:parties} and~\ref{fig:permission-epoch}, and redraw or edit Figures~\ref{fig:offline-enforcement-problem}, \ref{fig:equack-user-journey}, \ref{fig:gossip-sync}, \ref{fig:vc-validation}, \ref{fig:replay} and~\ref{fig:dag-linearization}. After using this tool/service, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
+During the preparation of this work the authors used Claude Code and Claude (Anthropic; Claude Opus 4.5, 4.6, 4.7, 4.8, 5.5 and 5.6), Codex CLI (OpenAI; GPT-5.1-Codex-Max, GPT-5.2-Codex, GPT-5.4 and GPT-5.5) and ChatGPT (OpenAI; 6.2 Astra) in order to draft, restructure and shorten parts of the text, improve its readability, review drafts, check claims, select and check references, format the manuscript, draft figure layouts, draw Figures~\ref{fig:parties} and~\ref{fig:permission-epoch}, and redraw all other figures. After using this tool/service, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
 \par\endgroup
 
 % ========================== References ==========================

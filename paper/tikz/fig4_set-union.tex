@@ -1,0 +1,34 @@
+% Figure 4 (fig:dag-setunion): merging two histories by set union.
+\documentclass[border=0pt]{standalone}
+\usepackage{eqfig}
+\begin{document}
+\begin{tikzpicture}
+  \useasboundingbox (0,-98) rectangle (252,7.5);
+  \def\dx{35}
+  \foreach \row/\y in {o/0,b/-24,m/-62}{
+    \node[trust] (\row I) at (100,\y) {I1};
+    \node[cred]  (\row C) at (100+\dx,\y) {C1};
+    \node[grant] (\row G) at (100+2*\dx,\y) {G1};
+    \draw[parent] (\row C) -- (\row I); \draw[parent] (\row G) -- (\row C);
+  }
+  \foreach \row/\y in {o/0,m/-62}{
+    \node[data]   (\row W) at (100+3*\dx,\y) {W1};
+    \node[revoke] (\row R) at (100+4*\dx,\y) {R1};
+    \draw[parent] (\row W) -- (\row G); \draw[parent] (\row R) -- (\row W);
+  }
+  \node[data] (bW) at (100+3*\dx,-24) {W2}; \draw[parent] (bW) -- (bG);
+  \node[data] (mV) at (100+3*\dx,-88) {W2};
+  \draw[parent] (mV.west) to[out=180,in=-80] (mG.south);
+  % the sum
+  \node[ttl,anchor=west] at (15,0) {Operator's replica};
+  \node[font=\fontsize{11}{11}\selectfont] at (5,-24) {$\boldsymbol{\cup}$};
+  \node[ttl,anchor=west] at (15,-24) {Device B};
+  \draw[hair] (0,-38.5) -- (252,-38.5);
+  \node[font=\fontsize{11}{11}\selectfont] at (5,-62) {$\boldsymbol{=}$};
+  \node[ttl,anchor=west] at (15,-62) {Merged history};
+  % what each side gains
+  \node[note] at (100+3.5*\dx,-46.5) {new to Device B};
+  \draw[eqLink,line width=0.5pt] (100+3*\dx-10,-53) |- (100+3.5*\dx,-51) -| (100+4*\dx+10,-53);
+  \node[note,anchor=west,align=left] at (100+3*\dx+14,-88) {new to the\\operator};
+\end{tikzpicture}
+\end{document}
