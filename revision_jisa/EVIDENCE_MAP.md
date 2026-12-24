@@ -1,263 +1,284 @@
-# Evidence map: EQuack paper (JISA version), Section 4
+# Evidence map
 
-This file maps the claims in Section 4 of the paper *EQuack: Offline Authorization Across Organizations with Trusted Authorities* (JISA version, December 2026, second review round; earlier title *EQuack: Deterministic Replay for Eventually Consistent Access Control*) to the test or benchmark that checks each claim and to the file that holds the run output.
+This file links each result in the paper *EQuack: Offline Authorization Across Organizations with Trusted Authorities* to the test or benchmark that checks it and to the recorded output. It follows the paper: first Section 4, then the claims in other sections that a test or the code supports.
 
-Table and section numbers follow Section 4 as revised for the second review round: 4.1 Method; 4.2 Security Results, with Table 2 (findings by property), Table 3 (decisions on the two-issuer trace) and four results after them (the two withdrawals; the same trace in p2panda-auth and ECAC; the timestamp comparison; the simulated partition); 4.3 Replay and Audit Costs, with Table 4 (replay times); 4.4 Limitations. Table 5 (closest systems) belongs to Section 5 and cites primary sources only. The copy of this file at tag `jisa-submission` maps the earlier Section 4, whose Table 2 listed 18 attack vectors. The last section of this file shows where each of those rows is now. Details that the revision moved out of the paper are listed under "Moved to the artifact".
+**How to read the tables**
 
-All runs use frozen source `032364a45b8a2ba0001894fc78fd1095337def87ec9b91b783b6db2533e4444b` (manifest v3, frozen 2026-11-25T10:56:17Z, replay rules `equack-replay-v4`), unless a row says otherwise. To check that a checkout holds this source, run `bash revision_jisa/tools/source_manifest.sh --id` in it; it must print this ID.
+- Tests are in `crates/core/tests/` and outputs are in `revision_jisa/evidence/jisa-round3-1/`, unless a row names another place. File names are links.
+- Every EQuack result comes from one version of the source code, `decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c`. The command `bash revision_jisa/tools/source_manifest.sh --id` prints this identifier for a checkout.
+- A row without an output file rests on the code, on a design choice, or on an argument in the paper. The row says which.
+- The README shows how to [run everything again](../README.md#reproduce-the-results) and lists the [names in the code](../README.md#names-in-the-code) that differ from the paper, such as `reference_v4` for the reference gate.
 
-Rows marked **R2** come from the second review round. They use tested source `27d886aa89439649db2f83cec181adb95b1fd51e2400ca84fe34356245434850` (manifest v3, 145 files): the 133 frozen files, byte-identical, plus 12 added test and fixture files (`crates/core/tests/jisa_maintenance.rs`, `crates/cli/tests/jisa_maintenance_audit.rs`, 10 files under `crates/cli/tests/fixtures/jisa_maintenance/`). No production source changed, and the replay rules are still `equack-replay-v4`. `jisa-round2-1/README.md` records the working-tree state, toolchains and file hashes.
+**Contents:** [Method](#section-41-method) · [Table 1](#table-1-results-by-property) · [Table 2 and Section 4.2](#section-42-and-table-2-security-results) · [Table 3 and Section 4.3](#section-43-and-table-3-replay-and-audit-costs) · [Limitations](#section-44-limitations) · [Other sections](#claims-in-sections-2-3-and-6) · [Appendices](#appendices) · [Checks that the paper does not cite](#recorded-checks-that-the-paper-does-not-cite)
 
-Rows marked **R2b** come from the status-and-expiry revision of the paper (2026-12-08). They cite tests and archived outputs that already exist, or the source of the tested checkout; the revision changed no source or test file, so the source ID is still `27d886aa…`. The property that earlier drafts called *Default deny* is now *Explicit grant required*; test names keep their old wording. Claims of this revision outside Section 4 are listed under "Claims outside Section 4 (R2b)".
+## Section 4.1: Method
 
-Rows marked **R2c** come from the scope-and-evaluation revision of the paper (2026-12-11), which answers Major comments 5 and 6 of the referee report. Like R2b rows, they cite tests and archived outputs that already exist, or the source of the tested checkout; the revision changed no source or test file, so the source ID is still `27d886aa…`. The paper now calls the reference gate a separately written test oracle rather than an independent implementation, and it states the mutation check and the parameters of the random-history generator again, so their rows moved here from "Moved to the artifact". Claims of this revision outside Section 4 are listed under "Claims outside Section 4 (R2c)".
-
-Rows marked **R3** come from the cost, example and theory revision of the paper (2026-12-11), which answers Major comments 7, 8 and 9 of the referee report. They use source `decd1ebcaea246f022dea6ff12cdb4441987d708d446c261d82823d0c3daf55c` (manifest v3, 146 files), recorded on the working tree of branch `revision-round2` at `621f1b8`; `jisa-round3-1/git_status.txt` lists the uncommitted changes. Compared with `27d886aa…`, this source bounds the CRDT ancestor check in `crates/core/src/replay.rs` and keeps the earlier search for tests only; adds the all-authorized kind to `crates/core/src/bin/r2fixture/mod.rs`, `gen_policy_fixture.rs` and `bench_policy_replay.rs`; adds `crates/core/tests/jisa_round3.rs`; and pins the timed runs (`revision_jisa/tools/run_experiments.sh`, `experiments.conf`, `aggregate.py`). The authorization rules (`policy.rs`, `trustview.rs`, `authority.rs`, `vc.rs`, `status.rs`) and the replay rules `equack-replay-v4` are unchanged. Every suite and measurement that the paper cites was re-run on this source into `jisa-round3-1/` (`run_round3.sh` lists the steps, `run_round3.log` their exit codes; a full disk stopped the test steps on 2026-12-11, and `run_round3_resume.sh` re-ran them with the same commands on 2026-12-14), and `jisa-round3-1/comparison/` compares every decision and digest with the archived outputs of the same workloads: 416 items, no difference. The paper's evidence therefore comes from this one source. Rows without an R3 mark hold for it too, and their re-run outputs keep the archived file names: `jisa-tests-1/<file>` is `jisa-round3-1/tests-jisa/<file>`, `jisa-traces-1/<file>` is `jisa-round3-1/traces/<file>`, `jisa-final-1/<part>/<file>` is `jisa-round3-1/experiments/<part>/<file>`, `jisa-mutation-1/<file>` is `jisa-round3-1/mutation/<file>`, and `jisa-round2-1/tests-maintenance/<file>` is `jisa-round3-1/tests-maintenance/<file>`. Line numbers in rows refer to the archived logs. Outside the re-run are the p2panda-auth harness (`revision_jisa/comparison/p2panda/`) and the ECAC script (`revision_jisa/comparison/ecac/`); their outputs stay in `jisa-round2-1/comparison/`. Claims of this revision outside Section 4 are listed under "Claims outside Section 4 (R3)", and results cited only in the responses under "Cited only in the responses (R3)".
-
-Evidence folders (under `revision_jisa/evidence/`):
-- `jisa-tests-1/`: test suites and attack traces. `jisa_attacks.log` holds the `EVIDENCE` lines of the attack traces. `attack_evidence.txt` is empty; earlier versions of this map pointed to it by mistake.
-- `jisa-traces-1/`: correctness traces (delivery orders, policy logs, partition simulator, audit lifecycle), compared with round 2
-- `jisa-final-1/`: measurements, Parts A–D; `summary/` holds the aggregated tables
-- `jisa-mutation-1/`: trust-rule mutation check
-- `jisa-round2-1/` (R2): the two-issuer experiment and the existing tests it builds on (`tests-maintenance/`), the baseline suites re-run on the tested source (`tests-baseline/`), and the outputs of the system comparison (`comparison/`)
-- `jisa-round3-1/` (R3): every cited suite and measurement re-run on source `decd1ebc…`: `tests-jisa/` (the four baseline suites and the four extra suites of `jisa-tests-1`), `tests-maintenance/`, `tests-round3/` (the new tests), `traces/`, `mutation/` and `experiments/` (Parts A–D); the DATA-only runs before and after the ancestor fix (`before-after/`); and the comparison with the archived outputs (`comparison/`). `interrupted-2026-12-11/` keeps the partial outputs of the test steps that the full disk stopped; no claim cites them
-
-The experiment's fixtures and handwritten expectation are under `crates/cli/tests/fixtures/jisa_maintenance/`. The comparison's trace mapping, p2panda-auth harness and ECAC walkthrough are under `revision_jisa/comparison/`.
-
-Test files are under `crates/core/tests/` unless a path is given.
-
-## Section 4.1 (method) (R3)
-
-| Claim | Evidence | Output |
+| The paper says | Checked by | Output |
 |---|---|---|
-| (R3) The tests check that the prototype follows the rules; the propositions of Appendix A and the analysis argue that the rules give the properties | Statement of method; Appendix A.1, *Results beyond the definitions*, and the rows under "Claims outside Section 4 (R3)" | — |
-| (R3) Every cited EQuack test and measurement ran on one source revision; only the p2panda-auth harness and the ECAC script lie outside it | `jisa-round3-1/run_round3.sh`; `run_round3.log` records exit code 0 for every step and the source ID `decd1ebc…` before the first and after the last step. The p2panda-auth harness needs Rust ≥ 1.88 and lies outside the manifest; the ECAC enumeration is a Python script. Neither was re-run | `jisa-round3-1/`; `jisa-round2-1/comparison/` |
-| (R3) The AI statement also lists the CRDT ancestor check, the all-authorized workload and the tests of the propositions | The files changed for round 3, listed in the R3 paragraph above | — |
+| All cited EQuack tests and measurements ran on one version of the source code; only the p2panda-auth harness and the ECAC script lie outside it | [`run_round3.sh`] and [`run_round3_resume.sh`] list the runs. The source identifier was the same before and after them, and the last run of every step ended with exit code 0. A full disk stopped the test runs of 11 December 2026; all tests, the traces, and the mutation check then ran on 14 December with the same commands | [`run_round3.log`], [`source_manifest_v3.txt`] |
+| We wrote down the expected decisions of the two-issuer experiment before the first run | The handwritten file [`expected.tsv`]. Its rows for the history `common+R1+G2+W3` were added after the other histories had run and before that history's own first run | – |
+| The reference gate checks conditions 1, 3, 4, and 5 with fixed scopes and one window. It takes as given which keys' grants and REVOKEs count and which credentials are valid, ignores roles and cited credentials, and builds no TrustView | [`jisa_attacks.rs`]: `reference_v4` with its helpers `ancestors`, `facts`, `subject_scope`, and `key_tags`. It calls nothing from `policy.rs`, `replay.rs`, or `trustview.rs` | Code |
+| The order-based variant decides concurrent cases by their positions in the replay order and is used only in tests | [`jisa_attacks.rs`]: `reference_v3` | Code |
 
-## Table 2 (security results by property)
-
-Rows in the order of Table 2.
+## Table 1: Results by property
 
 ### Authority binding
 
-| Finding in the paper | Test | Output |
+| The paper says | Checked by | Output |
 |---|---|---|
-| Grants and re-grants by keys without the grant right (the subject, a key without rights, a credential holder granting to another key) and a grant with a forged signature have no effect | `fgcs_regressions.rs::t3_regrant_requires_grant_right`, `::forged_grant_signature_is_ignored` | `jisa-tests-1/fgcs_regressions_traces.log` |
-| REVOKEs by an outsider, another issuer's key, a forged author, and the subject have no effect | `fgcs_regressions.rs::t4_revoke_requires_authenticated_authorized_author` | same |
-| No key without the trust right registers an issuer key or changes another issuer's status list, even with a self-issued credential that claims administrator rights; a status list acts only on its own issuer's credentials | `fgcs_regressions.rs::t5_status_lists_issuer_scoped_and_authenticated`, `::t6_unauthorized_trust_registration_rejected` | same |
-| (R2c) In a mutation check of the TrustView construction rules, each of seven mutants failed at least one of the eight tests with conflicting trust evidence (`round2_trust.rs`) | `revision_round2/tools/mutation_check_trust.sh` (run with `CARGO_TARGET_DIR=/tmp/equack-jisa-target`) changes one rule of `crates/core/src/trustview.rs` per mutant, runs `round2_trust.rs` and restores the file. Mutants and the tests that failed: M1 `issuer_key_last_wins` (k1), M2 `lowest_complete_version` (f1, s3), M3 `key_selection_min` (k2), M4 `missing_chunk_is_revoked` (s4), M5 `first_chunk_kept` (s2), M6 `digest_conflict_accepted` (s1), M7 `trust_right_not_checked` (k1); every mutant run exited with code 101. The unmodified control run passed all 8 tests. `trustview.rs` had sha256 `d3b9ba3e…` before and after the run, the hash listed for it in `evidence/source_manifest_v3_frozen.txt` (line 72); the run is dated 2026-11-25, 11:41–11:42 UTC, after the freeze | `jisa-mutation-1/summary.tsv`, `summary.txt`, `control.log`, one log per mutant (`M1_issuer_key_last_wins.log` to `M7_trust_right_not_checked.log`); same detecting tests as round 2 (`revision_round2/evidence/phase2/mutation_check/summary.tsv`) |
+| Grants, re-grants, and REVOKEs by keys without the configured right (the subject, an outsider, another issuer's key, or a forged author) had no effect | [`fgcs_regressions.rs`]: `t3_regrant_requires_grant_right`, `forged_grant_signature_is_ignored`, `t4_revoke_requires_authenticated_authorized_author` | [`tests-jisa/fgcs_regressions_traces.log`] |
+| No key without the trust right for an issuer could register an issuer key or change that issuer's status list, even with a self-issued credential that claims administrator rights | [`fgcs_regressions.rs`]: `t6_unauthorized_trust_registration_rejected`, `t5_status_lists_issuer_scoped_and_authenticated` | Same |
+| A status list acted only on its own issuer's credentials | [`fgcs_regressions.rs`]: `t5_status_lists_issuer_scoped_and_authenticated` | Same |
+| In a mutation check of the TrustView construction rules, each of seven mutants failed at least one of eight tests | The [mutation script] changes one rule in [`trustview.rs`] at a time and runs [`round2_trust.rs`]. Failed tests: M1 (last registration wins) `k1`; M2 (lowest complete version) `f1`, `s3`; M3 (earliest active key) `k2`; M4 (missing chunk means revoked) `s4`; M5 (first chunk kept) `s2`; M6 (conflicting digest accepted) `s1`; M7 (trust right not checked) `k1`. The unchanged code passes all eight | [`mutation/summary.tsv`], [`mutation/control.log`], and one log per mutant |
 
-### Explicit grant required (earlier *Default deny*)
+### Explicit grant required
 
-| Finding in the paper | Test | Output |
+| The paper says | Checked by | Output |
 |---|---|---|
-| A write that has not seen its grant is denied, although stamped after the grant; a later write that has seen the grant applies | `jisa_attacks.rs::writes_made_before_the_grant_was_seen_are_denied` | `jisa-tests-1/jisa_attacks.log` |
-| (R2b) A write stamped inside the credential window applies, and a write stamped after it is skipped | `jisa_attacks.rs::expiry_is_only_as_strong_as_author_clocks` (window `[NBF, 3,000)`: E stamped 2,500 applies, LATE stamped 3,500 is skipped). The trace models claimed timestamps and event order, not signing times | `jisa-tests-1/jisa_attacks.log`, line 47 |
-| (R2b) A credential whose status list is missing, or whose entry lies beyond the published bits, still supports its grant | `round2_trust.rs::s4_missing_list_or_out_of_range_bit_is_not_revoked` (cases "no list published under this id" and "bit beyond the published bytes": W1 applies; control case "bit inside the published byte": W1 is skipped) | `jisa-tests-1/core_audit.log`; R2 re-run `jisa-round2-1/tests-maintenance/round2_trust.log` |
-| (R2b) While a newer version lacks a part or fails its digest check, an older complete version that marks the credential as revoked stays in effect | `round2_trust.rs::s3_highest_complete_valid_version_is_used` (version 1 complete and marking; version 2 lacks chunk 1; version 3's bytes do not match its digest: W1 is skipped) | same |
-| Design rule: a grant that cites a credential of an unknown issuer covers no write | Stated as a design rule (Section 2.3, *Explicit grant required*; credential verification against the TrustView, `crates/core/src/trustview.rs`). The paper does not cite a test for it; see "Unknown-issuer evidence" under "Moved to the artifact" | — |
+| A write that had not seen its grant was denied, though stamped after the grant; a later write that had seen it applied | [`jisa_attacks.rs`]: `writes_made_before_the_grant_was_seen_are_denied` | [`tests-jisa/jisa_attacks.log`] |
+| A write stamped inside the credential window applied; one stamped after it was skipped | [`jisa_attacks.rs`]: `expiry_is_only_as_strong_as_author_clocks` (writes `E` and `LATE`) | Same |
+| A credential with a missing status list, or with an entry beyond the published bits, still supported its grant | [`round2_trust.rs`]: `s4_missing_list_or_out_of_range_bit_is_not_revoked` | [`tests-maintenance/round2_trust.log`] |
+| While a newer version lacked a part or failed its digest check, an older complete version that marked the credential as revoked stayed in effect | [`round2_trust.rs`]: `s3_highest_complete_valid_version_is_used` | Same |
+| Design rule: a grant citing a credential of an unknown issuer covers no write | A design rule, not a test result. [`jisa_round3.rs`]: `trust_evidence_changes_verdicts_either_way` also shows it: without a registered issuer key the write is skipped, and with the key it applies | [`tests-round3/jisa_round3.log`], line 28 |
 
 ### Revocation safety
 
-| Finding in the paper | Test | Output |
+| The paper says | Checked by | Output |
 |---|---|---|
-| 20 writes backdated to before a REVOKE that has not seen them are skipped; the 3 writes it has seen keep their effect; the order-based variant applies all 20 | `jisa_attacks.rs::backdated_writes_after_revocation_are_removed` | `jisa-tests-1/jisa_attacks.log`, line 44 (`EVIDENCE backdating: v4 removes 20/20 backdated writes; v3 applied 20/20`) |
-| A re-grant stamped far in the future by a key with the grant right that has not seen the REVOKE does not restore access; a re-grant that has seen the REVOKE does; the order-based variant lets the future-dated re-grant restore access | `jisa_attacks.rs::concurrent_future_dated_regrant_does_not_reopen`; `vc_policy_tests.rs::concurrent_fresh_regrant_does_not_override_revoke`, `::causal_fresh_regrant_after_revoke_reopens`; `fgcs_regressions.rs::t1_concurrent_grant_revoke_revocation_wins` | `jisa-tests-1/jisa_attacks.log`, `workspace.log`, `fgcs_regressions_traces.log` |
-| Scope: the results concern writes that rely on overridden grants; a separate covering grant can still authorize a write | Theorem 4 (Revocation safety, Appendix A); the re-grant that has seen the REVOKE (row above) is one such grant | — |
-| In this test, the revoking key also publishes the issuer's evidence and the re-granting key holds only a grant right; Table 3 repeats the case with the parties of Table 1 | `jisa_attacks.rs::cfg`: key I1 has the trust, grant and revoke rights for issuer-1, key I2 only the grant right; in `::concurrent_future_dated_regrant_does_not_reopen`, I1 signs R and I2 signs G2 and G3. In Table 1, the operator revokes and grants on both issuers' credentials, and the manufacturer publishes its own evidence and grants on its own credentials (R2: `jisa_maintenance.rs::table1_configuration_grants_the_stated_rights`, histories `common+R1+G3+W4` and `common+R1+G2+W3`) | `jisa-tests-1/jisa_attacks.log`; R2 re-run `jisa-round2-1/tests-maintenance/attacks_regrant.log`; Table 1 case: `jisa-round2-1/tests-maintenance/maintenance_observed.tsv` |
+| Twenty writes that a REVOKE had not seen, backdated to before it, were skipped; the three writes that it had seen kept their effect. The order-based variant applied all 20 | [`jisa_attacks.rs`]: `backdated_writes_after_revocation_are_removed` | [`tests-jisa/jisa_attacks.log`], line 92 |
+| A re-grant stamped far in the future by a key with the grant right that had yet to see the REVOKE did not restore access; a re-grant that had seen the REVOKE did. The order-based variant let the future-dated re-grant restore access | [`jisa_attacks.rs`]: `concurrent_future_dated_regrant_does_not_reopen`. Related cases: [`fgcs_regressions.rs`]: `t1_concurrent_grant_revoke_revocation_wins`; [`vc_policy_tests.rs`]: `concurrent_fresh_regrant_does_not_override_revoke`, `causal_fresh_regrant_after_revoke_reopens` | [`tests-jisa/jisa_attacks.log`], [`tests-jisa/fgcs_regressions_traces.log`], [`tests-jisa/workspace.log`] |
+| Table 2 repeats this case with the parties of the running example | [`jisa_maintenance.rs`], histories `common+R1+G2+W3` and `common+R1+G3+W4` | [`tests-maintenance/maintenance_observed.tsv`] |
 
 ### Agreement
 
-| Finding in the paper | Test | Output |
+| The paper says | Checked by | Output |
 |---|---|---|
-| Condition: correct replicas with the same history, configuration, initial state, and replay rules | Theorem 2 (Agreement, Appendix A) | — |
-| Two policy logs with a REVOKE (credentials from one and from two issuers) each give one state digest in ten delivery orders; the revoked subject's writes after the REVOKE are skipped (500 of 1,000; 20 of 120) | E3/E4 (`experiments/make_policy_logs` `e3`/`e4`, `experiments/replay_permute <log> --trials 10 --seed 42`) | `jisa-traces-1/e3_outcomes.txt`, `e4_outcomes.txt` |
-| (R2c) Eight tests with conflicting trust evidence, each in eight delivery orders, select the same issuer key or status-list version in every order. Moved from *Authority binding*, because the finding concerns agreement across delivery orders | `round2_trust.rs` (8 tests; `PERMUTATIONS = 8`, line 39; every insertion order is checked by `decisions_all_orders` or `trust_all_orders`, lines 41–59) | `jisa-tests-1/core_audit.log`; R2 re-run `jisa-round2-1/tests-maintenance/round2_trust.log` |
-| Every tested replay path, including the command-line option that names a checkpoint, accounts for late evidence and matches full replay | `fgcs_regressions.rs::t7_reconciliation_is_full_replay_through_every_public_path`, `::t7_audit_paths_record_full_replay_decisions`; `crates/store/tests/m5_store.rs::checkpoint_parity_matches_full_replay` | `jisa-tests-1/fgcs_regressions_traces.log`, `store_audit.log` |
-| A changed event payload fails the identifier and signature checks | `crates/core/src/bin/bench_adversarial.rs` (tampered op, Part D); `crates/store/tests/m5_store.rs::integrity_scan_detects_corruption` | `jisa-final-1/D/adversarial.csv`; `jisa-tests-1/store_audit.log` |
+| Two policy logs with a REVOKE each gave one state digest in ten delivery orders | Traces E3 and E4: [`make_policy_logs`] writes the logs, and [`replay_permute`] replays each one in ten random orders. Replay skips the revoked subject's later writes: 500 of 1,000 writes in E3 and 20 of 120 in E4 | [`traces/e3_outcomes.txt`], [`traces/e4_outcomes.txt`] |
+| The eight trust tests, each run in eight delivery orders, selected the same issuer key or status-list version in every order | [`round2_trust.rs`], all eight tests; `decisions_all_orders` and `trust_all_orders` insert each history in eight orders | [`tests-maintenance/round2_trust.log`] |
+| Every tested replay path, including one naming a checkpoint, accounted for late evidence and matched full replay | [`fgcs_cli.rs`]: `k2_late_concurrent_revoke_through_cli`, `k4_late_status_evidence_through_cli` (command line, with and without `--from-checkpoint`). [`fgcs_regressions.rs`]: `t7_reconciliation_is_full_replay_through_every_public_path`, `t7_audit_paths_record_full_replay_decisions` (library) | [`tests-maintenance/fgcs_cli.log`], [`tests-jisa/fgcs_regressions_traces.log`] |
+| A changed payload failed the identifier and signature checks | [`bench_adversarial.rs`], scenario `E19-sig-forgery`, and the unit test `op_id_stable_and_signature_valid_for_data` in [`op.rs`]: an event changed after signing fails `Op::verify`, which recomputes the identifier and checks the signature | [`experiments/D/adversarial.csv`], [`tests-jisa/workspace.log`] |
 
 ### Accountability
 
-| Finding in the paper | Test | Output |
+| The paper says | Checked by | Output |
 |---|---|---|
-| Prefix integrity: with a pinned head, a bit flip, a deleted record, and two exchanged records are rejected | `crates/store/tests/audit_chain.rs::pinned_head_detects_bitflip`, `::pinned_head_detects_deletion`, `::pinned_head_detects_reorder` | `jisa-tests-1/store_audit.log` |
-| Insertions are detected | No trace; follows from the argument of Theorem 6 (Audit integrity, Appendix A) | — |
-| Decision checks: stale, incomplete (no RunEnd), and mismatched runs are distinguished | `crates/store/tests/audit_runs.rs::record_verify_merge_stale_rerecord_verify`, `::incomplete_trailing_run_is_reported`, `::wrong_decisions_for_current_history_are_a_mismatch` | `jisa-tests-1/store_audit.log` |
-| (R2) In the two-issuer experiment, a run recorded before an issuer's status change was stale afterwards and still verified against a retained copy of its inputs | `crates/cli/tests/jisa_maintenance_audit.rs::issuer_status_change_makes_the_old_run_stale_and_the_new_run_verifiable` (see Table 3 below) | `jisa-round2-1/tests-maintenance/maintenance_audit_observed.tsv`, `jisa_maintenance_audit.log` |
+| With a pinned head, chain verification rejected a bit flip, a deleted record, and two exchanged records | [`audit_chain.rs`]: `pinned_head_detects_bitflip`, `pinned_head_detects_deletion`, `pinned_head_detects_reorder` | [`tests-jisa/store_audit.log`] |
+| The argument of Theorem 6 covers insertions | No test; Appendix A.1 | Analysis |
+| Run-status verification distinguished stale, incomplete, and mismatched runs | [`audit_runs.rs`]: `record_verify_merge_stale_rerecord_verify`, `incomplete_trailing_run_is_reported`, `wrong_decisions_for_current_history_are_a_mismatch` | [`tests-jisa/store_audit.log`] |
+| In the two-issuer experiment, a run recorded before the status change became stale but verified on retained inputs; a new run differed from it exactly in the decisions for W1 and W2 | [`jisa_maintenance_audit.rs`]: `issuer_status_change_makes_the_old_run_stale_and_the_new_run_verifiable` | [`tests-maintenance/maintenance_audit_observed.tsv`] |
 
-## Table 3 and Section 4.2: the two withdrawals keep different work (R2)
+## Section 4.2 and Table 2: Security results
 
-Histories and their parts are listed in `crates/cli/tests/fixtures/jisa_maintenance/README.md`. Each history counts once; its insertion orders are permutations of one signed history.
+The signed events, the configuration, and the expected decisions of the two-issuer experiment are in [`jisa_maintenance/`]. The files name the histories as follows.
 
-| Finding in the paper | Test | Output |
-|---|---|---|
-| Table 1 rights: the manufacturer publishes its own issuer evidence and grants on its own credentials; the contractor publishes its own issuer evidence only; the operator grants on either issuer's credentials and revokes; the engineers hold no control rights | `crates/core/tests/jisa_maintenance.rs::table1_configuration_grants_the_stated_rights` | `crates/cli/tests/fixtures/jisa_maintenance/authority.toml`; `jisa-round2-1/tests-maintenance/jisa_maintenance.log` |
-| Common history: the manufacturer's credential C1 for the engineer, the operator's grant G1 citing C1, sibling writes W1 and W2 under G1, and a control write Wc by a second engineer under an operator grant citing the contractor's credential C2; complete status lists; R1 has seen W1 but not W2; G3 has seen R1; the manufacturer's status version 2 marks C1 and leaves C2 valid | `jisa_maintenance.rs::common_events_are_valid_and_shaped_as_specified` | `fixtures/jisa_maintenance/labels.tsv`, `trace.json`; `jisa_maintenance.log` |
-| The expected decision for every write was written down before the first run | Handwritten `fixtures/jisa_maintenance/expected.tsv`: the first four histories and `figure6` before the first run; `common+R1+G2+W3` after it and before its own first run | — |
-| EQuack column of Table 3: every decision equals the expectation in 18 insertion orders per history (identity, reverse, 16 seeded shuffles), and each history gives one state digest and one decision digest | `jisa_maintenance.rs::table1_maintenance_decisions_match_frozen_expectation` | `jisa-round2-1/tests-maintenance/maintenance_observed.tsv`, `jisa_maintenance.log` |
-| The operator's REVOKE kept W1 and removed W2; the issuer's status change removed both and kept Wc; with the parties of Table 1, G2 did not reopen access and G3 did without approval by the operator | same test, histories `common+R1`, `common+status`, `common+R1+G2+W3`, `common+R1+G3+W4`, `figure6` | `maintenance_observed.tsv` |
-| The stored fixtures equal a fresh build from fixed seeds | `jisa_maintenance.rs::stored_fixtures_match_builder`; regenerate with `cargo test --locked -p ecac-core --test jisa_maintenance -- --ignored write_jisa_maintenance_fixtures` | `fixtures/jisa_maintenance/*.cbor` |
-| Verification row of Table 3: the run on the common history verified (exit 0); after the status continuation was appended it was stale (exit 2); a retained copy of the common history and configuration still verified it (exit 0); a new run verified (exit 0) while the old run was reported stale; the runs differ exactly in the decisions for W1 and W2 | `crates/cli/tests/jisa_maintenance_audit.rs::issuer_status_change_makes_the_old_run_stale_and_the_new_run_verifiable` (same signed bytes, label map and authority file as the core test) | `jisa-round2-1/tests-maintenance/maintenance_audit_observed.tsv`, `jisa_maintenance_audit.log` |
-| Existing component tests, re-run on the tested source | `jisa_attacks.rs::concurrent_future_dated_regrant_does_not_reopen`, `::status_revocation_removes_every_write_of_the_credential`; `round2_trust.rs` (8 tests); `crates/store/tests/audit_runs.rs::record_verify_merge_stale_rerecord_verify`; `crates/cli/tests/fgcs_cli.rs` | `jisa-round2-1/tests-maintenance/summary.tsv`, one log per row |
-
-## Table 3 and Section 4.2: the same trace in p2panda-auth and ECAC (R2)
-
-| Finding in the paper | Source or harness | Output |
-|---|---|---|
-| The experiment exported as a logical trace of labeled events with their signers, rights and parent links, and the histories with their write queries | `jisa_maintenance.rs` (fixture builder) | `crates/cli/tests/fixtures/jisa_maintenance/trace.json` |
-| p2panda-auth column [E]: the released crate `=0.5.2` with its lockfile and the default `StrongRemove` resolver; grants become Add and REVOKEs Remove operations of one group; every dependency order of these operations; G2 rejected as an Add of a current member (`AlreadyAdded`), so it has no equivalent input | `revision_jisa/comparison/p2panda/` (`run.sh`, `Cargo.toml`, `Cargo.lock`, `src/`; mapping in `README.md`); run with `bash revision_jisa/comparison/p2panda/run.sh` | `jisa-round2-1/comparison/p2panda_output.txt` |
-| [A] entries: write decisions from the design notes' pattern for application data (A1: a write counts if its author is a member at its dependencies; A2: it is removed if an accepted removal of its author is concurrent with it); with A1 alone, W2 would have kept its effect | `revision_jisa/comparison/p2panda/README.md` (rules A1 and A2); the harness prints them separately from the crate's own output | `p2panda_output.txt` |
-| ECAC column [S]: Algorithm 2 of Jacob and Hartenstein (CODASPY '25) worked through by hand; the derivation checked by enumerating every hash order, three assignments of permission levels and both readings of the level criterion | `revision_jisa/comparison/ecac/WALKTHROUGH.md`; `enumerate_algorithm2.py` (a check of the walkthrough, not an ECAC implementation) | `jisa-round2-1/comparison/ecac_enumeration.txt` |
-| [U] entries: neither system has an input for an issuer's status change; ECAC's audit log records each event with the basis of its storage decision, but no record names the event set of an earlier execution decision; p2panda-auth keeps no record of decisions | `WALKTHROUGH.md` (additions E2 and E3); `revision_jisa/comparison/p2panda/README.md` | — |
-| Summary of all three systems with the basis of each entry | `revision_jisa/comparison/README.md` | — |
-
-## Section 4.2: the causal rule removes one source of timestamp sensitivity
-
-| Claim | Test | Output |
-|---|---|---|
-| 500 generated histories, each built with three timestamp assignments (increasing, random, decreasing in creation order), which gives 1,500 signed histories; 9,069 write decisions per assignment (1,173 applied); the same decisions under all three assignments; equal to the reference gate (`reference_v4`) in every history; under the order-based variant (`reference_v3`), reassigning timestamps changed decisions in 482 of the 500 histories | `jisa_attacks.rs::random_histories_match_reference_and_ignore_timestamps_full` (marked `#[ignore]`, run with `--include-ignored`; seed `0x5eed_1234_abcd_0001`); a 40-history version runs in the default suite | `jisa-tests-1/jisa_attacks.log`, line 50 (`EVIDENCE random: 500 histories, ...`); the 40-history run is line 48 |
-| (R2c) Each history has four setup events (an issuer key and credentials for three subjects) and 30 random events. Random events are writes (probability 0.6), grants (0.3) and REVOKEs (0.1); a third of the grants and a fifth of the REVOKEs are signed by a key without rights; each random event has one or two parents, mostly among the four most recent events | `jisa_attacks.rs`: `SETUP = 4` (line 552); `fn build` (lines 591–612) adds the issuer key IK and credentials C1–C3 for subjects U1–U3 with scopes {hv}, {mech} and {hv, mech} (`subject_scope`, lines 84–91); `random_shape(&mut rng, 30)` (line 637). `fn random_shape` (lines 554–580): `rng.below(10)` gives a grant for 0–2, signed by I3 for 2 (line 560), so a third of the grants, and otherwise by I1 (3/4) or I2 (1/4), both with the grant right (line 559); a REVOKE for 3, signed by I3 with probability 1/5 and otherwise by I1 (line 567), with scope {hv}, {mech} or {hv, mech} at equal odds (lines 562–566); a write for 4–9, by one of the three subjects to `mv:o:x` (tags {hv, confidential}) or `mv:o:s` ({mech}) (line 569; tags at lines 93–99). I3 holds no right in `fn cfg` (lines 76–82). One or two parent draws (line 573), each among the four most recent events with probability 2/3 and otherwise uniform over all earlier events, setup included (line 574); equal draws collapse (`BTreeSet`, line 572) | Code inspection |
-| (R2c) The generator fixes the trust evidence and uses one role, no status list, and one credential window, `[1,000, 10^12)` ms, that contains every assigned timestamp; the experiment therefore checks the prototype against Theorem 5 within its conditions and does not test expiry, status changes, or trust conflicts. This replaces the earlier wording "trust evidence and credential-window membership stay fixed" | `jisa_attacks.rs`: one issuer-key event, signed by I1 and valid from 0 to `u64::MAX` (`fn issuer_key_op`, lines 127–143); every credential has role `editor`, window `(NBF, EXP)` and no status claim (`fn vc`, lines 144–157, called with `None` at line 597); `NBF = 1_000`, `EXP = 1_000_000_000_000` (lines 35–36); the setup events keep timestamps 900 and 950 (lines 594, 599); random event i (i < 30) gets 2,000 + 10i, 1,100 + [0, 9 × 10^8) or 900,000,000 − 10i (lines 639–644), always inside the window; the configuration is the same in every run (`fn cfg`, lines 76–82) | Code inspection |
-| (R2c) Sections 1 and 4.1: the reference gate is a separately written test oracle for the causal gate. It checks conditions 1 and 5 of Section 3.3 by ancestor search, and conditions 3 and 4 against fixed scopes and one window; it takes as given which keys' grants and REVOKEs count and which credentials are valid, ignores roles and cited credentials, and builds no TrustView. The paper no longer calls it independent; Section 4.1 states how it was written | `jisa_attacks.rs`: `fn ancestors` (lines 248–266, breadth-first over parent links); `fn facts` (lines 276–312) accepts grants by I1 or I2 and REVOKEs by I1 and reads neither the grant's `cred_hash` nor the REVOKE's role; `fn reference_v4` (lines 318–350): condition 4 at line 330 (one `window` for every subject), condition 3 at line 331 (`subject_scope` and `key_tags`, lines 84–99), conditions 1 and 5 at lines 335–346; status revocation only through the `revoked_subjects` list, empty in the random histories (line 651). It calls no function of `crates/core/src/policy.rs`, `replay.rs` or `trustview.rs` | Code inspection |
-
-The same log line also reports `(1889 decisions)`. For each history the test counts the decisions that change under the random assignment and under the decreasing assignment, both relative to creation order, and keeps the larger of the two counts (`jisa_attacks.rs`, lines 660–667). 1,889 is the sum of these per-history maxima. It is not a sum over both reassignments, as the earlier version of the paper and of this map said. The revised paper does not cite this number.
-
-## Section 4.2: reconciliation removes provisional writes at a cost (simulated partition)
-
-| Claim | Test | Output |
-|---|---|---|
-| Three replicas in one process; a shared prefix with 200 writes; the operator revokes U at one replica, another subject writes 400 times at a second, and U writes 300 times at the isolated third replica, 50 of them with timestamps before the REVOKE | `crates/core/src/bin/bench_sync.rs` (Part B; workload in the file header, `U_EARLY = 50`) | `jisa-final-1/B/` |
-| During the partition, the isolated replica provisionally applies all 300 writes (506 events, 500 writes applied, none skipped) | `bench_sync` | `jisa-final-1/B/partition_views.csv` (stage `partition`, node C) |
-| After reconciliation, every replica skips the 300 writes and applies the other 600, with the same state and decision digests in all three delivery orders (forward, reverse, shuffled) | `bench_sync` | `jisa-final-1/B/partition_views.csv` (stage `healed`), `partition_summary.csv` |
-
-## Section 4.3 (replay and audit costs)
-
-(R3) These rows replace the earlier ones, which cited one workload at 10,000 and 100,000 writes from `jisa-final-1` (chain 372 and 3,695 ms, branches 390 and 8,168 ms, about 175 MiB); the archived outputs are unchanged.
-
-| Claim | Benchmark | Output |
-|---|---|---|
-| (R3) Two workloads: the policy workload has 23 control events, including an operator's REVOKE and a status mark, and replay skips 43.75 % of its writes at every size; the all-authorized workload has 20 control events and every write applies; each in a chain and on eight branches | `crates/core/src/bin/gen_policy_fixture.rs` (`--kind policy`, `--kind all-authorized`; the kinds are described in `crates/core/src/bin/r2fixture/mod.rs`); `bench_policy_replay` checks the applied and skipped counts and, for the all-authorized kind, that every DATA event applies | `jisa-round3-1/experiments/A/<kind>-<shape>-<size>.log`; `jisa-round3-1/experiments/summary/A_growth.csv`, columns `applied`, `skipped`, `skipped_percent` |
-| (R3) Table 4: median full replay with access checks, five trials after one warm-up, at 10,000, 20,000, 50,000, 100,000 and 200,000 writes: policy chain 359, 718, 1,814, 3,615 and 7,335 ms; policy branches 359, 724, 1,820, 3,801 and 8,110 ms; all-authorized chain 360, 723, 1,820, 3,650 and 8,202 ms; all-authorized branches 368, 724, 1,841, 3,710 and 7,907 ms; the timer covers one replay call on an event graph that is already built and loaded | `crates/core/src/bin/bench_policy_replay.rs` (Part A; timer boundary in the file header) | `jisa-round3-1/experiments/summary/A_growth.csv`, column `replay_ms_median`; `experiments/summary/A_cases.csv` and `summary.md` |
-| (R3) Growth 20.5–22.8× from 10,000 to 200,000 writes; every trial within 7 % of its case's median (largest deviation 6.6 %, policy branches at 200,000 writes) | Ratios of the medians; minimum and maximum of the five trials | `jisa-round3-1/experiments/summary/A_growth.csv`, columns `growth_vs_smallest`, `replay_ms_min`, `replay_ms_max` |
-| (R3) The policy workload took about as long as the all-authorized one (0.89 to 1.03 times its median at the same size and shape) | Ratios of the medians | `experiments/summary/A_ratios.csv`, columns `policy_ms_median`, `all_authorized_ms_median` |
-| (R3) Peak process memory at 200,000 writes: 360, 360, 367 and 369 MiB (VmHWM 368,332, 368,360, 376,228 and 377,524 kB), or 1,886 to 1,933 bytes per event, including the decoded history and its graph | `bench_policy_replay` (VmHWM per trial, reset before each trial; maximum over the trials) | `jisa-round3-1/experiments/summary/A_growth.csv`, columns `peak_rss_replay_kb_max`, `peak_rss_bytes_per_event` |
-| (R3) All runs pinned to one thread of a performance core, without a fixed CPU frequency | `revision_jisa/tools/run_experiments.sh` (`PIN_CPU=auto` selects CPU 2, a thread of a performance core; every benchmark process of Parts A–D runs under `taskset -c 2`); changing the governor or frequency limits needs root, so they were used as found (governor `powersave`, EPP `balance_performance`) | `experiments/environment.txt` (sections "frequency control" and "pinning"); `experiments/commands.log` |
-| (R3) The CRDT step searches the write's causal past, skipping events placed before the earlier value; in the worst case, a value stays concurrent while a long branch writes the same field, and replay time grows quadratically in the branch length | `crates/core/src/replay.rs`, `AncestorIndex` (its doc comment states the worst case); `replay::tests::long_lived_concurrent_value` builds that case | `jisa-round3-1/tests-round3/replay_ancestor_unit.log` |
-| (R3) Persistent audit: 1,024-write chain, median 40.8 ms with auditing disabled and 710.0 ms audited; 1,027 records per run, 433,179 segment bytes (about 423 KiB) | `crates/store/src/bin/bench_audit_cost.rs` (Part C) | `jisa-round3-1/experiments/C/`; `experiments/summary/C_audit.csv`; `experiments/summary/summary.md` (Part C) |
-| (R3) A run records every decision with its reason, and a verifier can locate the write on which a run disagrees with replay | `crates/core/src/audit.rs` (`AppliedOp` and `SkippedOp` carry a reason); `crates/store/src/audit_runs.rs`, line 221 (reports the first decision that differs, with both values) | — |
-| (R3) Each record costs a signature, a disk synchronization and an index rewrite | `crates/store/src/audit.rs`, `append`: Ed25519 signature (line 288), `sync_data` (line 309), index rewrite with `atomic_write_json` (line 325) | — |
-| (R3) One signed record per run holding a Merkle root over its decisions is future work; Theorem 6 does not need per-record signatures | Not implemented. The proof of Theorem 6 (Appendix A.1) says that integrity against the pinned head does not rest on the signatures | Analysis |
-
-## Section 4.4 (limitations)
-
-| Claim | Test | Output |
-|---|---|---|
-| Expiry: the window bounds the claimed time; a write stamped inside the window is applied and one stamped after it is skipped; a REVOKE issued at expiry, which has not seen the backdated write, removes it once present | `jisa_attacks.rs::expiry_is_only_as_strong_as_author_clocks` (window `[NBF, 3,000)`; E stamped 2,500 and LATE stamped 3,500, both children of W; R stamped 3,000 with parent W, then F stamped 2,600 with parent W: W applies, E and F are skipped). The trace models claimed timestamps and event order, not signing times | `jisa-tests-1/jisa_attacks.log`, line 47 |
-| (R2b) Under the grants that it overrides, the same causal cutoff removes honest pre-expiry work that the operator's replica had not received, and a later REVOKE keeps every write that it has seen; while a device is disconnected, nothing bounds in real time how long such writes keep their provisional effect | Theorem 4 (Revocation safety) and strong removal (Section 3.3); in the trace, nothing distinguishes an honest E from a backdated one. No test of real time | — |
-| Issuer status: while the highest complete, verified version of a status list marks a credential as revoked, grants that cite the credential cover no write, including earlier writes that the operator has seen | `jisa_attacks.rs::status_revocation_removes_every_write_of_the_credential` | `jisa-tests-1/jisa_attacks.log`; R2 re-run `jisa-round2-1/tests-maintenance/attacks_status.log` |
-| (R2b) The status mark carries neither a reason nor an effective date | Design fact: the `StatusListChunk` payload (`crates/core/src/op.rs`) holds only issuer, list, version, chunk index, digest and bytes | — |
-| (R2) In the two-issuer experiment, such a version removed W1 and W2 but not Wc, which relies on another issuer's credential. (R2b) The paper now states this in Section 3.2, citing Table 3 | `jisa_maintenance.rs::table1_maintenance_decisions_match_frozen_expectation` (history `common+status`) | `jisa-round2-1/tests-maintenance/maintenance_observed.tsv` |
-| (R2b) Missing status evidence: a newer version that lacks a part or fails its digest check leaves the older complete version in effect; an older version that does not mark the credential leaves its writes eligible, and one that marks it keeps blocking them | `round2_trust.rs::s3_highest_complete_valid_version_is_used` (first case: version 1 marks, version 2 lacks chunk 1, version 3 fails its digest: W1 is skipped; second case: once version 2 is complete, it does not mark, and version 3 still fails its digest: W1 applies). Selection rule in `crates/core/src/trustview.rs`: only versions whose `digest_matches()` holds are kept, and the highest wins. Mutation M2 (lowest complete version) fails S3 and F1 | `jisa-tests-1/core_audit.log`; R2 re-run `jisa-round2-1/tests-maintenance/round2_trust.log`; `jisa-mutation-1/summary.tsv` |
-| A higher complete version that cleared the mark restored an earlier write; the other checks still apply, and the signed writes stay in the log | `round2_trust.rs::f1_final_status_snapshot_applies_to_earlier_positions` (status version 1 marks the credential after W1: W1 skipped; version 2 clears it: W1 applied) | `jisa-tests-1/core_audit.log`; R2 re-run `jisa-round2-1/tests-maintenance/round2_trust.log` |
-| No availability guarantee against flooding | Design fact; no test. The store admits every validly signed event (`crates/store/src/lib.rs`), and pending events are never evicted | — |
-| Audit verification covers only the prefix up to a pinned head; reproducing an earlier decision needs its original inputs, which a run identifies by digest but does not keep | Scope of Theorem 6 (Audit integrity); the audit chain does not keep event sets. (R2) `jisa_maintenance_audit.rs` verifies an earlier run against a retained copy of its inputs | `jisa-round2-1/tests-maintenance/maintenance_audit_observed.tsv` |
-| Agreement across delivery orders holds for one signed history and configuration. Two concurrent registrations of different keys under one key identifier by an authorized publisher selected the same key in every delivery order, but swapping the publisher's timestamps between two otherwise equal histories swapped the selected key | `round2_trust.rs::k1_first_accepted_issuer_key_registration_wins` (cases "A sorts first" and "B sorts first", 8 delivery orders each; conflict rules in `crates/core/src/trustview.rs`) | `jisa-tests-1/core_audit.log`; R2 re-run `jisa-round2-1/tests-maintenance/round2_trust.log` |
-| An untrusted subject's write in a registration's causal past can have the same effect | Analytical: Appendix B, *Example: competing registrations*; no test. (R3) Proposition 2 bounds this effect: the order affects only the keys and lists that carry a conflict, and two events' relative order depends only on their causal pasts. `jisa_round3.rs::trustview_order_changes_only_conflicting_entries` tests the first part; the indirect case itself is still untested | — |
-| Theorem 5 assumes the same TrustView and the same credential-window membership in both histories | Theorem 5 (Appendix A); the timestamp comparison above keeps both fixed | — |
-| Key retirement supports planned rotation only: replay selects the issuer key at the credential's recorded nbf, chosen by the signer; a retirement dated before nbf invalidated the credential, one dated after nbf left it valid; retirement does not contain a compromised key, and the grant and coverage checks still apply | `round2_trust.rs::k3_issuer_key_revocation_timing` (cases "causal revoke, time before nbf" and "causal revoke, time after nbf") | `jisa-tests-1/core_audit.log`; R2 re-run `jisa-round2-1/tests-maintenance/round2_trust.log` |
-| (R2) Evaluation scope: the ECAC results of Table 3 are derived from the published algorithm, not executed; the p2panda-auth results for writes depend on an application rule taken from the design notes | `revision_jisa/comparison/ecac/WALKTHROUGH.md`; `revision_jisa/comparison/p2panda/README.md` | `jisa-round2-1/comparison/` |
-| (R3) The measurements come from one laptop-class machine, which fits an engineer's device or a site gateway, not an embedded controller; gateway-class hardware was not measured | Intel Core i7-1355U with 12 logical CPUs: two performance cores with two threads each (CPUs 0–3, `/sys/devices/cpu_core/cpus`) and eight efficiency cores (CPUs 4–11, `/sys/devices/cpu_atom/cpus`). The fit to device classes is a design statement | `jisa-round3-1/environment.txt`; `experiments/environment.txt` |
-
-The earlier version of the paper and of this map said that the trust-selection tests did not exercise timestamp steering. `k1_first_accepted_issuer_key_registration_wins` varies the publisher's own timestamps; only the indirect case of Appendix B, through an untrusted subject's write, is untested.
-
-The compaction sentence of Section 4.4 (R2b: a state checkpoint is not enough, because later evidence can change earlier decisions) rests on the stability argument of Section 6, listed below; Table 2, *Agreement*, already shows that every tested replay path accounts for late evidence.
-
-## Claims outside Section 4 (R2b)
-
-| Claim (section) | Evidence | Kind |
-|---|---|---|
-| Section 2.1: the issuer sets `nbf` and `exp`; a grant names only the subject and the credential and has no interval of its own | `crates/core/src/op.rs`, `Payload::Grant { subject_pk, cred_hash }`; `crates/core/src/policy.rs` takes the window bounds from the credential (`Hlc::new(vc.nbf_ms, 0)`, `Hlc::new(vc.exp_ms, 0)`) | Code inspection |
-| Sections 2.3, 3.3 and Appendix A: condition 4 compares only the physical time recorded in the write's HLC with `[nbf, exp)` | `crates/core/src/policy.rs` (`in_time`): both bounds have logical counter 0 and node 0, so the HLC comparison reduces to the physical time | Code inspection |
-| Section 3.1: received timestamps do not move the prototype's clock. `Hlc::observed` is called only in the unit test `hlc::tests::tick_and_merge_behave` (`crates/core/src/hlc.rs`, line 110). The command-line write command (`crates/cli/src/commands.rs`, `cmd_write`), the HTTP write path (`crates/cli/src/server/api.rs`, `Hlc::new(now_ms, 0)` from `SystemTime::now()`) and the node binary (`crates/core/src/bin/equack_node.rs`, `tick_local(now_ms)`) take the local system time | Search of all tracked and untracked Rust files for `observed(`, 2026-12-08; unit test `hlc::tests` | Code inspection |
-| Section 3.1: a deployment that merged every received value into its clock could push an honest author's later timestamps outside its credential window; the HLC authors ignore out-of-bounds messages | Analytical. Kulkarni et al., University at Buffalo technical report 2014-04, Section 4.1 ("a rule to ignore out of bounds messages") | Analysis, no test |
-| Section 3.2: the mistaken-certification example | Policy rationale, not an observed incident | — |
-| Sections 3.2 and 6: W1 and W2 apply in the common history; the manufacturer's later status version (SL-M2) has W1, Wc and W2 as parents and turns W1 and W2 to SKIP; Wc applies | `crates/cli/tests/fixtures/jisa_maintenance/labels.tsv` (SL-M2 parents `W1,Wc,W2`); `jisa_maintenance.rs::table1_maintenance_decisions_match_frozen_expectation` (histories `common` and `common+status`) | `jisa-round2-1/tests-maintenance/maintenance_observed.tsv` |
-| Section 6: decision stability; causal stability (Baquero, Almeida and Shoker, Definition 5.1) cannot make a prefix of authorization decisions final; a signed write whose causal past contains no grant is skipped in every extension | Analytical; the row above is the witness. (R3) Proposition 1 widens the stable class; see "Claims outside Section 4 (R3)" | Analysis, no test |
-| Section 6: a signed beacon alone cannot bound the real time of a write; leases assume hosts without Byzantine clock failures and a known bound on clock drift | Analytical. Gray and Cheriton, SOSP 1989, Section 5 | Analysis, no test |
-
-## Claims outside Section 4 (R2c)
-
-| Claim (section) | Evidence | Kind |
-|---|---|---|
-| Section 2.1: the grant also takes its role and scope from the credential, so the operator cannot limit it to one device's parameters or fewer tags | `crates/core/src/op.rs`, `Payload::Grant { subject_pk, cred_hash }` (lines 64–67; line 63: role, scope and window are derived from the verified credential); `crates/core/src/policy.rs`, `fn build_epochs_from_vc_index` (line 624): an accepted grant takes `role`, `scope`, `nbf_ms` and `exp_ms` from the cited credential (lines 672–693), and its epoch keeps that scope and window (lines 763–773). In the prototype's tag table every device parameter `c<N>/param<N>` carries {hv, mech} (`tags_for`, lines 139–152), so no tag singles out one device | Code inspection |
-| Section 2.1: a field is in scope if it shares at least one tag with the credential's scope (the any-tag rule); adding a tag to a field puts it in the scope of more credentials; a field whose only tag is a dedicated tag is in scope only for credentials that contain that tag; the tag table is fixed, so a dedicated tag needs a change to it | `crates/core/src/policy.rs`: replay calls `is_permitted_at_pos_with_reason` (`crates/core/src/replay.rs`, line 304), whose scope check is `!ep.scope.is_disjoint(resource_tags)` (line 487); `is_permitted_at_pos` uses the same test (line 410). `fn tags_for` (lines 127–156) is a static table: `o/x` → {hv, confidential}, `o/s` → {mech}, `c<N>/param<N>` → {hv, mech}, any other field the empty set. That a deployment should treat a new tag like granting access, and the all-tags rule as the alternative, are design statements | Code inspection; design statement |
-| Section 3.3: a re-grant that has seen the REVOKE and cites the same credential reopens access to the credential's whole scope; narrowing access therefore needs a narrower credential from the issuer, a REVOKE, and a grant that cites that credential and has seen the REVOKE | `crates/core/src/policy.rs`, `fn build_epochs_from_vc_index`: each accepted grant gets its own epoch with the cited credential's scope and window (lines 686–693, 763–773); a REVOKE overrides a grant only if subject and role match, its scope meets the grant's scope, and it is not in the grant's causal past (lines 750–762), so a REVOKE that the re-grant has seen does not override it. Partial tests: `jisa_attacks.rs::concurrent_future_dated_regrant_does_not_reopen` (G3 cites the same credential, has seen R, and its write C applies; credential scope {hv}, lines 436–454); `round2_mode.rs::p1_policy_histories_are_unchanged_by_the_mode` (history 2: a REVOKE with scope {hv} overrides a grant whose credential has scope {hv, mech}, and a *mech* write is skipped, lines 167–175). No test re-grants a credential with several tags after a REVOKE that names fewer of them and then checks a write to a tag that the REVOKE did not name. (R3) Now tested: `jisa_round3.rs::regrant_after_partial_revoke_restores_every_tag` (credential {hv, mech}; R names hv only and closes the whole epoch, so a mech write after R is skipped; the re-grant G2 has seen R, and writes to an hv-only, a mech-only and an {hv, mech} field after G2 apply; a write that has seen R but not G2 stays skipped); output `jisa-round3-1/tests-round3/jisa_round3.log`, lines `EVIDENCE regrant` | Code inspection; test (R3) |
-| Section 6: EQuack does not narrow access at grant time; intersecting a grant's own scope and window with the credential's would be a protocol change | Design statement. `Payload::Grant` has no scope or window field (`crates/core/src/op.rs`, lines 64–67); adding them would change the signed event format and the epoch construction of the replay rules | Design statement, no test |
-
-## Claims outside Section 4 (R3)
-
-| Claim (section) | Evidence | Kind |
-|---|---|---|
-| Section 2.1: the shared data is the factory's configuration record: the settings that the parties have approved, which the devices then apply | Framing of the running example | Design statement |
-| Section 2.3: with any timestamps and parents, a revoked subject's writes take effect only if the revocation has seen them or leaves their grant in force | Proposition 3 (Appendix A.1); `jisa_round3.rs::revoked_subject_causes_nothing_outside_the_revoke_past` (32 random cases: I1's REVOKE R has seen a random part of U's earlier writes; the attacker U adds up to 19 events with random timestamps, often before R's, and random parents: writes, GRANTs signed by U, REVOKEs signed by V without the right; I1 adds a re-grant that has not seen R. Every write of U outside R's causal past is skipped, and every write of U that R has seen and that follows G applies). Output: `jisa-round3-1/tests-round3/jisa_round3.log`; `EVIDENCE` lines in `round3_evidence.txt` | Test; analysis |
-| Section 6: when replay skips a write that a device has applied, the device reports the discrepancy to the operator and does not revert automatically; EQuack supplies the decision and its reason in the audit run | Application rule proposed in the paper; not implemented in the prototype, no test. The audit run records each write decision with its reason (Section 3.4; `crates/store/src/audit.rs`, records `AppliedOp` and `SkippedOp`) | Design statement |
-| Section 6: a second engineer's write that has seen the skipped W2 and sets the parameter from W2's value applies, and the state holds its value; the guarantee is that every applied write was authorized, not that the settings are consistent; an application can flag applied writes whose causal past contains a skipped write to the same field | `jisa_round3.rs::dependent_write_after_skipped_write_applies` (parties of Table 1; W1 authorized, W2 `revoked_cred`, W3 = "55+5" authorized; `c1.param0` holds only "55+5"; the helper `flag_dependent_writes` flags W3 and nothing else). Output: `jisa-round3-1/tests-round3/jisa_round3.log`; `EVIDENCE` lines in `round3_evidence.txt`, lines `EVIDENCE dependent` | Test |
-| Section 6 and Appendix A.1: Proposition 1 widens the class of stable skips; no applied write is stable without assumptions about configured keys, because a REVOKE that has not seen it, or a retirement of the issuer's keys before the credential's nbf, can still skip it | Proposition 1 and its proof (analysis). Partial tests: the growth tests below; `round2_trust.rs::k3_issuer_key_revocation_timing` (a retirement dated before nbf invalidates the credential) | Analysis; tests |
-| Appendix A.1: Theorems 1–4 and 6 follow directly from the definitions | Analysis of their proofs | Analysis |
-| Appendix A.1, Lemma 1: adding events never reorders the existing events of the replay sequence | Every growth test below checks that the replay order of the larger history, restricted to the events of the smaller one, equals the replay order of the smaller one (`projected_order`) | Test; analysis |
-| Appendix A.1, Proposition 1: a verdict changes as the history grows only through (i) a new accepted REVOKE that overrides a covering grant and has not seen the write, (ii) a CRED event for a credential cited by a GRANT in the write's causal past, or (iii) an accepted TRUST event; with the TrustView unchanged, (i) only turns APPLY into SKIP and (ii) only SKIP into APPLY; new DATA and GRANT events change no verdict | `jisa_round3.rs`: `growth_data_and_grant_change_no_verdict`, `growth_revoke_only_skips`, `growth_late_credential_only_applies` (32 random histories each, 8 to 29 body events on three branches; the added events include formerly pending events and CRED events that follow their grants; each change must be explained by its class); `growth_properties_are_exercised` (20 fixed seeds, 24 body events each: added DATA and GRANT events changed 0 of 250 verdicts, added REVOKEs with DATA and GRANT events changed 6 of 222, and added CRED events with DATA and GRANT events changed 13 of 337; lines `EVIDENCE growth`); `trust_evidence_changes_verdicts_either_way` (no issuer key: SKIP; with the key: APPLY; with a status version that marks the credential: SKIP). Output: `jisa-round3-1/tests-round3/jisa_round3.log`; `EVIDENCE` lines in `round3_evidence.txt` | Test; analysis |
-| Appendix A.1, Proposition 2: without the conflicts of Appendix B, every linear extension of the causal order gives the same TrustView; with conflicts, the order affects only the keys and lists that carry them; the relative order of two events depends only on their causal pasts | `jisa_round3.rs`: `trustview_does_not_depend_on_the_order` (24 random trust histories with two issuers, two keys each, retirements that have seen their registration, complete and incomplete status versions, duplicate chunks and noise from a key without rights; 8 random linear extensions each give the replay order's TrustView); `trustview_conflicts_depend_on_the_order` (each conflict of Appendix B changes the TrustView between two orders: competing registrations, a retirement concurrent with its registration, and conflicting chunks all give `differs=true`); `trustview_order_changes_only_conflicting_entries` (24 histories with three added conflicts on fresh entries, 8 orders each: a conflicting entry differed from the replay order's TrustView in 138 of the 192 orders, and no other entry differed in any; line `EVIDENCE trustview-bound`). The last claim follows from Lemma 1. List of the rules that read the order or a timestamp: `crates/core/src/trustview.rs`, `build_from_dag` (first registration wins, lines 241–250; activation `max(valid_from_ms, physical_ms)`, line 255; a retirement needs an existing record, lines 277–284, and keeps the earliest physical time, line 281; the first chunk fixes the digest, lines 296–310; a later chunk replaces an earlier one, line 312) and `select_key` (lines 402–426) | Test; code inspection; analysis |
-| Appendix A.1, Proposition 3: what a revoked subject can still cause | `revoked_subject_causes_nothing_outside_the_revoke_past` (row for Section 2.3 above) | Test; analysis |
-
-## Cited only in the responses (R3)
-
-| Claim | Evidence | Output |
-|---|---|---|
-| DATA-only replay before and after the ancestor fix. Eight branches, medians at 10,000, 20,000, 50,000 and 100,000 writes: before 708.5, 2,248.9, 14,284.5 and 63,694.0 ms (growth 89.9× from 10,000 to 100,000 writes); after 352.6, 744.1, 1,989.1 and 3,647.6 ms (growth 10.3×); 17.5 times faster at 100,000 writes. Chain: before 372.6, 744.7, 1,873.0 and 4,283.4 ms; after 353.2, 710.9, 1,965.7 and 4,456.3 ms (0.95 to 1.05 times the earlier time). State and decision digests agree in every case. The run of the new source on the 50,000-write chain overlapped a build of the paper on the efficiency cores, and both 100,000-write chain cases ran 15 to 23 % slower than the same builds in other runs (archived `jisa-final-1`, Part A of `jisa-round3-1`); the chain numbers are therefore within run-to-run variation | `revision_jisa/tools/run_before_after.sh`: builds the previous source `27d886aa…` (from `git archive 621f1b8`, ID checked) and the frozen source, generates each DATA-only fixture with both generators and checks that the files are identical, times both builds pinned to CPU 2 (five trials, one warm-up) and checks that the state and decision digests agree | `jisa-round3-1/before-after/summary.md`, `before_after.csv` |
-| No decision or digest changed: 416 compared items (Part A digests and fixtures, Parts B–D, attack evidence lines, regression trace lines, the two-issuer observations, the correctness traces and the mutation outcomes), no difference | `jisa-round3-1/comparison/compare_round3.py` | `jisa-round3-1/comparison/summary.md`, `digests.tsv` |
-| The bounded ancestor check equals the earlier search on every pair of events of 192 random DAGs, and full replay with either check gives the same decisions and state digest on 24 random histories; with a value that stays concurrent while a 200-event branch writes the same field, both winners remain | `crates/core/src/replay.rs`, `tests::ancestor_index_matches_reference`, `replay_matches_reference`, `long_lived_concurrent_value` | `jisa-round3-1/tests-round3/replay_ancestor_unit.log` |
-
-## Moved to the artifact
-
-The revised Section 4 no longer states these results. They stay in the tagged evidence. (R2c) The mutation check and the random-history generator, listed here earlier, are stated in Section 4 again; their rows are now under Table 2, *Authority binding*, and Section 4.2.
-
-| Result | Test / benchmark | Output |
-|---|---|---|
-| Hardware and toolchain (Intel Core i7-1355U, 31 GiB, Linux 7.0, Rust 1.85 release builds, no fixed CPU frequency); a fresh process per case after one untimed warm-up | `environment.txt`; `bench_policy_replay --warmup` | `jisa-final-1/environment.txt`; `jisa-final-1/A/` |
-| Replay workload checks: 23 control events, 7 of every 16 writes skipped, every decision equal to the expectation built into the workload, the same digests in every trial; DATA-only and single-writer cases | `bench_policy_replay` self-checks; `bench_replay` cross-check for the single-writer chain | `jisa-final-1/A/` |
-| 434 bytes per event | `bench_storage --sizes 10000,50000,100000,500000` on the hb-chain workload, FGCS round 1 (mean 434 B, range 431–438 B); event encoding unchanged since | `revision/claims.md` row E10; `revision/evidence/phase3/e10_storage.csv` |
-| Configuration variants: with an empty configuration the grant is ignored and all writes are skipped; without the revoke right the revocation is ignored and all writes apply | E3 configuration variants | `jisa-traces-1/e3_outcomes_empty_config.txt`, `e3_outcomes_norevoke_config.txt` |
-| A configured REVOKE overrides grants of two issuers and the whole scope | `round2_mode.rs::p1_policy_histories_are_unchanged_by_the_mode` (history 2: REVOKE with scope {hv} overrides grants of two issuers; a *mech* write that sorts first is skipped); E4 policy log (credentials of issuers A and B, REVOKE by issuer C's key with the configured revoke right: 20 of 120 writes skipped) | `jisa-tests-1/core_audit.log`; `jisa-traces-1/e4_outcomes.txt` |
-| Legacy-mode stress: one state digest in 100 delivery orders of a 10,000-event DATA-only log of 8 authors | E1 (`replay_permute --scenario concurrent --ops 10000 --peers 8 --trials 100 --seed 42`, explicit legacy-compat configuration for the DATA-only workload) | `jisa-traces-1/e1_convergence.txt` |
-| Duplicate events collapse into one, because an event's identifier is a hash of its content | `bench_adversarial` (duplicate op_id, Part D); `crates/net/tests/duplicate_storm.rs` | `jisa-final-1/D/adversarial.csv` |
-| Entry-point inventory: the library and command-line replay paths, including the deprecated continuation API, all perform full replay | `fgcs_regressions.rs::t7_reconciliation_is_full_replay_through_every_public_path`, `::t7_audit_paths_record_full_replay_decisions` (see Agreement) | `jisa-tests-1/fgcs_regressions_traces.log` |
-| Command-line audit lifecycle: a run verifies, becomes stale after a late REVOKE merges, a new run verifies, and a changed signed field fails chain verification | `crates/cli/tests/fgcs_cli.rs`; E7 transcript | `jisa-tests-1/cli_audit.log`; `jisa-traces-1/e7_audit_lifecycle.txt` |
-| Partition inventory, formerly Table 3: 607, 506 and 907 events; 401 messages (169 KiB) during the partition and 1,001 messages (421 KiB) at healing | `bench_sync` | `jisa-final-1/B/partition_summary.csv`, `partition_transfer.csv` |
-| Backdating trace details: the subject writes three times, the REVOKE cites the last of these writes, 20 more writes build on that write, and 5 of them are stamped before the subject's first write | `jisa_attacks.rs::backdated_writes_after_revocation_are_removed` | `jisa-tests-1/jisa_attacks.log` |
-| Unknown-issuer evidence: 10 of 10 dependent writes denied. Not cited as evidence for the unknown-issuer rule, because the benchmark's grant is signed by a key without the grant right and the writes have not seen the grant, so other conditions also deny them; the focused test `vc_policy_tests.rs::vc_unknown_issuer_denies` uses the older position-based helpers (`policy::build_auth_epochs_with`, `is_permitted_at_pos`), not the v4 replay path | `bench_adversarial.rs` (`scenario_forged_grant_unknown_issuer`, Part D); `vc_policy_tests.rs::vc_unknown_issuer_denies` | `jisa-final-1/D/adversarial.csv`; `jisa-tests-1/workspace.log` |
-| Earlier-version comparison, no longer cited: in a round-2 run of the partition benchmark under rules v3, the order-based variant kept the 50 writes stamped before the REVOKE (650 applied, 250 skipped). This run used a different frozen source (`a50cd59f…`) | `bench_sync`, round 2 | `revision_round2/evidence/r2-final-1/B/partition_summary.csv` |
-
-## Where the earlier Table 2 rows are now
-
-The tagged copy of this file (`jisa-submission`) maps the 18 rows of the earlier Table 2. Each row's evidence is listed above under its new place.
-
-| Earlier row | Now |
+| Row of Table 2 | History in the files |
 |---|---|
-| Backdate writes after a revocation | Table 2, *Revocation safety* |
-| Re-grant concurrently with a REVOKE, stamped far in the future | Table 2, *Revocation safety* |
-| Write before the grant arrives, stamped after it | Table 2, *Explicit grant required* |
-| Choose the timestamps of grants, revocations, and writes, inside credential windows | Section 4.2, timestamp comparison |
-| Keep writing while the REVOKE is delayed | Section 4.2, simulated partition |
-| Write after expiry with a timestamp inside the window | Section 4.4 |
-| Self-grant, or re-grant without the grant right | Table 2, *Authority binding* |
-| Revoke another subject's access | Table 2, *Authority binding* |
-| Forge trust evidence | Table 2, *Authority binding* |
-| Grant a credential of an unknown issuer | Table 2, *Explicit grant required* (design rule); benchmark under "Moved to the artifact" |
-| Reorder, delay, or duplicate events | Table 2, *Agreement* (policy logs); legacy-mode stress and duplicates under "Moved to the artifact" |
-| Modify an event in transit or in storage | Table 2, *Agreement* |
-| Alter, delete, insert, or reorder audit records | Table 2, *Accountability* |
-| Present a run recorded on other evidence as current | Table 2, *Accountability* |
-| Truncate the audit log after the pinned head | Section 4.4 |
-| Flood the store with signed events, or with events whose parents never arrive | Section 4.4 |
-| Steer a trust conflict that an erring administrator created | Section 4.4 |
-| Misuse a configured key | Section 2.2 (configured keys are trusted); no longer in Section 4 |
+| Common history | `common` |
+| + R1, which has seen W1 but not W2 | `common+R1` |
+| + R1; manufacturer's G3, which has seen R1; W4 | `common+R1+G3+W4` |
+| + R1; manufacturer's G2, concurrent with R1; W3 | `common+R1+G2+W3` |
+| + R1; G2 and W3; G3 and W4 (Figure 7) | `figure6` |
+| + manufacturer's status version that marks C1 | `common+status` |
+
+### The two withdrawals keep different work
+
+| The paper says | Checked by | Output |
+|---|---|---|
+| The experiment uses the parties and rights of Figure 2 | [`jisa_maintenance.rs`]: `table1_configuration_grants_the_stated_rights` | [`tests-maintenance/jisa_maintenance.log`] |
+| The common history and its continuations have the stated events and parents | [`jisa_maintenance.rs`]: `common_events_are_valid_and_shaped_as_specified`, `stored_fixtures_match_builder` | Same; [`labels.tsv`] lists every event with its parents |
+| Each history was replayed in 18 insertion orders; every decision matched the expectation, and each history gave one state digest and one decision digest | [`jisa_maintenance.rs`]: `table1_maintenance_decisions_match_frozen_expectation` compares the decisions with [`expected.tsv`] in the original order, the reverse order, and 16 seeded shuffles | [`tests-maintenance/maintenance_observed.tsv`] |
+| R1 kept W1 and removed W2; the status change removed both and kept Wc; G2 did not reopen access, and G3 did without the operator's approval | Same test, histories `common+R1`, `common+status`, `common+R1+G2+W3`, `common+R1+G3+W4`, and `figure6` | Same |
+| After the status change, the first run was stale but verified on retained inputs, and a new run verified | [`jisa_maintenance_audit.rs`]: `issuer_status_change_makes_the_old_run_stale_and_the_new_run_verifiable` records and verifies the runs with the command-line tool | [`tests-maintenance/maintenance_audit_observed.tsv`] |
+
+### The same trace in p2panda-auth and ECAC
+
+The outputs of both comparisons are in `revision_jisa/evidence/jisa-round2-1/comparison/`. The [comparison README] summarizes all three systems.
+
+| The paper says | Checked by | Output |
+|---|---|---|
+| A harness pinned to p2panda-auth 0.5.2 runs the trace in every dependency order, mapping grants to Add and REVOKEs to Remove operations of one group under the default resolver | [p2panda harness]; its README explains the mapping | [`p2panda_output.txt`] |
+| For writes, it applies the rule of the design notes: a write counts if its author is a member at its dependencies (rule A1), unless an accepted removal of its author is concurrent with it (rule A2). It then matched EQuack on every write that it could represent; without the exception, W2 would have kept its effect | Same; the harness prints the results for A1 alone and for A1 and A2 together | [`p2panda_output.txt`], lines that start with `p2panda` |
+| G2 has no equivalent input | Same; the library rejects G2 as an Add of a current member (`AlreadyAdded`) | [`p2panda_output.txt`], histories `common+R1+G2+W3` and `figure6` |
+| We worked the trace through ECAC's Algorithm 2 by hand, checking every hash order, three assignments of permission levels, and both readings of a criterion on which its pseudo-code and prose differ | [ECAC walkthrough]; [`enumerate_algorithm2.py`] checks the walkthrough mechanically. It is not an ECAC implementation | [`ecac_enumeration.txt`] |
+| Neither system has an input for a status change, and neither keeps a record that answers the last row of Table 2 | [ECAC walkthrough], Section 4, additions E2 and E3; [comparison README] | Analysis |
+
+### The causal rule removes one source of timestamp sensitivity
+
+| The paper says | Checked by | Output |
+|---|---|---|
+| 500 histories, each built with three timestamp assignments, gave the same decisions under all three (9,069 per assignment, 1,173 applied) and matched the reference gate; reassigning timestamps changed the order-based variant's decisions in 482 of them | [`jisa_attacks.rs`]: `random_histories_match_reference_and_ignore_timestamps_full`. `cargo test` skips this test unless `--include-ignored` is given; the suites `attacks` and `jisa` of `run_tests.sh` include it | [`tests-jisa/jisa_attacks.log`], line 98 |
+| Each history has four setup events and 30 random writes, grants, and REVOKEs, some signed by keys without rights | [`jisa_attacks.rs`]: `build` adds the issuer key and three credentials; `random_shape` draws writes (60 %), grants (30 %), and REVOKEs (10 %). On average, a third of the grants and a fifth of the REVOKEs come from a key without rights | Code |
+| The generator fixes the trust evidence and uses one role, no status list, and one credential window, [1,000, 10^12) ms, containing every timestamp. The experiment does not test expiry, status changes, or trust conflicts | [`jisa_attacks.rs`]: constants `NBF` and `EXP`, functions `build` and `random_histories` | Code |
+
+### Reconciliation removes provisional writes at a cost
+
+| The paper says | Checked by | Output |
+|---|---|---|
+| Three replicas in one process shared 200 writes. In a partition, the operator revoked U at one, another subject wrote 400 times at a second, and the isolated third provisionally applied 300 writes by U, 50 stamped before the REVOKE | [`bench_sync.rs`], scenario `partition_revoke` (described at the top of the file) | [`experiments/B/partition_views.csv`], stage `partition` |
+| All replicas then applied only the other 600, with matching state and decision digests in all three delivery orders | Same | [`experiments/B/partition_views.csv`], stage `healed`; [`experiments/B/partition_summary.csv`] |
+
+## Section 4.3 and Table 3: Replay and audit costs
+
+In the file names, `dag8` stands for the paper's eight *branches*.
+
+| The paper says | Checked by | Output |
+|---|---|---|
+| The policy workload has 23 control events, including a REVOKE and a status mark, and replay skips 43.75 % of its writes; the all-authorized workload has 20 control events, and every write applies | [`r2fixture/mod.rs`] describes both workloads. Before timing, [`bench_policy_replay.rs`] compares every decision with the expected one that the generator stored | [`experiments/summary/A_growth.csv`], columns `applied`, `skipped`, `skipped_percent` |
+| Table 3: median time of full replay, growth, peak memory, and bytes per event | [`bench_policy_replay.rs`]: one untimed warm-up, then five trials. The timer covers one replay call on an event graph that is already loaded | [`experiments/summary/A_growth.csv`], columns `replay_ms_median`, `growth_vs_smallest`, `peak_rss_replay_kb_max`, `peak_rss_bytes_per_event`; the same values in [`experiments/summary/summary.md`] |
+| Twenty times as many writes took 20.5 to 22.8 times as long, and every trial stayed within 7 % of its case's median | Largest difference from a median: 6.6 % (policy workload, branches, 200,000 writes) | [`experiments/summary/A_growth.csv`], columns `growth_vs_smallest`, `replay_ms_min`, `replay_ms_max` |
+| The policy workload took about as long as the all-authorized one | 0.89 to 1.03 times its median at the same size and shape | [`experiments/summary/A_ratios.csv`] |
+| All runs used one laptop (Intel Core i7-1355U), pinned to one thread of a performance core; the CPU frequency was not fixed | [`run_experiments.sh`] with [`experiments.conf`] | [`experiments/environment.txt`] |
+| If a value stays concurrent while a long branch writes the field, replay time grows quadratically in the branch length | `AncestorIndex` in [`replay.rs`]. Its unit test `long_lived_concurrent_value` builds this case and checks the result, not the time | Code; analysis |
+| Auditing raised the median replay time of a 1,024-write chain from 40.8 to 710.0 ms, and each run wrote about 423 KiB of records | [`bench_audit_cost.rs`]: five trials with auditing and five without. Each audited run wrote 1,027 records in 433,179 bytes | [`experiments/summary/C_audit.csv`] |
+| Each record costs a signature, a disk synchronization, and an index rewrite | `append` in [`crates/store/src/audit.rs`] | Code |
+
+## Section 4.4: Limitations
+
+| The paper says | Checked by | Output |
+|---|---|---|
+| A status mark removes earlier work too, including writes that the operator has seen | [`jisa_attacks.rs`]: `status_revocation_removes_every_write_of_the_credential`; [`jisa_maintenance.rs`], history `common+status` | [`tests-jisa/jisa_attacks.log`], [`tests-maintenance/maintenance_observed.tsv`] |
+| It carries neither a reason nor an effective date | `StatusListChunk` in [`op.rs`] holds only the issuer, list, version, chunk number, digest, and bytes | Code |
+| A higher complete version that cleared the mark restored an earlier write | [`round2_trust.rs`]: `f1_final_status_snapshot_applies_to_earlier_positions` | [`tests-maintenance/round2_trust.log`] |
+| A newer version that lacks a part leaves the older complete version in effect | [`round2_trust.rs`]: `s3_highest_complete_valid_version_is_used` | Same |
+| The credential window bounds only the claimed time. In the expiry trace, a REVOKE issued at expiry removed a write that was backdated into the window and that it had not seen | [`jisa_attacks.rs`]: `expiry_is_only_as_strong_as_author_clocks`. The trace models claimed timestamps and event order, not signing times | [`tests-jisa/jisa_attacks.log`] |
+| The same cutoff removes honest offline work from before expiry that the operator's replica had not received, and nothing bounds in real time how long such writes keep their provisional effect | Follows from condition 5 (Theorem 4). Nothing in the trace distinguishes an honest write from a backdated one | Analysis |
+| With two concurrent registrations under one key identifier, swapping the authorized publisher's timestamps swapped the selected key | [`round2_trust.rs`]: `k1_first_accepted_issuer_key_registration_wins`, cases "A sorts first" and "B sorts first" | [`tests-maintenance/round2_trust.log`] |
+| An untrusted subject's write in a registration's causal past can have the same effect | No test, as the paper says; Proposition 2 and Appendix B | Analysis |
+| A retirement dated before nbf invalidates the credential, and one dated after leaves it valid | [`round2_trust.rs`]: `k3_issuer_key_revocation_timing` | [`tests-maintenance/round2_trust.log`] |
+| The store admits every validly signed event, and events whose parents never arrive stay pending | `put_op_cbor` in [`crates/store/src/lib.rs`]; `Dag::insert` in [`dag.rs`] | Code |
+| Audit verification covers only records up to a pinned head, and rechecking an earlier run needs inputs that the audit chain does not retain | `verify_against_head` in [`crates/store/src/audit.rs`]; the first record of a run (`RunStart` in [`crates/core/src/audit.rs`]) holds digests, not events. [`jisa_maintenance_audit.rs`] rechecks an old run with a separate copy of its inputs | [`tests-maintenance/maintenance_audit_observed.tsv`] |
+| The measurements come from one laptop-class machine, and the partition experiment simulates transport in one process | [`bench_sync.rs`] (top of the file) | [`experiments/environment.txt`] |
+| Gossip uses basic flooding; credential validation omits JSON-LD processing and selective disclosure | `build_gossipsub` in [`gossip.rs`]; [`vc.rs`] | Code |
+
+## Claims in Sections 2, 3, and 6
+
+| The paper says | Checked by | Output |
+|---|---|---|
+| 2.1: A grant names only the subject and the credential and takes its role, scope, and window from the credential | `Payload::Grant` in [`op.rs`]; `build_epochs_from_vc_index` in [`policy.rs`] | Code |
+| 2.1: A field is in scope if it shares at least one tag with the credential's scope. All replicas load the same role and tag tables | `is_permitted_at_pos`, `role_perms`, and `tags_for` in [`policy.rs`]. The prototype's tables are fixed in the code | Code |
+| 3.1: The prototype stamps new events from the device's clock and does not merge received timestamps into it | `Hlc::observed` in [`hlc.rs`] would merge them; only its own unit test calls it | Code |
+| 3.1: A replica stores an event only if its identifier and signature verify | `put_op_cbor` in [`crates/store/src/lib.rs`] and `Op::verify` in [`op.rs`] | Code |
+| 3.1: Events with missing parents stay outside replay until those parents arrive | Unit tests in [`dag.rs`]: `chain_parent_before_child_even_if_child_inserted_first`, `multi_parent_child_activates_only_after_all_parents_arrive` | [`tests-jisa/workspace.log`] |
+| 3.1, Algorithm 1: Every replica processes the events in the same replay order | `Dag::topo_sort` in [`dag.rs`]; [`topo_prop.rs`]: `topo_is_deterministic_across_insertion_orders`, `topo_determinism_concurrent_diamond_100_shuffles`; [`prop_topo.rs`]: `topo_never_violates_parents` | [`tests-jisa/workspace.log`], [`tests-jisa/prop_topo.log`] |
+| 3.2 and 6: The manufacturer's status mark removes W1 and W2, which applied in the common history, and keeps Wc | [`jisa_maintenance.rs`], histories `common` and `common+status` | [`tests-maintenance/maintenance_observed.tsv`] |
+| 3.3: A REVOKE overrides grants of any issuer and acts on a grant's whole scope, including tags that it does not name | [`round2_mode.rs`]: `p1_policy_histories_are_unchanged_by_the_mode`, second history: a REVOKE that names *hv* overrides grants of two issuers, and a *mech* write is skipped | [`tests-jisa/workspace.log`] |
+| 3.3: A re-grant that has seen the REVOKE and cites the same credential reopens the whole scope | [`jisa_round3.rs`]: `regrant_after_partial_revoke_restores_every_tag` | [`tests-round3/jisa_round3.log`], lines 19–25 |
+| 3.4: Replay never resumes from a checkpoint | [`fgcs_cli.rs`] and `t7_reconciliation_is_full_replay_through_every_public_path`, as under *Agreement* above | [`tests-maintenance/fgcs_cli.log`] |
+| 6: A write computed from a skipped write's provisional value still applies, as a test confirmed | [`jisa_round3.rs`]: `dependent_write_after_skipped_write_applies` | [`tests-round3/jisa_round3.log`], lines 6–10 |
+| 6: A device should report writes that it applied and replay skips; causal stability cannot finalize decisions; an owner veto would be needed to keep reopening with the operator | Suggestions and arguments; not implemented | Analysis |
+
+## Appendices
+
+Appendix A.1 says that randomized tests check each result beyond the definitions. All of them are in [`jisa_round3.rs`] with output in [`tests-round3/jisa_round3.log`]. They draw new random cases on every run and print the seed of a failing case.
+
+| Result | Test |
+|---|---|
+| Lemma 1 (new events do not reorder old ones) | Every `growth_…` test below checks it (`projected_order`) |
+| Proposition 1 (what can change a verdict) | `growth_data_and_grant_change_no_verdict`, `growth_revoke_only_skips`, `growth_late_credential_only_applies`: 32 random histories each. `growth_properties_are_exercised` shows that the cases occur: with 20 fixed seeds, new DATA and GRANT events changed 0 of 250 verdicts, new REVOKEs 6 of 222, and new CRED events 13 of 337 (lines 14–16). `trust_evidence_changes_verdicts_either_way` covers TRUST events (line 28) |
+| Proposition 2 (TrustView and replay order) | `trustview_does_not_depend_on_the_order`: without conflicts, 24 random trust histories give one TrustView in eight orders each. `trustview_conflicts_depend_on_the_order`: each kind of conflict changes the TrustView (lines 30–32). `trustview_order_changes_only_conflicting_entries`: entries with a conflict differed in 138 of 192 orders and other entries in none (line 35) |
+| Proposition 3 (what a revoked subject can still cause); also Section 2.3, *Revocation safety* | `revoked_subject_causes_nothing_outside_the_revoke_past`: 32 random cases in which the revoked subject adds events with random timestamps and parents |
+| Theorem 5 (conditional timestamp independence) | The 500 histories of Section 4.2 check the prototype within the theorem's conditions |
+| Theorems 1–4 and 6 | They follow from the definitions, as the paper says; *Agreement*, *Explicit grant required*, *Revocation safety*, and *Accountability* above test the prototype |
+
+The rules of Appendix B are in [`trustview.rs`] (`build_from_dag`, `select_key`). [`round2_trust.rs`] tests them, with output in [`tests-maintenance/round2_trust.log`].
+
+| Rule of Appendix B | Test |
+|---|---|
+| 1. The first accepted registration of a key identifier wins | `k1_first_accepted_issuer_key_registration_wins` |
+| 1. A retirement counts only if it follows the registration; a key is active only within its bounds | `k3_issuer_key_revocation_timing`, `k2_key_selection_with_and_without_kid` |
+| 2. Replay selects the named key, or else the active key with the latest activation time | `k2_key_selection_with_and_without_kid` |
+| 3. The first accepted chunk of a version fixes its digest | `s1_first_accepted_chunk_fixes_the_version_digest` |
+| 3. A later chunk with the same digest replaces an earlier one at its index | `s2_later_same_digest_chunk_replaces_the_index` |
+| 3. Replay uses the highest complete version | `s3_highest_complete_valid_version_is_used` |
+| A credential without usable status evidence counts as not revoked (Section 3.2) | `s4_missing_list_or_out_of_range_bit_is_not_revoked` |
+| Status evidence also applies to writes that precede it (Section 3.2) | `f1_final_status_snapshot_applies_to_earlier_positions` |
+
+## Recorded checks that the paper does not cite
+
+| Check | Made by | Output |
+|---|---|---|
+| Configuration variants of trace E3: with an empty configuration all 1,000 writes are skipped, and without the revoke right all apply | [`replay_permute`] | [`traces/e3_outcomes_empty_config.txt`], [`traces/e3_outcomes_norevoke_config.txt`] |
+| A log of 10,000 DATA events by eight authors gives one state digest in 100 delivery orders (`legacy-compat` mode) | [`replay_permute`] | [`traces/e1_convergence.txt`] |
+| A stored log gives the state digest that is fixed in the test | [`cross_platform_determinism.rs`] | [`traces/e2_fixture_test.txt`] |
+| The complete audit cycle on the command line: record, verify, stale after a late REVOKE, record again, detect a changed record | [`audit_lifecycle.sh`] | [`traces/e7_audit_lifecycle.txt`] |
+| A duplicate event is applied once | [`bench_adversarial.rs`], scenario `E19-duplicate-opid` | [`experiments/D/adversarial.csv`] |
+| The bounded ancestor search of the CRDT step gives the same results as a simple search | Unit tests in [`replay.rs`]: `ancestor_index_matches_reference`, `replay_matches_reference` | [`tests-round3/replay_ancestor_unit.log`] |
+
+[`run_round3.sh`]: evidence/jisa-round3-1/run_round3.sh
+[`run_round3_resume.sh`]: evidence/jisa-round3-1/run_round3_resume.sh
+[`run_round3.log`]: evidence/jisa-round3-1/run_round3.log
+[`source_manifest_v3.txt`]: evidence/jisa-round3-1/source_manifest_v3.txt
+[`tests-jisa/jisa_attacks.log`]: evidence/jisa-round3-1/tests-jisa/jisa_attacks.log
+[`tests-jisa/fgcs_regressions_traces.log`]: evidence/jisa-round3-1/tests-jisa/fgcs_regressions_traces.log
+[`tests-jisa/workspace.log`]: evidence/jisa-round3-1/tests-jisa/workspace.log
+[`tests-jisa/store_audit.log`]: evidence/jisa-round3-1/tests-jisa/store_audit.log
+[`tests-jisa/prop_topo.log`]: evidence/jisa-round3-1/tests-jisa/prop_topo.log
+[`tests-maintenance/round2_trust.log`]: evidence/jisa-round3-1/tests-maintenance/round2_trust.log
+[`tests-maintenance/fgcs_cli.log`]: evidence/jisa-round3-1/tests-maintenance/fgcs_cli.log
+[`tests-maintenance/jisa_maintenance.log`]: evidence/jisa-round3-1/tests-maintenance/jisa_maintenance.log
+[`tests-maintenance/maintenance_observed.tsv`]: evidence/jisa-round3-1/tests-maintenance/maintenance_observed.tsv
+[`tests-maintenance/maintenance_audit_observed.tsv`]: evidence/jisa-round3-1/tests-maintenance/maintenance_audit_observed.tsv
+[`tests-round3/jisa_round3.log`]: evidence/jisa-round3-1/tests-round3/jisa_round3.log
+[`tests-round3/replay_ancestor_unit.log`]: evidence/jisa-round3-1/tests-round3/replay_ancestor_unit.log
+[`mutation/summary.tsv`]: evidence/jisa-round3-1/mutation/summary.tsv
+[`mutation/control.log`]: evidence/jisa-round3-1/mutation/control.log
+[`traces/e1_convergence.txt`]: evidence/jisa-round3-1/traces/e1_convergence.txt
+[`traces/e2_fixture_test.txt`]: evidence/jisa-round3-1/traces/e2_fixture_test.txt
+[`traces/e3_outcomes.txt`]: evidence/jisa-round3-1/traces/e3_outcomes.txt
+[`traces/e3_outcomes_empty_config.txt`]: evidence/jisa-round3-1/traces/e3_outcomes_empty_config.txt
+[`traces/e3_outcomes_norevoke_config.txt`]: evidence/jisa-round3-1/traces/e3_outcomes_norevoke_config.txt
+[`traces/e4_outcomes.txt`]: evidence/jisa-round3-1/traces/e4_outcomes.txt
+[`traces/e7_audit_lifecycle.txt`]: evidence/jisa-round3-1/traces/e7_audit_lifecycle.txt
+[`experiments/environment.txt`]: evidence/jisa-round3-1/experiments/environment.txt
+[`experiments/B/partition_views.csv`]: evidence/jisa-round3-1/experiments/B/partition_views.csv
+[`experiments/B/partition_summary.csv`]: evidence/jisa-round3-1/experiments/B/partition_summary.csv
+[`experiments/D/adversarial.csv`]: evidence/jisa-round3-1/experiments/D/adversarial.csv
+[`experiments/summary/A_growth.csv`]: evidence/jisa-round3-1/experiments/summary/A_growth.csv
+[`experiments/summary/A_ratios.csv`]: evidence/jisa-round3-1/experiments/summary/A_ratios.csv
+[`experiments/summary/C_audit.csv`]: evidence/jisa-round3-1/experiments/summary/C_audit.csv
+[`experiments/summary/summary.md`]: evidence/jisa-round3-1/experiments/summary/summary.md
+[`p2panda_output.txt`]: evidence/jisa-round2-1/comparison/p2panda_output.txt
+[`ecac_enumeration.txt`]: evidence/jisa-round2-1/comparison/ecac_enumeration.txt
+[`jisa_attacks.rs`]: ../crates/core/tests/jisa_attacks.rs
+[`fgcs_regressions.rs`]: ../crates/core/tests/fgcs_regressions.rs
+[`round2_trust.rs`]: ../crates/core/tests/round2_trust.rs
+[`round2_mode.rs`]: ../crates/core/tests/round2_mode.rs
+[`jisa_round3.rs`]: ../crates/core/tests/jisa_round3.rs
+[`jisa_maintenance.rs`]: ../crates/core/tests/jisa_maintenance.rs
+[`vc_policy_tests.rs`]: ../crates/core/tests/vc_policy_tests.rs
+[`topo_prop.rs`]: ../crates/core/tests/topo_prop.rs
+[`cross_platform_determinism.rs`]: ../crates/core/tests/cross_platform_determinism.rs
+[`jisa_maintenance_audit.rs`]: ../crates/cli/tests/jisa_maintenance_audit.rs
+[`fgcs_cli.rs`]: ../crates/cli/tests/fgcs_cli.rs
+[`audit_chain.rs`]: ../crates/store/tests/audit_chain.rs
+[`audit_runs.rs`]: ../crates/store/tests/audit_runs.rs
+[`prop_topo.rs`]: ../crates/store/tests/prop_topo.rs
+[`jisa_maintenance/`]: ../crates/cli/tests/fixtures/jisa_maintenance/
+[`expected.tsv`]: ../crates/cli/tests/fixtures/jisa_maintenance/expected.tsv
+[`labels.tsv`]: ../crates/cli/tests/fixtures/jisa_maintenance/labels.tsv
+[`op.rs`]: ../crates/core/src/op.rs
+[`hlc.rs`]: ../crates/core/src/hlc.rs
+[`dag.rs`]: ../crates/core/src/dag.rs
+[`policy.rs`]: ../crates/core/src/policy.rs
+[`replay.rs`]: ../crates/core/src/replay.rs
+[`trustview.rs`]: ../crates/core/src/trustview.rs
+[`vc.rs`]: ../crates/core/src/vc.rs
+[`crates/core/src/audit.rs`]: ../crates/core/src/audit.rs
+[`crates/store/src/audit.rs`]: ../crates/store/src/audit.rs
+[`crates/store/src/lib.rs`]: ../crates/store/src/lib.rs
+[`gossip.rs`]: ../crates/net/src/gossip.rs
+[`bench_sync.rs`]: ../crates/core/src/bin/bench_sync.rs
+[`bench_adversarial.rs`]: ../crates/core/src/bin/bench_adversarial.rs
+[`bench_policy_replay.rs`]: ../crates/core/src/bin/bench_policy_replay.rs
+[`r2fixture/mod.rs`]: ../crates/core/src/bin/r2fixture/mod.rs
+[`bench_audit_cost.rs`]: ../crates/store/src/bin/bench_audit_cost.rs
+[`make_policy_logs`]: ../experiments/make_policy_logs/src/main.rs
+[`replay_permute`]: ../experiments/replay_permute/src/main.rs
+[`run_experiments.sh`]: tools/run_experiments.sh
+[`experiments.conf`]: tools/experiments.conf
+[mutation script]: tools/mutation_check_trust.sh
+[`audit_lifecycle.sh`]: ../revision/evidence/phase3/audit_lifecycle.sh
+[comparison README]: comparison/README.md
+[p2panda harness]: comparison/p2panda/README.md
+[ECAC walkthrough]: comparison/ecac/WALKTHROUGH.md
+[`enumerate_algorithm2.py`]: comparison/ecac/enumerate_algorithm2.py

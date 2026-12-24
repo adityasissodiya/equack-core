@@ -1,10 +1,17 @@
-# p2panda-auth 0.5.2 harness (JISA round 2)
+# p2panda-auth 0.5.2 harness
 
 Runs the logical trace of the two-issuer maintenance experiment
 (`crates/cli/tests/fixtures/jisa_maintenance/trace.json`) through
 p2panda-auth 0.5.2 with its default resolver, `StrongRemove`.
 
+    # once, because the script builds without network access
+    rustup toolchain install stable
+    cargo +stable fetch --locked --manifest-path revision_jisa/comparison/p2panda/Cargo.toml
+
     bash revision_jisa/comparison/p2panda/run.sh [<new-output-file>]
+
+The recorded output is
+[`p2panda_output.txt`](../../evidence/jisa-round2-1/comparison/p2panda_output.txt).
 
 - Pinned dependency `p2panda-auth = "=0.5.2"`, own `Cargo.lock`, own
   `[workspace]`: the harness is outside the equack workspace and its
@@ -38,7 +45,7 @@ harness takes the edges from group operations to writes (for example, R1 has
 seen W1) from the trace. The application's own causal graph would hold them.
 
 **Representation gaps.** Manage includes removal, so the manufacturer's
-"grant but not revoke" right (Table 1) cannot be expressed; no event in the
+"grant but not revoke" right (Figure 2 of the paper) cannot be expressed; no event in the
 trace has the manufacturer remove anyone. The contractor has no group
 operation. Issuer keys, credentials and status lists have no counterpart.
 

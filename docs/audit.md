@@ -1,373 +1,98 @@
-# ECAC Audit Trail (M8)
+# Audit log and audit runs
 
-This document describes the tamper-evident audit log in ECAC: what it records, how it is encoded on disk, and how to verify it.
+An audited replay records every decision in a signed hash chain. This document describes the record format and the two checks of Section 3.4 of the paper: *chain verification* (was the log changed?) and *decision verification* (do the recorded decisions follow from the history?). The code is behind the Cargo feature `audit`.
 
-The goal of M8 is: for every important decision the system makes (“apply this op”, “skip that op and why”), we can later prove:
+## Try it
 
-- which node emitted the decision,
-- in what order decisions were made,
-- why a given op was applied or skipped (including deny-wins reasons), and
-- that the audit log itself has not been modified after the fact.
+The commands record a run, let a REVOKE arrive late, and show that the old run becomes stale. They use the signed events in [`revision/fixtures/K2`](../revision/fixtures/K2/).
 
-The audit log is **append-only**, **hash-linked**, and **signed** by a node key that is separate from user keys.
+```bash
+cargo build --release --locked -p ecac-cli --features audit
+CLI="${CARGO_TARGET_DIR:-target}/release/ecac-cli"
+F=revision/fixtures
+W=$(mktemp -d)
+export ECAC_AUTHORITY=$F/authority_i1.toml ECAC_AUDIT_DIR=$W/audit
 
----
-
-## Threat model
-
-- We assume an attacker can read and attempt to modify the audit log on disk.
-- We do **not** assume secrecy: audit entries are not encrypted.
-- We want to detect:
-  - removed entries (gaps),
-  - reordered entries,
-  - modified payloads, and
-  - forged entries not signed by the node key.
-
-We do **not** attempt multi-party notarisation (e.g., transparency logs) or long-term key rollover in M8.
-
----
-
-## Event model
-
-Application code emits a small set of `AuditEvent` variants:
-
-```rust
-enum AuditEvent {
-    IngestedOp {
-        op_id: [u8; 32],
-        author_pk: [u8; 32],
-        parents: Vec<[u8; 32]>,
-        verified_sig: bool,
-    },
-    AppliedOp {
-        op_id: [u8; 32],
-        topo_idx: u64,
-        reason: AppliedReason,    // currently: Authorized
-    },
-    SkippedOp {
-        op_id: [u8; 32],
-        topo_idx: u64,
-        reason: SkipReason,       // see below
-    },
-    ViewEvent {
-        // reserved for future M8+; not currently emitted
-        viewer_node: [u8; 32],
-        obj: String,
-        field: String,
-        projection_hash: [u8; 32],
-    },
-    Checkpoint {
-        checkpoint_id: u64,
-        topo_idx: u64,
-        state_digest: [u8; 32],
-    },
-    SyncEvent {
-        // reserved for net integration; not currently emitted
-        peer_id: [u8; 32],
-        fetched: u32,
-        duplicates: u32,
-    },
-}
+"$CLI" op-append --db "$W/db" $F/K2/prefix.cbor   # the history without the REVOKE
+"$CLI" audit-record --db "$W/db"                  # write a run
+"$CLI" audit-verify-full --db "$W/db"; echo $?    # 0: verified
+"$CLI" op-append --db "$W/db" $F/K2/late.cbor     # the REVOKE arrives
+"$CLI" audit-verify-full --db "$W/db"; echo $?    # 2: the run is stale
+"$CLI" audit-record --db "$W/db"                  # write a new run
+"$CLI" audit-verify-full --db "$W/db"; echo $?    # 0: verified
 ```
 
-The deny-wins gate is reflected via SkipReason:
+[`e7_audit_lifecycle.txt`](../revision_jisa/evidence/jisa-round3-1/traces/e7_audit_lifecycle.txt) is a recorded transcript that also changes a record and shows that verification fails.
 
-```rust
-enum SkipReason {
-    DenyWins,      // generic policy deny (legacy or no VC context)
-    InvalidSig,    // op.signature failed verification
-    BadParent,     // op references a parent that never appears earlier in topo order
-    RevokedCred,   // VC was revoked by a later Revoke epoch
-    ExpiredCred,   // VC has expired (HLC after not_after guard)
-    OutOfScope,    // VC valid, but its scope does not cover the resource tags
-}
-```
+## What a run contains
 
-The mapping policy → audit is:
+One audited replay appends one run ([`audit.rs`](../crates/core/src/audit.rs) in `ecac-core`):
 
-Replay consults VC-backed epochs to derive a DenyDetail:
+| Record | Content |
+|---|---|
+| `RunStart` | The context: digest of the event set, digest of the authority configuration, version of the replay rules, and number of events |
+| `AppliedOp`, `SkippedOp` | One per decision: event, position in the replay order, and [reason](policy-model.md#recorded-reasons) |
+| `Checkpoint` | Digest of the resulting state |
+| `RunEnd` | Number and digest of the decisions, and digest of the state |
 
-RevokedCred, ExpiredCred, OutOfScope, GenericDeny.
+The log stores digests of the inputs, not the events. To check an old run later, keep a copy of its events and its configuration.
 
-That is then mapped to SkipReason in replay::apply_over_order_with_audit:
+If `ECAC_NODE_SK_HEX` holds a signing key, the store also writes an `IngestedOp` record to `<store>/audit` for every event that it receives. These records belong to no run and are never verified as decisions. `ViewEvent` and `SyncEvent` are defined but unused.
 
-GenericDeny → DenyWins
+## The hash chain
 
-RevokedCred → RevokedCred
+[`audit.rs`](../crates/store/src/audit.rs) in `ecac-store` writes the records to a folder:
 
-ExpiredCred → ExpiredCred
+| File | Content |
+|---|---|
+| `segment-00000001.log`, … | Records, each with a length prefix of four bytes. A new file starts after 8 MB (`ECAC_AUDIT_ROTATE_MB`) |
+| `index.json` | List of the segments with their first and last record |
+| `node_pk.bin`, `node_id.bin` | Public key and identifier of the replica that signs the records |
+| `node_sk.bin` | Its private key. Do not share this file |
 
-OutOfScope → OutOfScope
-
-So for every data op that hits the policy gate, you can ask:
-“Was it applied? If not, was it revoked, expired, out of scope, or just never enabled?”
-
-## On-disk chain format
-
-Each on-disk entry is:
-
-```rust
-struct AuditEntryWire {
-    seq: u64,
-    ts_monotonic: u64,
-    prev_hash: [u8; 32],
-    event: AuditEvent,
-    node_id: [u8; 32],
-    signature: Vec<u8>,  // ed25519 over the preimage hash
-}
-```
-
-seq is a monotonically increasing sequence number (no gaps in a valid log).
-
-ts_monotonic is a monotonic counter / timestamp used for debugging; it is not part of the trust base.
-
-node_id is the 32-byte public key of the node that wrote the entry.
-
-prev_hash chains entries together:
-
-For the first entry in a log: all zeroes.
-
-For each subsequent entry: prev_hash = hash(entry_{seq-1}).
-
-### Hash and signature
-
-For each entry, we compute:
+Each record contains a sequence number, the hash of the previous record, the event, and a signature:
 
 ```text
-preimage = canonical_cbor({
-    seq,
-    ts_monotonic,
-    prev_hash,
-    event,
-    node_id,
-    // signature is omitted from the preimage
-})
-
-entry_hash = BLAKE3("ECAC_AUDIT_V1" || preimage)
-signature = ed25519(node_sk, entry_hash)
+hash_i      = BLAKE3("ECAC_AUDIT_V1" || CBOR(seq, ts_monotonic, prev_hash, node_id, event))
+prev_hash   = hash of the previous record, or zeros for the first
+signature_i = Ed25519(private key, hash_i)
 ```
 
-Verification checks:
+Every append signs the record, synchronizes the file to disk, and rewrites `index.json`. This is the cost measured in Section 4.3 of the paper. One signed Merkle root per run, which the paper suggests as a cheaper design, is not implemented.
 
-seq is strictly increasing and contiguous.
+## The two checks
 
-For each entry:
+**Chain verification** (`audit-verify-chain`) recomputes all hashes and checks sequence numbers and signatures. On its own it shows that the records match the public key in the folder. Someone who controls the folder and the private key can still write a new chain, or cut records off the end. `AuditReader::verify_against_head` therefore compares the chain with a *pinned head*, a record hash that the verifier obtained elsewhere. Theorem 6 of the paper is about this check. It is available in the library, not as a command.
 
-recompute entry_hash,
+If the last record is cut off, for example after a crash, the verifier removes the fragment and reports this. All complete records stay valid.
 
-verify signature with node_id,
+**Decision verification** (`audit-verify-full`, [`audit_runs.rs`](../crates/store/src/audit_runs.rs)) first verifies the chain. It then replays the current history under the current configuration and compares the result with every run:
 
-recompute prev_hash chain and require it to match.
+| Status of a run | Meaning |
+|---|---|
+| Verified | Same context, and all decisions and digests match the replay |
+| Stale | The run belongs to another event set, configuration, or rule version, for example because events arrived later. This is not evidence of tampering |
+| Incomplete | The run has no `RunEnd` |
+| Mismatch | Same context but different decisions. If the chain is valid, the replica signed wrong decisions |
 
-Any deviation (gap in seq, hash mismatch, bad signature) makes verification fail with a precise location.
+The exit code describes the latest run: 0 verified, 1 mismatch or invalid chain, 2 stale or no run, 3 incomplete.
 
-### Log layout and rotation
+## Commands
 
-Audit logs live in a directory (by default `<db>/audit` or `.audit`). The layout:
+All of them need `--features audit`.
 
-index.json: JSON index with an ordered list of segments and summary metadata;
+| Command | Purpose |
+|---|---|
+| `audit-record --db <store>` | Replay the store and append a run |
+| `audit-verify-chain --dir <folder>` | Check the chain |
+| `audit-verify-full --db <store>` | Check the chain and the runs |
+| `audit-cat --dir <folder>` | Print the records as JSON |
+| `audit-export --dir <folder> --out <file>` | Check the chain and write all records to a file, one JSON object per line |
 
-segment-00000001.log, segment-00000002.log, …: append-only binary segments.
+`audit-record` writes to the folder in `ECAC_AUDIT_DIR`, or else to `.audit`, and creates a signing key there if none exists. `audit-verify-full` looks in `ECAC_AUDIT_DIR`, then `<store>/audit`, then `.audit`.
 
-Each segment is a sequence of length-prefixed CBOR blobs:
+## What the audit log does not show
 
-```text
-<u32 length (big-endian)> <length bytes of CBOR-encoded AuditEntryWire>
-...
-```
-
-Rotation is size-based:
-
-Once a segment reaches a size threshold, a new segment-XXXX.log is created.
-
-index.json is updated to include:
-
-segment path,
-
-first/last seq,
-
-first/last hashes, etc.
-
-### Tail repair
-
-Crash-safety is handled by tail repair:
-
-On audit-verify-chain, if the last segment ends with a partial entry
-(truncated length or CBOR decode failure),
-the verifier truncates the file back to the last valid offset and reports:
-
-`truncated tail repaired at <segment> (offset N)`
-
-All fully written entries before that point are still valid and verifiable.
-
-We never silently accept half-written entries.
-
-## Emitters and integration points
-
-### Replay (`ecac-core::replay`)
-
-In audit builds (--features audit), the replay path:
-
-uses the same topological order as state replay,
-
-enforces parent sanity (BadParent),
-
-enforces signature validity (InvalidSig),
-
-runs the policy gate (VC-backed epochs, deny-wins),
-
-emits:
-
-AppliedOp { op_id, topo_idx, Authorized } for each applied data op, and
-
-SkippedOp { op_id, topo_idx, reason } for each skipped data op.
-
-Each audited replay writes one framed run (revision 2026-11):
-
-RunStart { event_set_digest, authority_digest, rules_version, op_count },
-
-the AppliedOp / SkippedOp records in canonical order,
-
-a Checkpoint with checkpoint_id = topo_idx = processed_count and state_digest = state.digest(),
-
-RunEnd { decision_count, decisions_digest, state_digest }.
-
-A run without RunEnd is incomplete. Records outside any run (ingress records or the older format) are never certified.
-
-### Ingest (`ecac-cli op-append-audited`)
-
-The audited append path (op-append-audited) uses the same tolerant CBOR reader as replay and:
-
-attempts to append each op into the store,
-
-on signature failure, emits SkippedOp { reason: InvalidSig } into the audit log.
-
-This gives you ingest-time coverage for invalid signatures, even before replay.
-
-### Network (`SyncEvent`)
-
-The SyncEvent variant is reserved for the net layer (M6/M8 integration):
-
-after each successful fetch batch, the net code can emit:
-
-SyncEvent { peer_id, fetched, duplicates }.
-
-At the time of writing, SyncEvent is defined but not yet emitted; it is a clean extension point for future work.
-
-### View events (`ViewEvent`)
-
-ViewEvent is reserved for “who read what and when” tracking:
-
-gated by a feature flag / CLI option,
-
-intended to record projections (obj, field, hash of value) rather than raw payloads for privacy.
-
-It is not wired up in the current M8 code path and is documented here as future work.
-
-## CLI commands
-
-The CLI exposes several subcommands (behind the audit feature) to work with audit logs.
-
-### `audit-record`
-
-Replay the store and write decision events to the on-disk audit log:
-
-```bash
-ECAC_NODE_SK_HEX=<64-hex-ed25519-secret> \
-cargo run -p ecac-cli --features audit -- \
-  audit-record --db <db_dir>
-```
-
-Opens the RocksDB store at `<db_dir>`.
-
-Builds a DAG from all ops in parent-first topo order.
-
-Runs replay_full_with_audit_config with the pinned authority configuration (ECAC_AUTHORITY, else trust/authority.toml, else empty in mode enforced). The RunStart authority digest covers the authorization mode (enforced or legacy-compat); the output line reports event_set, authority, mode, rules, ops and state.
-
-Writes one framed run (RunStart, AppliedOp / SkippedOp, Checkpoint, RunEnd) into the default audit dir:
-
-`ECAC_AUDIT_DIR` if set, otherwise `<db_dir>/audit`, otherwise `.audit`.
-
-### `audit-verify-chain`
-
-Verify chain integrity (hashes + signatures + seq monotonicity):
-
-```bash
-cargo run -p ecac-cli --features audit -- \
-  audit-verify-chain --dir <audit_dir>
-```
-
-Checks the hash-link and signatures across all segments referenced in index.json.
-
-On success, prints `OK: audit chain verified at <dir>.`
-
-On corruption or tampering, fails with an error pointing at the offending segment / seq.
-
-### `audit-verify-full`
-
-Verify chain integrity, then check the framed runs against the current history:
-
-```bash
-ECAC_AUDIT_DIR=<audit_dir> ECAC_AUTHORITY=<authority.toml> \
-cargo run -p ecac-cli --features audit -- \
-  audit-verify-full --db <db_dir>
-```
-
-Algorithm (revision 2026-11; ecac_store::audit_runs):
-
-Select the audit directory (`ECAC_AUDIT_DIR`, `<db>/audit`, or `.audit`).
-
-Verify hash links, sequence numbers and node signatures (as audit-verify-chain).
-
-Rebuild the current history from the store and compute its context: event-set digest, authority digest (which covers the authorization mode), replay-rule version and op count. A run recorded under the other mode, under the previous digest domain (`ECAC_AUTHORITY_V1`) or under the previous rule version (`equack-replay-v2`) is stale (exit 2), not verified.
-
-Classify every framed run: VERIFIED (same context; decisions, counts and digests equal a fresh full replay), STALE (recorded for a different event set, configuration or rule version; for example before a merge), INCOMPLETE (no RunEnd), MISMATCH (same context, different decisions).
-
-Exit status: 0 = the latest run is complete and verified; 1 = chain failure or a mismatch; 2 = the latest complete run is stale, or no framed run exists (run audit-record); 3 = the latest run is incomplete.
-
-Limits: earlier runs are reported, but their history is not stored, so they are not re-verified semantically. A STALE run is not evidence of tampering. The former check (sorted decision multisets of all runs against one replay) reported a merged history as tampered and is removed.
-
-### `audit-cat`
-
-Decode and print audit entries from one or more segments:
-
-```bash
-# Entire log
-cargo run -p ecac-cli --features audit -- audit-cat --dir <audit_dir>
-
-# Single segment
-cargo run -p ecac-cli --features audit -- \
-  audit-cat --dir <audit_dir> --segment segment-00000001.log
-```
-
-Each entry is printed as a single JSON object with hex-encoded hashes, node_id, and signature.
-Useful for debugging.
-
-### `audit-export`
-
-Produce a deterministic JSONL export:
-
-```bash
-cargo run -p ecac-cli --features audit -- \
-  audit-export --dir <audit_dir> --out audit.jsonl
-```
-
-Verifies the chain first.
-
-Streams all segments in index order.
-
-Writes one JSON object per line with a stable field order and hex-encoded byte arrays.
-
-Two exports of the same log must be byte-identical.
-
-## Limitations and non-goals
-
-Audit logs are not encrypted; they may contain identifiers (op IDs, keys, object IDs, field names).
-
-There is no multi-party notarisation; a single node controls its own audit key.
-
-Key rotation and long-term log retention policies are out of scope.
-
-ViewEvent and SyncEvent are defined but not wired into the UI / net layer yet.
-
-These are all deliberate non-goals for M8 and can be called out as future work.
+- That a decision was correct when the replica itself records wrong decisions. Only decision verification with the original inputs shows that.
+- Anything after the pinned head.
+- When a write was really made. The log repeats the timestamps that the authors chose.

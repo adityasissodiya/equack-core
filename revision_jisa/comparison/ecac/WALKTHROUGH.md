@@ -74,8 +74,8 @@ implementation. Run it with:
 
 - A genesis event CFG by the operator sets the initial app state: the operator
   and the manufacturer are IN; lvl(mbr) = 50 as in Fig. 3; writes need level 0;
-  both engineers have level 0. Table 1 fixes no permission levels, so the
-  script uses three assignments for (operator, manufacturer): (100, 100),
+  both engineers have level 0. EQuack's configuration has no permission levels,
+  so the script uses three assignments for (operator, manufacturer): (100, 100),
   (100, 75) and (75, 100).
 - GRANT -> `mbr IN` with the subject as object; REVOKE -> `mbr OUT`; a write is
   a non-authorization event without an object.
@@ -91,7 +91,8 @@ script checks this for each history and variant.
 
 - **E1, grant without revoke.** LeABAC has one `mbr` action for IN and OUT
   (P2), so a manufacturer able to add the engineer can also remove the
-  engineer. Table 1 needs an added rule. No event in the trace exercises it.
+  engineer. The rights in Figure 2 of the paper need an added rule. No event in
+  the trace exercises it.
 - **E2, issuer evidence.** ECAC has no external issuers, credentials or status
   lists. An issuer's withdrawal needs an added rule, and P3 lets a revocation
   act only on causally succeeding and concurrent events, not on writes it has
@@ -158,7 +159,8 @@ outcome depends on the permission levels, on the reading of the level
 criterion and on hashes. Under the prose reading, with the operator above the
 manufacturer, the concurrent re-grant reopens access in every hash order.
 
-**Figure 6 (common + R1 + G2 + W3 + G3 + W4).** G3 always follows R1 and
+**Both re-grants, as in Figure 7 of the paper (common + R1 + G2 + W3 + G3 + W4;
+`figure6` in the files).** G3 always follows R1 and
 restores IN before any unplaced write. ECAC: W1, W2, W3, W4 and Wc executed in
 all 14,400 hash orders and in every variant. EQuack: W2 and W3 SKIP; W1, W4
 and Wc APPLY.
@@ -166,8 +168,8 @@ and Wc APPLY.
 **Issuer status (common + SL-M2).** ECAC has no input for it (E2); the result
 is unspecified. The closest native event would be an `mbr OUT` of the
 engineer that has seen W1, W2 and Wc. It would not be an equivalent input,
-because the manufacturer holds no revoke right in Table 1. It would also not
-act on W1 and W2, which are its predecessors and execute before it (P3, P5).
+because the manufacturer holds no revoke right. It would also not act on W1
+and W2, which are its predecessors and execute before it (P3, P5).
 
 **Verification after the evidence changes.** The issuer status change itself
 has no ECAC input (E2). For evidence that ECAC does represent, such as R1, the

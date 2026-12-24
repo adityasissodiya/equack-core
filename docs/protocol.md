@@ -1,202 +1,86 @@
-# Protocol: events, data keys and replay
+# Events, replay order, and synchronization
 
-- Hash preimage = CBOR(OpHeader) without sig/op_id
-- Domain: "ECAC_OP_V1"
-- op_id = blake3(domain || cbor_bytes)
-- Signature = Ed25519(op_id)
-- HLC ordering tie-break: (physical_ms, logical, node_id), then op_id
-- DAG rule: child staged until all parents present
+This document describes the signed events, the order in which replay visits them, the shared data, and the exchange of events between replicas. It covers Sections 3.1 and 3.4 of the paper. The authorization rules are in [policy-model.md](policy-model.md).
 
-```bash
-# Build (release)
-cargo build -p ecac-core --release
+## Events
 
-# Run ALL tests (unit + integration)
-cargo test -p ecac-core
+An event is an `Op` ([`op.rs`](../crates/core/src/op.rs)):
 
-# Run tests in release mode
-cargo test -p ecac-core --release
-
-# Show test output (don't capture stdout)
-cargo test -p ecac-core -- --nocapture
-
-# List all tests (names only)
-cargo test -p ecac-core -- --list
-
-# Run ONLY unit tests in the library crate
-cargo test -p ecac-core --lib
-
-# Run a SINGLE unit test (example)
-cargo test -p ecac-core dag::tests::chain_parent_before_child_even_if_child_inserted_first
-
-# Run the property test file (integration test)
-cargo test -p ecac-core --test topo_prop
-
-# Run the M1 smoke example
-cargo run -p ecac-core --example m1_smoke
-
-# (Optional) extra signal while debugging
-RUST_BACKTRACE=1 cargo test -p ecac-core -- --nocapture
-```
-
-## M2: Data Payload Semantics & Replay
-
-### Recap: M1 invariants
-- **Op preimage**: canonical CBOR of `OpHeader`, domain-separated BLAKE3 (`"ECAC_OP_V1"`).
-- **Signature**: Ed25519 signature over `op_id`.
-- **Causality**: parent links form a **DAG**; children only activate when all parents are present.
-- **Deterministic order**: topological; ties by `(HLC, op_id)` ascending.
-
-### Data payload shape (unchanged)
-We continue to use:
 ```rust
-Payload::Data { key: String, value: Vec<u8> }
+struct Op       { header: OpHeader, sig: Vec<u8>, op_id: [u8; 32] }
+struct OpHeader { parents: Vec<OpId>, hlc: Hlc, author_pk: [u8; 32], payload: Payload }
+struct Hlc      { physical_ms: u64, logical: u32, node_id: u32 }
 ```
 
-No schema change in M2. Semantics come from key prefixes:
+- **Encoding.** CBOR with a fixed field order. The parents are sorted, so the same header always has the same bytes.
+- **Identifier.** `op_id = BLAKE3("ECAC_OP_V1" || CBOR(header))`.
+- **Signature.** Ed25519 over `op_id`. `Op::verify` recomputes the identifier and then checks the signature.
+- **Parents.** The events that the author chose to build on. They are the only source of causal order: *a has seen b* means that a path of parent links leads from a to b.
+- **Timestamp.** Authors choose it. The command-line tool stamps new events from the device's clock and does not merge received timestamps into it.
 
-### Key scheme (M2)
+| Payload in the code | Event in the paper | Content |
+|---|---|---|
+| `Data` | DATA | Key and value of a write |
+| `Credential` | CRED | A signed credential (JSON Web Token) |
+| `Grant` | GRANT | Subject key and the hash of the credential; role, scope, and window come from the credential |
+| `Revoke` | REVOKE | Subject key, role, and tags. The payload also has a time field `at`, which replay ignores |
+| `IssuerKey`, `IssuerKeyRevoke` | TRUST | Registers or retires an issuer's public key |
+| `StatusListChunk` | TRUST | One part of a numbered version of a status list |
+| `KeyGrant`, `KeyRotate` | – | Encryption experiment, outside the paper ([architecture.md](architecture.md#parts-outside-the-paper)) |
+| `StatusPointer`, `_Reserved` | – | Defined but unused |
 
-MV-Register write (set field):
+## Event graph and replay order
 
-`key = "mv:<obj_id>:<field_name>"`
+[`dag.rs`](../crates/core/src/dag.rs) holds the events in memory.
 
-value = field bytes
+- An event becomes active once all its parents are active. Until then it is pending and outside replay. Pending events are never discarded.
+- A second copy of an event is ignored, so merging two histories is a set union.
+- `Dag::topo_sort` is Algorithm 1 of the paper: every event comes after its parents, and among the ready events the one with the smallest `(physical_ms, logical, node_id, op_id)` comes next.
 
-OR-Set add:
+The replay order decides how the shared data is built and which of two conflicting TRUST events wins. It does not decide who may write: that depends on parent links and on the credential window.
 
-`key = "set+:<obj_id>:<field_name>:<elem_key>"`
+## Shared data
 
-value = element bytes
+The key of a write selects the data type:
 
-Add is tagged by op_id (the op’s id)
+| Key | Action | Type |
+|---|---|---|
+| `mv:<object>:<field>` | Set a field | Multi-value register |
+| `set+:<object>:<field>:<element>` | Add an element | Observed-remove set |
+| `set-:<object>:<field>:<element>` | Remove an element | Observed-remove set |
 
-OR-Set remove:
+Names must not contain a colon. Replay ignores a write with any other prefix and records no decision for it.
 
-`key = "set-:<obj_id>:<field_name>:<elem_key>"`
+- **Register** ([`mvreg.rs`](../crates/core/src/crdt/mvreg.rs)). A write replaces the values that it has seen and keeps concurrent ones. When a single value is needed, the one with the smallest BLAKE3 hash is shown.
+- **Set** ([`orset.rs`](../crates/core/src/crdt/orset.rs)). A removal deletes only the additions that it has seen, so a concurrent addition survives.
 
-value ignored
+## Replay
 
-A remove tombstones only add-tags it has observed (HB-visible)
+`replay_full_with_config` in [`replay.rs`](../crates/core/src/replay.rs) follows Section 3.4 of the paper:
 
-Notes:
+1. compute the replay order;
+2. build the TrustView from the complete history;
+3. verify the credentials and collect the accepted grants and REVOKEs;
+4. visit the writes in the replay order, decide each one, and apply the authorized ones to the state.
 
-obj_id, field_name, elem_key are opaque ASCII. No escaping for : is provided in M2; avoid colons inside ids.
+Every replay starts from the empty state. `replay_full` does the same with an empty configuration, under which no write applies. The functions named `apply_incremental…` are deprecated; they also run a full replay and ignore the state that they are given. A saved checkpoint can be read, but replay never resumes from one.
 
-Unknown prefixes are ignored (forward-compatible).
+Three digests identify a replay. All use BLAKE3 with a domain prefix:
 
-### Happens-before (HB)
+| Digest | Prefix | Covers |
+|---|---|---|
+| Event set | `ECAC_EVENT_SET_V1` | The identifiers of all active events |
+| Decisions | `ECAC_DECISIONS_V1` | Every decision with its reason, in replay order |
+| State | `ECAC_STATE_V1` | The state as JSON with sorted keys, including the number of processed events |
 
-HB is derived solely from the DAG:
+Replicas with the same configuration and the same events compute the same three digests.
 
-a → b iff a is a strict ancestor of b by following parent links.
+## Synchronization
 
-HLC is not used for causality. It’s only part of the deterministic tie-breaker when two activated nodes have no ancestor relation.
+[`crates/net`](../crates/net/src/) is a library that uses libp2p over TCP with Noise encryption.
 
-### CRDT semantics
+1. **Announce.** A replica publishes a message on the gossip topic `ecac/v1/<project>/announce`. It contains the replica's identifier, a progress counter, its heads (16 at most by default), and a 16-bit Bloom filter. The receiver uses it only to decide what to request.
+2. **Fetch.** A replica that lacks a head asks a peer for it with the request `/ecac/fetch/1`. The peer returns the exact stored bytes of the event. If a parent is missing, the replica holds the event back and requests the parent.
+3. **Admit.** Once all parents are present, the event goes to the store, which checks its identifier and signature.
 
-#### MV-Register (MVReg)
-
-Each write is identified by its op_id and carries value.
-
-On applying write X:
-
-Drop any prior winners whose tags are HB-older than X.
-
-Keep all concurrent winners.
-
-Projection (for UI/tests): choose the value with min blake3(value); tie by raw bytes.
-
-State stores the full winner set (not just the projection).
-
-#### OR-Set (Observed-Remove Set)
-
-Each add for (obj, field, elem) is tagged by the add’s op_id and stores a value.
-
-A remove at R tombstones all add-tags A such that A → R (HB-visible).
-
-Element is present iff it has at least one active tag (add minus tombstones).
-
-Projection per element: choose the value with min blake3(value); tie by raw bytes.
-
-### Deterministic replay & export
-
-Replay order: topological (parents before children), tie by (HLC, op_id).
-
-Only verified ops apply (op.verify()); invalid ones are skipped.
-
-Materialized state:
-
-```text
-objects: BTreeMap<obj_id, BTreeMap<field_name, FieldValue>>
-FieldValue = MVReg | ORSet
-```
-
-Tree maps ensure stable iteration.
-
-Stable JSON export:
-
-Objects sorted by obj_id, fields by name.
-
-MVReg winners are listed sorted by hash (then bytes).
-
-OR-Set elements sorted by elem_key.
-
-Digest: blake3("ECAC_STATE_V1" || deterministic_json_bytes).
-
-### Properties (M2 acceptance)
-
-Deterministic: same op set ⇒ same JSON bytes/digest.
-
-Convergence: any delivery permutation ⇒ same result.
-
-MVReg: HB-overwrite wins; concurrency keeps all winners.
-
-OR-Set: remove kills only observed add-tags; concurrent add survives; re-add works.
-
-Idempotence: re-apply same ops ⇒ no change.
-
-Delivery-order independence: full replay of the same event set gives the same state for any delivery order or split of the log. (Revision 2026-11: checkpoint continuation was removed; see below.)
-
-
----
-
-## State & Replay (M2)
-
-### Modules
-- `crates/core/src/replay.rs`
-  - `replay_full(&Dag) -> (State, Digest)`
-  - `replay_full_with_config(&Dag, &AuthorityConfig) -> (State, Digest)` (pinned control-plane configuration)
-  - `apply_incremental` (deprecated: performs a full replay and replaces the state)
-- `crates/core/src/state.rs`
-  - `State { objects: BTreeMap<obj, BTreeMap<field, FieldValue>>, processed_count }`
-  - `to_deterministic_json_bytes()`, `digest()`
-  - **Checkpoints**: `snapshot_to_cbor()`, `restore_from_cbor()`
-- `crates/core/src/crdt/{mvreg.rs, orset.rs}`
-
-### Execution model
-1. Build the M1 DAG (parents-before-children activation).
-2. Get deterministic topo order (parents first; tie: HLC, op_id).
-3. For each **verified** op with `Payload::Data`:
-   - Parse the key prefix (`mv:`, `set+:`, `set-:`).
-   - Apply to MVReg/OR-Set with **HB from the DAG** (not from HLC).
-4. Set `processed_count` to the length of the replayed order (part of the state digest).
-
-### Determinism guarantees
-- Given identical activated ops in the DAG, replay yields **byte-identical JSON** and **identical blake3 digest**.
-- Determinism is enforced by:
-  - Canonical CBOR for op hashing/signing (M1).
-  - Deterministic topo + tie-break (M1).
-  - BTree maps for stable iteration in state.
-  - Fixed ordering rules in export (MV winners by hash, OR-Set elems by key).
-
-### Checkpoints (revision 2026-11)
-- Replay always starts from the initial empty state and processes the whole activated history.
-- Resuming from a checkpointed `State` is **not supported**. A checkpoint stores only the CRDT state, not the TrustView, the credential index or the epochs, and a merge can insert events that sort before the checkpoint boundary (a late concurrent REVOKE, a late status list, or late DATA). Suffix-only continuation then gave results that differ from full replay.
-- `apply_incremental*` remain for API compatibility, are deprecated, ignore the given state, and perform a full replay with an empty authority configuration.
-- **Checkpoints** (CBOR) still save the materialized state for reads and inspection. They are not a replay starting point.
-
-### CLI (developer tool)
-- `ecac-cli replay <ops.cbor>`: prints deterministic JSON + digest.
-- `ecac-cli project <ops.cbor> <obj> <field>`: prints MVReg projection (winners + chosen) or OR-Set elements.
-- CBOR file may be a single `Op` or `Vec<Op>`. Ops with missing parents remain pending and won’t be applied.
+The tests in [`crates/net/tests`](../crates/net/tests/) connect two nodes on one machine. The command-line tool has no command that synchronizes over the network, and the partition experiment of the paper does not use this layer: `bench_sync` moves events between three replicas inside one process. There is no protection against flooding.
