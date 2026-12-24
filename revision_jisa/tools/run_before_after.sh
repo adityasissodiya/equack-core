@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Round 3 (JISA referee comment 7): DATA-only replay cost before and after
-# the bounded ancestor check of the CRDT step. The response to the referee
-# reports this comparison; the paper's cost table does not use it. This
-# script is outside the v3 source manifest.
+# Replay cost of histories with only DATA events before and after a change to
+# the CRDT step, which now searches a bounded set of ancestors. The paper does
+# not use this comparison, and this script is outside the v3 source manifest.
 #
 # Builds gen_policy_fixture and bench_policy_replay twice (release, --locked,
 # --offline):

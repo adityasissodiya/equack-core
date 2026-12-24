@@ -2,7 +2,7 @@
 
 Test: `crates/net/tests/duplicate_storm.rs::duplicate_announce_storm_is_ignored`.
 Baseline failure (audit run, 1 of 3): `Error: deadline has elapsed` at 1.25 s,
-right after both `gossipsub SUBSCRIBED` events (revision/audit-harness/test_default.log).
+right after both `gossipsub SUBSCRIBED` events (`before_fix_run.txt`).
 
 ## Cause (test machinery, not product behaviour)
 

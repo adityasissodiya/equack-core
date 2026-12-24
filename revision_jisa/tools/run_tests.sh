@@ -1,30 +1,27 @@
 #!/usr/bin/env bash
-# JISA test runner (replay rules v4), adapted from the round-2 test runner.
-# Records the real exit code of every cargo command and the
-# pass/fail/ignored counts from its "test result:" lines.
+# Runs the tests behind the paper's results. For every cargo command it
+# records the exit code and the numbers of passed, failed, and ignored tests.
 #
 # Usage (repository root):
 #   bash revision_jisa/tools/run_tests.sh <suite> <new-output-dir>
 #
 # Suites:
-#   baseline  default workspace suite + the three audit-feature crate suites
-#   focused   round-2 targeted tests (authority, regressions, audit runs, CLI)
-#   full      baseline + prop_topo + revision_props/replay_policy_prop with
-#             --include-ignored (Phase 7 list)
-#   attacks   attack traces of the threat analysis (jisa_attacks, release
-#             profile, including the ignored 500-history run, with output)
-#             and the regression traces (fgcs_regressions, with output)
-#   jisa      full + attacks (the final JISA run)
-#   maintenance  round-2 review: the existing tests the implementation brief
-#             names, then the two-issuer maintenance experiment
-#             (jisa_maintenance) and its CLI audit check
-#             (jisa_maintenance_audit), with output; their machine-readable
-#             lines go to maintenance_observed.tsv and
-#             maintenance_audit_observed.tsv
-#   round3    round-3 review: the propositions and examples of comments 8
-#             and 9 (jisa_round3, with output; EVIDENCE lines go to
-#             round3_evidence.txt) and the differential tests of the bounded
-#             ancestor check (replay::tests). Both also run in baseline.
+#   jisa         full + attacks: every test suite of the paper except the
+#                output files of the next two
+#   maintenance  the two-issuer experiment of Table 2 (jisa_maintenance), its
+#                audit check on the command line (jisa_maintenance_audit), and
+#                the tests that they build on. The decisions go to
+#                maintenance_observed.tsv and maintenance_audit_observed.tsv
+#   round3       the propositions of Appendix A (jisa_round3; the EVIDENCE
+#                lines go to round3_evidence.txt) and the tests of the bounded
+#                ancestor search in replay (replay::tests)
+#   attacks      only the attack traces and the 500 generated histories
+#                (jisa_attacks, release profile) and the regression traces
+#                (fgcs_regressions)
+#   baseline     the workspace tests, then core, store, and cli once more with
+#                the feature `audit`
+#   full         baseline + the property tests, including the ignored ones
+#   focused      a short list of rule, audit, and command-line tests
 #
 # Every cargo test command uses --no-fail-fast, so a failing test binary does
 # not hide the results of later binaries.
@@ -129,7 +126,8 @@ attacks_suite() {
     -- --include-ignored --nocapture --test-threads=1
   run fgcs_regressions_traces cargo test --no-fail-fast -p ecac-core --features audit --test fgcs_regressions \
     --locked --offline -- --nocapture --test-threads=1
-  grep -h '^EVIDENCE' "$OUT/jisa_attacks.log" > "$OUT/attack_evidence.txt" || true
+  # cargo prints the first of these lines of a test after "test <name> ... "
+  grep -ho 'EVIDENCE.*' "$OUT/jisa_attacks.log" > "$OUT/attack_evidence.txt" || true
 }
 
 maintenance_suite() {
@@ -153,7 +151,7 @@ round3_suite() {
   run jisa_round3 cargo test --no-fail-fast -p ecac-core --test jisa_round3 --locked --offline \
     -- --nocapture --test-threads=1
   run replay_ancestor_unit cargo test --no-fail-fast -p ecac-core --lib replay::tests --locked --offline
-  grep -h '^EVIDENCE' "$OUT/jisa_round3.log" > "$OUT/round3_evidence.txt" || true
+  grep -ho 'EVIDENCE.*' "$OUT/jisa_round3.log" > "$OUT/round3_evidence.txt" || true
 }
 
 case "$SUITE" in

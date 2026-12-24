@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# Mutation check for the Phase 2 trust specification tests
-# (crates/core/tests/round2_trust.rs).
+# Mutation check for the trust tests (crates/core/tests/round2_trust.rs).
 #
-# For each mutation, the script temporarily changes ONE trust rule in
-# crates/core/src/trustview.rs, runs the trust tests, and records which tests
-# fail. A useful specification test must fail under the mutation of the rule
-# it names. The original file is restored after every mutation and on any
-# exit, and its SHA-256 is checked at the end.
+# For each of seven mutations, the script temporarily changes ONE trust rule
+# in crates/core/src/trustview.rs, runs the trust tests, and records which
+# tests fail. A useful test must fail when the rule that it names is changed.
+# The original file is restored after every mutation and on any exit, and its
+# SHA-256 is checked at the end.
 #
 # Usage (repository root):
-#   bash revision_round2/tools/mutation_check_trust.sh <new-output-dir>
+#   bash revision_jisa/tools/mutation_check_trust.sh <new-output-dir>
 #
 # The script never commits and never touches files other than trustview.rs
 # (temporarily) and the output directory. Build output goes to
-# $CARGO_TARGET_DIR (default ${TMPDIR:-/tmp}/equack-r2-target).
+# $CARGO_TARGET_DIR (default ${TMPDIR:-/tmp}/equack-jisa-target).
 set -uo pipefail
 
 OUT="${1:?usage: mutation_check_trust.sh <new-output-dir>}"
@@ -26,7 +25,7 @@ fi
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${TMPDIR:-/tmp}/equack-r2-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${TMPDIR:-/tmp}/equack-jisa-target}"
 if [ -z "${BINDGEN_EXTRA_CLANG_ARGS:-}" ]; then
   GCC_INC="$(gcc -print-file-name=include 2>/dev/null || true)"
   if [ -n "$GCC_INC" ] && [ -f "$GCC_INC/stddef.h" ]; then

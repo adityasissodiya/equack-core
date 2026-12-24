@@ -1,8 +1,0 @@
-name	exit	passed	failed	ignored	command
-attacks_regrant	0	1	0	0	cargo test --no-fail-fast -p ecac-core --test jisa_attacks --locked --offline concurrent_future_dated_regrant_does_not_reopen -- --exact
-attacks_status	0	1	0	0	cargo test --no-fail-fast -p ecac-core --test jisa_attacks --locked --offline status_revocation_removes_every_write_of_the_credential -- --exact
-round2_trust	0	8	0	0	cargo test --no-fail-fast -p ecac-core --test round2_trust --locked --offline
-audit_runs_lifecycle	0	1	0	0	cargo test --no-fail-fast -p ecac-store --features audit --test audit_runs --locked --offline record_verify_merge_stale_rerecord_verify -- --exact
-fgcs_cli	0	2	0	0	cargo test --no-fail-fast -p ecac-cli --features audit --test fgcs_cli --locked --offline
-jisa_maintenance	0	4	0	1	cargo test --no-fail-fast -p ecac-core --test jisa_maintenance --locked --offline -- --nocapture --test-threads=1
-jisa_maintenance_audit	0	1	0	0	cargo test --no-fail-fast -p ecac-cli --features audit --test jisa_maintenance_audit --locked --offline -- --nocapture
